@@ -5,12 +5,15 @@ const LEVELS = [
 	{title="Willow Park", rating="NORMAL", half=Vector2(35,17), roads=[8], blocks=["park","lot"]},
 	{title="Motor Row", rating="HARD", half=Vector2(41,23), roads=[-11], blocks=["grave","park","park","lot"]},
 	{title="Hollow Hill", rating="NIGHTMARE", half=Vector2(47,24), roads=[-16,16], blocks=["park","grave","lot","lot","grave","park"]},
+	{title="Downtown", rating="CHAOS", half=Vector2(49,25), roads=[-16,16], blocks=["site","shops","fuel","fuel","market","site"], layout=2},
 ]
 const RADIUS = 12.0
 const BLOCK_INSET = 5.65
 const EDGE = 5.18
 var traffic = preload("res://traffic.gd").new()
 var index: int
+var road_layout: int
+var city
 var extent: Vector2
 var center: Vector2
 var avenues: Array
@@ -20,10 +23,17 @@ var obstacles: Array[Rect2] = []
 const GRID_SCALE = 2
 var grid := AStarGrid2D.new()
 var tall: Array[Node3D] = []
+var streetlights := []
+var unlit_glass := StandardMaterial3D.new()
 
 func build_level(parent, selected):
+	unlit_glass.albedo_color = Color("566077")
 	index = selected
 	var spec = LEVELS[index]
+	road_layout = spec.get("layout",index)
+	if spec.blocks.has("market"):
+		city = preload("res://downtown.gd").new()
+		city.load_models(self)
 	extent = spec.half
 	center = Vector2(0,-extent.y)
 	avenues = spec.roads
@@ -39,13 +49,19 @@ func build_level(parent, selected):
 			var kind = spec.blocks[blocks.size()]
 			blocks.append({kind=kind, rect=bounds})
 			var mid = bounds.get_center()
+			if city:
+				stops.append(city.build_block(self,kind,mid))
+				continue
 			stops.append(mid+Vector2(0,2.4) if kind=="park" else mid)
 			match kind:
 				"park": _park(mid,bounds.size)
 				"lot": _lot(mid,bounds.size)
 				"grave": _graves(mid,bounds.size)
 	_surface()
-	_perimeter()
+	if city:
+		city.perimeter(self)
+	else:
+		_perimeter()
 	traffic.build(self)
 	_build_grid()
 
@@ -163,6 +179,7 @@ func _surface():
 	mat.set_shader_parameter("radius",RADIUS)
 	mat.set_shader_parameter("streets",Vector2(avenues[0],avenues[-1]))
 	mat.set_shader_parameter("cross_town",index>0)
+	mat.set_shader_parameter("urban",city != null)
 	var first = true
 	for block in blocks:
 		if block.kind == "park":
@@ -173,9 +190,23 @@ func _surface():
 	road.material_override = mat
 	street.add_child(road)
 
+func wire_lamp(mesh: MeshInstance3D, bulb: OmniLight3D):
+	for surface in mesh.mesh.get_surface_count():
+		if mesh.get_active_material(surface).emission_enabled:
+			streetlights.append({mesh=mesh, light=bulb, surface=surface})
+			return
+
+func set_power(powered: bool):
+	if city:
+		city.set_power(powered)
+	for fixture in streetlights:
+		fixture.light.visible = powered
+		# The imported mesh is shared with the title scene; darken only this bulb.
+		fixture.mesh.set_surface_override_material(fixture.surface,null if powered else unlit_glass)
+
 func _lamp(p: Vector2, tint := "ffd195"):
-	_place("Lantern",p.x,p.y,0.12)
-	light(street,Vector3(p.x,3.66,p.y),tint,4.35,8.5)
+	var lantern = _place("Lantern",p.x,p.y,0.12)
+	wire_lamp(lantern,light(street,Vector3(p.x,3.66,p.y),tint,4.35,8.5))
 	shade(street,Vector3(p.x,0.14,p.y),0.88,0.67)
 
 func _perimeter():

@@ -20,7 +20,7 @@ func run():
 		push_error("Road cars and movable barriers missing")
 		quit(1)
 		return
-	for i in 3:
+	for i in 4:
 		game.level = i
 		game.start()
 		game.clear_round()

@@ -5,7 +5,18 @@ const CAST := [
 	preload("res://models/cast/walker.glb"),
 	preload("res://models/cast/runner.glb"),
 	preload("res://models/cast/brute.glb"),
+	preload("res://models/cast/gardener.glb"),
+	preload("res://models/cast/big_joe.glb"),
+	preload("res://models/cast/undertaker.glb"),
+	preload("res://models/cast/spitter.glb"),
+	preload("res://models/cast/disco.glb"),
+	preload("res://models/cast/exploder.glb"),
+	preload("res://models/cast/armored.glb"),
+	preload("res://models/cast/dog.glb"),
+	preload("res://models/cast/golden.glb"),
+	preload("res://models/cast/foreman.glb"),
 ]
+const DOG = 11
 const FLINCH_TIME = 0.42
 const LAND_TIME = 0.59
 const DOWN_TIME = 1.48
@@ -14,8 +25,10 @@ const PROPS = [&"Preserver", &"Sherbet", &"Honeycomb", &"Blueberry", &"Pepper", 
 # The ground shadow stays still under the animated, squashable model.
 func actor(parent, kind: int) -> Node3D:
 	var root: Node3D = group(parent)
-	root.scale *= [1.0, 0.96, 0.80, 1.22][kind]
+	root.scale *= [1.0, 0.96, 0.80, 1.22, 1.75, 1.82, 1.65, 0.92, 0.99, 1.03, 1.09, 0.81, 0.92, 1.8][kind]
 	var shadow = shade(root, Vector3(0,0.038,0), 1.055, 0.88)
+	if kind == DOG:
+		shadow.scale.z = 1.72
 	if kind == 0:
 		shadow.name = "FootShadow"
 		hoop(root, Vector3(0,0.043,0), 0.69, 0.018, "+ffbb48").name = "FootRing"
@@ -71,7 +84,20 @@ func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: flo
 	var swing := sin(phase) * stride
 	var passing := cos(phase) * stride
 	var breath := sin(phase + 0.5)
-	var reach := [0.47, 0.37, 0.61, 0.32][kind] as float
+	if kind == DOG:
+		body.position = Vector3(0,0.094*swing*swing,0.19*attack)
+		chest.rotation.x = 0.14*swing
+		head.rotation.x = -0.22*swing-0.1-0.21*attack
+		head.get_node("Jaw").rotation.x = 0.22+0.15*breath+0.34*attack
+		head.get_node("EarL").rotation.x = 0.32*passing
+		head.get_node("EarR").rotation.x = 0.26*passing
+		chest.get_node("Tail").rotation.y = 0.48*sin(phase*0.68)
+		chest.get_node("FrontL").rotation.x = 0.74*swing
+		chest.get_node("FrontR").rotation.x = 0.74*swing+0.35*passing
+		chest.get_node("HindL").rotation.x = -0.74*swing
+		chest.get_node("HindR").rotation.x = -0.74*swing-0.35*passing
+		return
+	var reach := [0.47, 0.37, 0.61, 0.32, 0.36, 0.44, 0.34, 0.38, 0.51, 0.35, 0.3, 0.0, 0.55, 0.34][kind] as float
 	# Lift the trailing heel just before the knee comes through.
 	_step(body.get_node("Left"), body.get_node("Left/BootL"), swing, passing, reach)
 	_step(body.get_node("Right"), body.get_node("Right/BootR"), -swing, -passing, reach)
@@ -91,6 +117,53 @@ func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: flo
 	head.get_node("Jaw").rotation.x = 0.103 * breath + 0.27 * attack
 	_reach(chest.get_node("SleeveL"), chest.get_node("SleeveL/HandL"), swing, passing, attack)
 	_reach(chest.get_node("SleeveR"), chest.get_node("SleeveR/HandR"), -swing, -passing, attack)
+	var bell = chest.get_node_or_null("SleeveL/HandL/Bell")
+	if bell:
+		bell.rotation.x = -0.18*passing
+
+func spit_pose(actor: Node3D, progress: float):
+	var chest = actor.get_node("Body/Chest")
+	var gulp = sin(PI*progress)
+	chest.rotation.x += 0.42*progress-0.31*gulp
+	chest.get_node("Head").rotation.x += 0.23*progress-0.22*gulp
+	chest.get_node("Head/Jaw").rotation.x += 0.6*gulp
+
+func dance(actor: Node3D, phase: float):
+	var chest = actor.get_node("Body/Chest")
+	var beat = sin(phase)
+	chest.position.y += 0.067*absf(beat)
+	chest.rotation.z += 0.23*beat
+	chest.get_node("Head").rotation.z -= 0.36*beat
+	chest.get_node("SleeveL").rotation.x -= 0.62+0.97*beat
+	chest.get_node("SleeveR").rotation.x -= 0.62-0.97*beat
+
+func toll(actor: Node3D, progress: float):
+	var chest = actor.get_node("Body/Chest")
+	var lift = smoothstep(0,0.42,progress) - smoothstep(0.78,1,progress)
+	chest.rotation.y = -0.28*lift
+	chest.get_node("Head").rotation.x -= 0.2*lift
+	chest.get_node("Head/Jaw").rotation.x += 0.55*lift
+	chest.get_node("SleeveR").rotation.x = -0.64*lift
+	chest.get_node("SleeveL").rotation.x = -1.32*lift
+	chest.get_node("SleeveL/HandL/Bell").rotation.x = lift*(1.12+0.67*sin(progress*TAU*2.0))
+
+func shoulder_charge(actor: Node3D, lean: float, dazed: float):
+	var chest = actor.get_node("Body/Chest")
+	chest.position.y -= 0.17*lean + 0.1*dazed
+	chest.rotation += Vector3(0.45*lean,0.44*lean,0.08*lean)
+	chest.get_node("Head").rotation.x += 0.42*dazed - 0.25*lean
+	chest.get_node("SleeveL").rotation.x += 1.62*lean + dazed
+	chest.get_node("SleeveR").rotation.x += 0.47*lean + dazed
+
+func unearth(actor: Node3D, progress: float):
+	var chest = actor.get_node("Body/Chest")
+	var lift = smoothstep(0.0,0.6,progress)
+	var slam = smoothstep(0.72,1.0,progress)
+	chest.rotation.x += 0.45*slam - 0.2*lift
+	chest.position.y -= 0.2*slam
+	chest.get_node("Head/Jaw").rotation.x += 0.5*lift
+	for sleeve in ["SleeveL","SleeveR"]:
+		chest.get_node(sleeve).rotation.x = -1.32*lift + 2.12*slam
 
 # The two lids sit inside the Blender model's glasses and inherit head motion.
 func _closed_eyes(head: Node3D):

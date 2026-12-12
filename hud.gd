@@ -12,6 +12,8 @@ var font := SystemFont.new()
 var heavy := FontVariation.new()
 var shade := GradientTexture2D.new()
 var button := Rect2()
+const NORMAL_RAIN = 250
+const HEAVY_RAIN = 730
 var rain := []
 var streak := GradientTexture2D.new()
 var focus := 0.0
@@ -25,6 +27,7 @@ const REPO_LINK = Rect2(-271,88,542,58)
 const MIT_LINK = Rect2(46,30,162,42)
 const ABOUT_BACK = Rect2(-130,181,260,56)
 var about_open := false
+var book = preload("res://zombiepedia.gd").new()
 var link_error := false
 
 func prepare_icons():
@@ -89,12 +92,14 @@ func _ready():
 	streak.height = 64
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 983
-	for i in 250:
+	for i in HEAVY_RAIN:
 		rain.append(Vector3(rng.randf(),rng.randf(),rng.randf()))
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _process(dt):
 	time += dt
+	if book.is_open:
+		book.animate(self,dt)
 	focus = move_toward(focus,1 if over_button() else 0,dt*7)
 	queue_redraw()
 
@@ -121,22 +126,28 @@ func star(at, radius, color, points := 4):
 		poly.append(at+Vector2.UP.rotated(i*PI/points)*radius*(1.0 if i%2 == 0 else 0.39))
 	draw_colored_polygon(poly,color)
 
+func rain_count():
+	return NORMAL_RAIN + roundi((HEAVY_RAIN-NORMAL_RAIN)*game.weather.intensity)
+
 func weather():
+	var intensity = game.weather.intensity
 	var k = clampf(size.y/720.,0.75,2.0)
 	var padding = Vector2(20,42)*k
 	var span = size+2.*padding
 	# Integrate the wind so each streak points along its own path.
 	var angle = -atan(0.27+0.055*sin(time*1.35))
 	var drift = 0.27*time-0.055/1.35*cos(time*1.35)
-	for drop in rain:
+	for i in rain_count():
+		var drop = rain[i]
 		# Near drops fall faster and catch more light than the fine background rain.
 		var depth = drop.z*drop.z
 		var speed = (465.+depth*710.)*k
 		var p = Vector2(fposmod(drop.x*span.x+drift*speed,span.x),
 				fposmod(drop.y*span.y+time*speed,span.y))-padding
-		var extent = Vector2(2.1+depth*2.15,20.+depth*51.)*k
+		var extent = Vector2(2.1+depth*2.15,(20.+depth*51.)*(1.0+0.32*intensity))*k
 		draw_set_transform(p,angle)
-		draw_texture_rect(streak,Rect2(-extent*0.5,extent),false,Color(0.77,0.89,1.,0.16+0.29*depth))
+		var opacity = (0.16+0.29*depth)*(1.0+0.18*intensity+0.5*game.weather.flash)
+		draw_texture_rect(streak,Rect2(-extent*0.5,extent),false,Color(0.77,0.89,1.,opacity))
 	draw_set_transform(Vector2.ZERO)
 	draw_texture_rect(shade,Rect2(Vector2.ZERO,size),false)
 
@@ -197,6 +208,14 @@ func action(at, text):
 	draw_colored_polygon(tri,INK)
 	label(text,at-Vector2(10,0),30,INK,0,heavy)
 
+func play_center():
+	if size.y > 982:
+		return Vector2(size.x/2,size.y*0.758)
+	return size/2 + Vector2(-314,124)
+
+func endless_button():
+	return Rect2(play_center()+Vector2(-149,54),Vector2(298,56))
+
 func controls():
 	var at = Vector2(size.x/2, size.y-47)
 	pill(Rect2(at-Vector2(589,26),Vector2(1178,52)),Color("dc120e24"),21)
@@ -209,6 +228,53 @@ func controls():
 		w = font.get_string_size(item[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
 		label(item[1],Vector2(x+w/2,at.y),18,PAPER,0)
 		x += w+17
+
+func boss_bar(boss):
+	var joe = boss.kind == game.BIG_JOE
+	var undertaker = boss.kind == game.UNDERTAKER
+	var foreman = boss.kind == game.FOREMAN
+	var title = "BIG JOE" if joe else "THE GARDENER"
+	var warning = "SIDESTEP!" if joe else "ROOTS RISING!"
+	if undertaker:
+		title = "THE UNDERTAKER"
+		warning = "LEAVE THE CIRCLES!"
+	elif foreman:
+		title = "THE FOREMAN"
+		warning = "DODGE THE CRACKS!"
+	var scale_factor = minf(1.0,size.x/1060.0)
+	var top = 29 if size.x >= 970 else 103
+	draw_set_transform(Vector2(size.x/2,top),0,Vector2.ONE*scale_factor)
+	pill(Rect2(-185,-17,370,74),Color("1b112bee"),23)
+	label(title,Vector2(12,5),25,GOLD,3,heavy)
+	var ratio = float(boss.hp)/game.LIFE[boss.kind]
+	pill(Rect2(-146,24,315,20),INK,10)
+	pill(Rect2(-143,27,309*ratio,14),LIME if ratio>0.5 else RED,7)
+	var center = Vector2(-165,17)
+	if not joe:
+		draw_line(Vector2(11,25),Vector2(11,43),INK,4)
+	if foreman:
+		draw_circle(center,23,Color("ff661e"))
+		for i in 8:
+			var radial = Vector2.RIGHT.rotated(i*TAU/8)
+			draw_line(center+radial*16,center+radial.rotated(0.17)*23,GOLD,6)
+	elif undertaker:
+		draw_circle(center,23,Color("be59f2"))
+		draw_arc(center,20,0,TAU,32,Color("7dffec"),3,true)
+	elif not joe:
+		for i in 10:
+			draw_circle(center+Vector2.RIGHT.rotated(i*TAU/10)*18,8,GOLD)
+	else:
+		draw_circle(center,23,RED)
+		for i in 16:
+			var radial = Vector2.RIGHT.rotated(i*TAU/16)
+			draw_line(center+radial*18,center+radial*23,PAPER if i%2 else INK,6)
+	draw_circle(center,16,INK)
+	skull(center,PAPER)
+	if boss.windup > 0:
+		label(warning,Vector2(0,78),22,GOLD,5,heavy)
+	elif joe and boss.recovery > 0:
+		label("STUNNED!",Vector2(0,78),22,LIME,5,heavy)
+	draw_set_transform(Vector2.ZERO)
 
 func status():
 	draw_set_transform(Vector2(5,2),0,Vector2.ONE*0.79)
@@ -233,11 +299,24 @@ func status():
 	star(Vector2(54,100),13,GOLD,5)
 	label("%06d" % game.score,Vector2(137,99),29,GOLD)
 	draw_set_transform(Vector2.ZERO)
-	var at = Vector2(size.x-84,33)
-	for i in 5:
-		skull(at+Vector2(50-i*25,0),PAPER if i<game.wave else Color("837a88"))
-	label("WAVE  %d / 5" % game.wave,at+Vector2(0,30),18,PAPER,3)
+	if game.endless.active:
+		var at = Vector2(size.x-119,51)
+		pill(Rect2(at-Vector2(102,36),Vector2(204,72)),Color("19142add"),18)
+		var interval = game.endless.BOSS_INTERVAL
+		var next = game.wave + posmod(-game.wave,interval)
+		label("ENDLESS   •   %d" % game.wave,at-Vector2(0,14),21,BLUE,0,heavy)
+		var boss_now = game.wave == next
+		label("BOSS WAVE" if boss_now else "Boss on wave %d" % next,at+Vector2(0,14),17,GOLD if boss_now else PAPER,0)
+	else:
+		var at = Vector2(size.x-84,33)
+		for i in 5:
+			skull(at+Vector2(50-i*25,0),PAPER if i<game.wave else Color("837a88"))
+		label("WAVE  %d / 5" % game.wave,at+Vector2(0,30),18,PAPER,3)
 	draw_map()
+	for enemy in game.enemies:
+		if enemy.kind in game.BOSSES:
+			boss_bar(enemy)
+			break
 	var active = size-Vector2(144,83)
 	draw_circle(active,50,Color("cd13101f"))
 	var shop = game.armory
@@ -282,8 +361,9 @@ func status():
 	draw_set_transform(Vector2.ZERO)
 	if game.mode == "play":
 		crate_feedback(nearby)
-	if game.remaining == game.WAVES[game.wave-1] and game.delay > 0:
-		label("WAVE  %d" % game.wave,Vector2(size.x/2,122),41,GOLD,7,heavy)
+	if game.remaining == game.wave_size() and game.delay > 0:
+		var boss_wave = game.endless.active and game.endless.boss_wave(game.wave)
+		label(("BOSS WAVE  %d" if boss_wave else "WAVE  %d") % game.wave,Vector2(size.x/2,122),41,GOLD,7,heavy)
 	if game.shield>0.72:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(1,0.1,0.12,(game.shield-0.72)*0.65))
 	if game.muted:
@@ -327,6 +407,11 @@ func crate_feedback(nearby):
 			star(at+Vector2(10,-6),3,PAPER)
 
 func pickup_feedback():
+	if not game.mix.caption.is_empty():
+		var at = Vector2(size.x/2,size.y-54)
+		var width = font.get_string_size(game.mix.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+52
+		pill(Rect2(at-Vector2(width/2,23),Vector2(width,46)),Color("19142ae6"),20)
+		label(game.mix.caption,at,22,PAPER,0)
 	var notes = game.loot.receipts
 	var above = game.camera.unproject_position(game.hero.position+Vector3.UP*2.9)
 	for i in mini(3,notes.size()):
@@ -355,6 +440,18 @@ func knockout():
 		var radius = (13+3*sin(angle))*fade
 		star(point,radius*1.35,INK,5)
 		star(point,radius,GOLD,5)
+
+func book_button():
+	return Rect2(size.x-416,26,226,48)
+
+func draw_book_button():
+	var rect = book_button()
+	var at = rect.get_center()
+	var tint = GOLD if rect.has_point(get_local_mouse_position()) else LIME
+	pill(rect.grow(3),INK,20)
+	pill(rect,Color("282038"),17)
+	skull(at+Vector2(-87,0),tint)
+	label("ZOMBIEPEDIA",at+Vector2(14,0),20,tint,0)
 
 func about_button():
 	return Rect2(size.x-176,26,146,48)
@@ -432,17 +529,21 @@ func _draw():
 	weather()
 	var center = size/2
 	if game.mode == "title":
+		if book.is_open:
+			book.draw(self)
+			return
 		if about_open:
 			draw_about()
 			return
+		draw_book_button()
 		draw_about_button()
 		var tall = size.y > 982
-		var x = center.x if tall else center.x - 314
+		var play = play_center()
 		var k = 1.07 if tall else 1.0
-		logo(Vector2(x,center.y-(size.y*0.313 if tall else 89)),k)
-		var y = center.y + (size.y*0.258 if tall else 124)
-		action(Vector2(x,y),"PLAY")
-		label("Enter   •   Visit the depot",Vector2(x,y+72),19,PAPER,3)
+		logo(Vector2(play.x,center.y-(size.y*0.313 if tall else 89)),k)
+		action(play,"PLAY")
+		chip(endless_button(),"ENDLESS",BLUE)
+		label("Enter   Play     •     E   Endless",play+Vector2(0,136),18,PAPER,3)
 		controls()
 		return
 	if game.mode in ["depot","shop","perks"]:
@@ -463,12 +564,24 @@ func _draw():
 		pickup_feedback()
 		return
 	draw_rect(Rect2(Vector2.ZERO,size),Color("9d100b21"))
-	var text = {"pause":"PAUSED","lost":"GAME OVER","won":"DISTRICT SAVED!" if game.level < 2 else "TOWN SAVED!"}[game.mode]
+	var final = game.level == game.District.LEVELS.size()-1
+	var text = {"pause":"PAUSED","lost":"GAME OVER","won":"TOWN SAVED!" if final else "DISTRICT SAVED!"}[game.mode]
 	label(text,center-Vector2(0,118),74,RED if game.mode == "lost" else LIME,9,heavy)
-	label("%s      •      Wave %d   /   5      •      %d points" % [game.District.LEVELS[game.level].title,game.wave,game.score],center-Vector2(0,36),27)
+	var district = game.District.LEVELS[game.level].title
+	if game.endless.active:
+		label("%s    •    Endless wave %d    •    %d points" % [district,game.wave,game.score],center-Vector2(0,40),25)
+		var record = "Best: %d points" % game.endless.previous_score
+		if game.score > game.endless.previous_score:
+			record = "NEW HIGH SCORE!"
+		if game.endless.save_error:
+			record = "Could not save your record"
+		label(record,center,20,GOLD,4,heavy)
+	else:
+		label("%s      •      Wave %d   /   5      •      %d points" % [district,game.wave,game.score],center-Vector2(0,36),27)
 	action(center+Vector2(0,64),"RESUME" if game.mode == "pause" else "TO DEPOT")
 	label("Q   Back to title" if game.mode == "pause" else "Esc   Back to title",center+Vector2(0,146),20)
-	controls()
+	if not game.endless.active:
+		controls()
 
 func shop_button():
 	return Rect2(size.x/2-469,size.y-91,290,63)
@@ -518,7 +631,7 @@ func draw_map():
 	pill(Rect2(origin-Vector2(89,80),Vector2(178,171)),Color("19142ac9"),22)
 	draw_set_transform(origin,game.STREET_YAW,Vector2.ONE*scale_factor)
 	for block in map.blocks:
-		var color = {"park":"496c45","grave":"644c76","lot":"495c73"}[block.kind]
+		var color = {"park":"496c45","grave":"644c76","lot":"495c73","market":"297976","shops":"924572","site":"926639","fuel":"435788"}[block.kind]
 		draw_rect(Rect2(block.rect.position-map.center,block.rect.size),Color(color))
 	var loop = PackedVector2Array()
 	for p in map.outline():
@@ -537,6 +650,12 @@ func draw_map():
 			star(Vector2(at.x,at.z)-map.center,4.0/scale_factor,GOLD,5)
 	for enemy in game.enemies:
 		var pos = enemy.node.position
+		if enemy.kind in game.BOSSES:
+			star(Vector2(pos.x,pos.z)-map.center,7/scale_factor,GOLD,6)
+			continue
+		if enemy.kind == game.GOLDEN:
+			star(Vector2(pos.x,pos.z)-map.center,5.5/scale_factor,GOLD,5)
+			continue
 		draw_circle(Vector2(pos.x,pos.z)-map.center,2.1/scale_factor,RED)
 	var player = Vector2(game.hero.position.x,game.hero.position.z)-map.center
 	draw_circle(player,5.6/scale_factor,INK)
@@ -559,11 +678,20 @@ func draw_depot():
 	var count = shop.ammo_left(shop.current())
 	label("%s  %d / %d" % ["FUEL" if item.has("reach") else "AMMO",count,shop.capacity(shop.current())],Vector2(344,60),15,BLUE if count else RED,0)
 	var spec = game.District.LEVELS[game.level]
-	var accent = [LIME,GOLD,RED][game.level]
+	var accent = [LIME,GOLD,RED,Color("ff87da")][game.level]
 	var at = level_arrow(-1).get_center()+Vector2(155,0)
 	pill(Rect2(at-Vector2(186,32),Vector2(372,64)),Color("19142aeb"),18)
-	label("LEVEL  %02d   /   %s" % [game.level+1,spec.rating],at-Vector2(0,13),15,accent,0,heavy)
+	var prefix = "ENDLESS" if game.endless.active else "LEVEL  %02d" % (game.level+1)
+	label("%s   /   %s" % [prefix,spec.rating],at-Vector2(0,13),15,accent,0,heavy)
 	label(spec.title.to_upper(),at+Vector2(0,10),22,PAPER,0,heavy)
+	if game.endless.active:
+		var record = "Boss every 5 waves"
+		if game.endless.best_wave(game.level) > 0:
+			record = "Best: %d pts   •   Wave %d" % [game.endless.best_score(game.level),game.endless.best_wave(game.level)]
+		if game.endless.save_error:
+			record = "Records are temporary"
+		pill(Rect2(at+Vector2(-155,36),Vector2(310,35)),Color("19142aeb"),13)
+		label(record,at+Vector2(0,53),17,BLUE,0)
 	if game.boarding == 3:
 		for side in [-1,1]:
 			var arrow = level_arrow(side)

@@ -56,11 +56,37 @@ godot --path .
 
 ### Your first run
 
-Start with **Willow Park** (Normal). Use **Q / R** at the depot to switch to **Motor Row** (Hard) or **Hollow Hill** (Nightmare). Each district has five waves.
+On the title screen, select **Zombiepedia** or press **Z** to meet all 13 enemies. Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
+
+Choose **Play** for five waves per district. Start with **Willow Park** (Normal). Use **Q / R** at the depot to switch to **Motor Row** (Hard) or **Hollow Hill** (Nightmare).
 
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
 - **Enter** puts Granny in the blue boarding ring. Stay inside for three seconds to launch, or step out to cancel.
+
+### Downtown (source build)
+
+Press **Q** once from Willow Park at the depot to select **Downtown** (Chaos) in either mode. Look for the police cruiser outside Night Mart. Two hits from the Preserver break a storefront pane, opening a way into the display area for Granny **and** the horde. Explosions can take out several panes at once. Starting a new run restores the glass.
+
+The other blocks have boarded-up shops, gas stations, and construction sites. When the neon goes dark during a storm, the police and ambulance lights keep flashing.
+
+**The Foreman** closes wave five. When he lifts his fists, step between the orange lanes before the pavement erupts. At half health he marks five lanes instead of three. Back away to give yourself more room.
+
+### Endless Mode (source build)
+
+Choose **Endless** or press **E** on the title screen, then gear up and board as usual. Each wave brings a larger randomized horde. Every fifth wave ends with a boss, starting with your district’s boss and rotating through all four.
+
+The depot shows your best score and highest wave reached for each district. These records are saved locally in `user://endless.cfg`, separately from your shared gear and cash. Return to the title screen to switch modes.
+
+### Storms (source build)
+
+In both modes, rain builds into downpours. Lightning flashes before the thunder rolls in. A nearby strike can knock out the streetlights for a few seconds. Granny’s light, traffic signals, and fires stay on until power returns.
+
+### Soundtrack and voices (source build)
+
+The theme picks up a driving rhythm as zombies close in, adds a third layer for bosses, then settles back down when the street clears. Listen for the helicopter at the depot and nighttime sounds in town. Each of the 13 enemy types has a distinct call.
+
+Granny’s synthesized one-liners have on-screen captions. Press **M** to mute or restore all audio. Music, voices, and ambience are bundled with the game and play offline.
 
 ### Street controls
 

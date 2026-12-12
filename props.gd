@@ -23,6 +23,9 @@ func build(map):
 	kit.free()
 
 	_cart(map,Vector2(-0.9,2.88),-1.12)
+	if map.city:
+		_cart(map,Vector2(4.16,-6.18),-0.7)
+		_cart(map,Vector2(6.7,-6.39),1.12)
 	for block in map.blocks:
 		if block.kind == "lot":
 			var aisle = Vector2(block.rect.get_center().x,block.rect.end.y-2.85)
@@ -95,7 +98,7 @@ func _fixture(map,kind,p,radius,yaw=0.0):
 
 func _lamp(map,p,yaw):
 	var lamp = _fixture(map,"StreetLamp",p,0.49,yaw)
-	map.light(lamp,Vector3(0,3.98,1.94),"fff0cd",5.2,7.7)
+	map.wire_lamp(lamp,map.light(lamp,Vector3(0,3.98,1.94),"fff0cd",5.2,7.7))
 	uprights.append(lamp)
 
 func _street_details(map):
@@ -103,20 +106,20 @@ func _street_details(map):
 	var north = map.center.y*2
 	var near_spawn = Vector2(-5.84 if map.index==0 else 5.85,-4.76)
 	# Keep a navigable strip between the north barrel and the district edge.
-	var east = Vector2(w-4.5,north+(16.0 if map.index==2 else 16.5))
+	var east = Vector2(w-4.5,north+(16.0 if map.road_layout==2 else 16.5))
 	for at in [near_spawn,Vector2(-2,north-4.35),east]:
 		var barrel = preload("res://fire_barrel.gd").new(map,Vector3(at.x,map.elevation(at),at.y))
 		map.street.add_child(barrel,true)
 		map._block(at,Vector2.ONE*0.82)
 		barrels.append(barrel)
 	# The west avenue cuts through a different stretch of curb in each district.
-	var west_lamp = [-14.63,-17.7,-27.15][map.index]
-	var west_mailbox = [-10.49,-23.6,-9.24][map.index]
+	var west_lamp = [-14.63,-17.7,-27.15][map.road_layout]
+	var west_mailbox = [-10.49,-23.6,-9.24][map.road_layout]
 	_lamp(map,Vector2(-1.57,-4.42),0.)
 	_lamp(map,Vector2(west_lamp,-4.42),0.)
-	_lamp(map,Vector2(17.2 if map.index!=2 else 25.9,-4.42),0.)
+	_lamp(map,Vector2(17.2 if map.road_layout!=2 else 25.9,-4.42),0.)
 	_lamp(map,Vector2(-2.44,north+4.41),PI)
-	_lamp(map,Vector2(-18.22 if map.index!=2 else -25.1,north+4.41),PI)
+	_lamp(map,Vector2(-18.22 if map.road_layout!=2 else -25.1,north+4.41),PI)
 	for side in [-1,1]:
 		_lamp(map,Vector2(side*(w-4.4),-12.5),-side*PI/2)
 		_lamp(map,Vector2(side*(w-4.4),north+12.65),-side*PI/2)
@@ -139,7 +142,7 @@ func _street_details(map):
 			Vector2(-w-4.27,map.center.y-3.1),Vector2(w+4.24,map.center.y+1.6)]:
 		_bin(map,p)
 	# Willow Park's avenue crosses the north sidewalk at x=8.
-	var east_parking = [14.75,9.95,7.77][map.index]
+	var east_parking = [14.75,9.95,7.77][map.road_layout]
 	for x in [-4.82,east_parking]:
 		var parking = _fixture(map,"NoParking",Vector2(x,north+4.42),0.55,0.35)
 		uprights.append(parking)
@@ -157,7 +160,7 @@ func _street_details(map):
 		stop.add_child(letters)
 		sign_text[stop] = letters
 		uprights.append(stop)
-	var xs = [[-21,-7.3,14.4,22],[-27,-20.3,2.52,10.4,24],[-32,-24,-7.4,8.2,23.1,32]][map.index]
+	var xs = [[-21,-7.3,14.4,22],[-27,-20.3,2.52,10.4,24],[-32,-24,-7.4,8.2,23.1,32]][map.road_layout]
 	_power_line(map,xs,-4.94,true)
 	var end = int((w-map.RADIUS)/map.LOT)
 	var houses = []

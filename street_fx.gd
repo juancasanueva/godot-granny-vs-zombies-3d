@@ -7,7 +7,6 @@ var cloud := GradientTexture2D.new()
 var debris := []
 var rng := RandomNumberGenerator.new()
 var pulse := 0.0
-var mist := []
 var droplet := SphereMesh.new()
 var fire_cloud := QuadMesh.new()
 
@@ -28,27 +27,6 @@ func setup(factory):
 	cloud.fill = GradientTexture2D.FILL_RADIAL
 	cloud.fill_from = Vector2(0.5,0.5)
 	cloud.fill_to = Vector2(0.5,1.0)
-
-func street_mist(parent):
-	# Stagger drifting banks along the curb rather than fogging the whole camera.
-	for i in 12:
-		var fog := Sprite3D.new()
-		fog.texture = cloud
-		fog.pixel_size = 0.062
-		fog.scale.y = 0.32
-		fog.shaded = false
-		fog.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		fog.modulate = Color(0.77,0.83,0.91,0)
-		fog.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(fog)
-		mist.append(fog)
-
-func drift(seconds):
-	for i in mist.size():
-		var t = seconds*0.49+i*2.39
-		var bank = mist[i]
-		bank.position = get_parent().hero.position*Vector3(1,0,1) + Vector3((i-6)*3.9+cos(t*0.6)*1.8,0.37+0.12*sin(t),-4.2+1.3*sin(t*0.71))
-		bank.modulate.a = 0.092+0.076*sin(t)
 
 func clear():
 	for piece in debris:
@@ -129,6 +107,97 @@ func wave(pos):
 	var ring = art.hoop(self,pos+Vector3.UP*0.12,1.0,0.016,"+ff993e")
 	_add(ring,"ring",0.36)
 	_puff(pos+Vector3.UP,Color(1,0.71,0.22,0.67),2.43,Vector3.UP,0.36)
+
+func uproot(pos):
+	landing(pos)
+	var ring = art.hoop(self,pos+Vector3.UP*0.16,0.86,0.026,"+c3ed45")
+	_add(ring,"ring",0.48)
+	for i in 22:
+		var ray = Vector3.RIGHT.rotated(Vector3.UP,TAU*i/22)
+		var tint = "+ffbf25" if i%2 else "91de32"
+		var leaf = art.ball(self,pos+ray*0.83+Vector3.UP*0.2,Vector3(0.13,0.36,0.065),tint)
+		leaf.rotation = Vector3(i*1.6,i*0.4,i*1.1)
+		_add(leaf,"bubble",0.76,ray*(1.9+i%3)+Vector3.UP*(2.5+i%4))
+
+func slime_target(parent, radius: float):
+	var mark = art.group(parent)
+	mark.top_level = true
+	mark.hide()
+	art.hoop(mark,Vector3.ZERO,radius,0.038,"+c3ff30")
+	var glob = art.ball(mark,Vector3.ZERO,Vector3.ONE*0.43,"+adf21f")
+	glob.name = "Glob"
+	art.ball(glob,Vector3(-0.2,0.27,0.21),Vector3.ONE*0.48,"+eaff9b")
+	art.ball(glob,Vector3(0.13,-0.28,-0.24),Vector3.ONE*0.52,"79ae12")
+	return mark
+
+func slime_splash(pos: Vector3):
+	_puff(pos,Color("b1ef45"),1.8,Vector3.UP*0.75,0.51)
+	for i in 12:
+		var ray = Vector3.RIGHT.rotated(Vector3.UP,TAU*i/12)
+		var drop = art.ball(self,pos,Vector3.ONE*(0.1+0.039*(i%4)),"+98db16")
+		_add(drop,"bubble",0.48,ray*2.35+Vector3.UP*(2+i%3))
+
+func music_note(pos: Vector3, toward_camera: Vector3):
+	var note = art.group(self,pos)
+	note.rotation.y = atan2(toward_camera.x,toward_camera.z)
+	note.rotation.z = -0.22
+	art.ball(note,Vector3.ZERO,Vector3(0.23,0.17,0.13),"+ff45c9")
+	art.box(note,Vector3(0.077,0.17,0),Vector3(0.064,0.36,0.064),"+ff45c9")
+	art.box(note,Vector3(0.139,0.31,0),Vector3(0.17,0.09,0.066),"+ff45c9")
+	_add(note,"bubble",0.65,Vector3.UP*3.65)
+
+func fault_line(parent, direction: Vector3, span: float, width: float):
+	var mark = art.group(parent)
+	mark.top_level = true
+	mark.global_position = parent.global_position
+	mark.global_position.y = 0.17
+	mark.rotation.y = atan2(direction.x,direction.z)
+	mark.set_meta("span",span)
+	for side in [-1,1]:
+		art.box(mark,Vector3(side*width/2,0,span/2),Vector3(0.046,0.022,span),"+ff5417")
+	art.box(mark,Vector3(0,0,span),Vector3(width,0.024,0.05),"+ffb11a")
+	for i in floori(span):
+		var fissure = art.box(mark,Vector3(0,0,i+0.5),Vector3(0.085,0.023,1.08),"+ff521b")
+		fissure.rotation.y = 0.39 if i%2 else -0.39
+	art.box(mark,Vector3(0,0.02,0),Vector3(0.13,0.026,1),"+ffc947").name = "Countdown"
+	return mark
+
+func split_asphalt(mark, span):
+	for i in floori(span):
+		var pos = mark.to_global(Vector3(rng.randf_range(-0.2,0.2),0,i+0.5))
+		var slab = art.box(self,pos,Vector3(0.37,0.18,0.52),"675970" if i%2 else "443d54")
+		var velocity = Vector3.UP*rng.randf_range(2.4,5.2)+mark.basis.x*rng.randf_range(-1.6,1.6)
+		_add(slab,"chip",0.85,velocity)
+		_puff(pos,Color("ff942d"),0.54,Vector3.UP*2,0.32)
+
+func haunting(parent, pos: Vector3, radius: float):
+	# Parent owns cleanup, but its rotation and size must not move the target.
+	var circle = art.group(parent)
+	circle.top_level = true
+	circle.global_transform = Transform3D(Basis.IDENTITY,pos)
+	art.hoop(circle,Vector3.ZERO,radius,0.048,"+cc54ff")
+	art.hoop(circle,Vector3.UP*0.01,radius,0.026,"+64fbe7").name = "Countdown"
+	for i in 12:
+		var ray = Vector3.RIGHT.rotated(Vector3.UP,i*TAU/12)
+		var rune = art.box(circle,ray*(radius-0.18),Vector3(0.17,0.038,0.17),"+e780ff")
+		rune.rotation.y = i*TAU/12 + PI/4
+	return circle
+
+func apparitions(pos: Vector3, toward_camera: Vector3):
+	for i in 3:
+		var ray = toward_camera.rotated(Vector3.UP,TAU*i/3)
+		var ghost = art.group(self,pos+ray*0.85)
+		ghost.rotation.y = atan2(toward_camera.x,toward_camera.z)
+		art.ball(ghost,Vector3.ZERO,Vector3(0.59,0.71,0.51),"+99fff0")
+		art.tube(ghost,Vector3(0,-0.38,0),0.025,0.28,0.61,"+7ac9f5")
+		for side in [-1,1]:
+			art.ball(ghost,Vector3(side*0.114,0.105,0.218),Vector3(0.085,0.16,0.071),"321741")
+		art.ball(ghost,Vector3(0,-0.067,0.248),Vector3(0.095,0.13,0.062),"321741")
+		_add(ghost,"bubble",0.76,Vector3.UP*(5.6+i*0.7)+ray*0.48)
+		_puff(ghost.position,Color("be59f2"),1.8,Vector3.UP*1.6,0.68)
+
+func skid(pos: Vector3, direction: Vector3):
+	_puff(pos+Vector3.UP*0.16,Color("d1b798"),0.55,-direction*1.9+Vector3.UP*0.35,0.36)
 
 func landing(pos: Vector3):
 	for i in 9:

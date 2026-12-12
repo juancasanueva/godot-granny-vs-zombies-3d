@@ -7,12 +7,40 @@ const TITLE_CENTER = Vector3(0,0,-2.36)
 const ZOOM_STEP = 0.05
 const MAX_ZOOM_OUT = 1.25
 const District = preload("res://district.gd")
-const WAVE_SETS = [[7,11,15,20,26],[9,14,19,24,30],[12,17,23,29,36]]
+const WAVE_SETS = [[7,11,15,20,11],[9,14,19,24,15],[12,17,23,29,17],[14,20,26,32,22]]
 var level := 0
 var district
 var WAVES = WAVE_SETS[0]
-const PACE = [0.0, 1.02, 2.0, 0.82]
-const LIFE = [0, 2, 1, 6]
+var endless = preload("res://endless.gd").new()
+var weather = preload("res://weather.gd").new()
+var mix = preload("res://game_audio.gd").new()
+const GARDENER = 4
+const BIG_JOE = 5
+const UNDERTAKER = 6
+const SPITTER = 7
+const DISCO = 8
+const EXPLODER = 9
+const ARMORED = 10
+const DOG = preload("res://cast.gd").DOG
+const GOLDEN = 12
+const FOREMAN = 13
+const CRACK_WIDTH = 1.16
+const BLAST_RADIUS = 2.85
+const GOLD_TIME = 14.0
+const BOSSES = [GARDENER,BIG_JOE,UNDERTAKER,FOREMAN]
+const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98]
+const LIFE = [0, 2, 1, 6, 32, 40, 50, 2, 2, 2, 2, 1, 2, 60]
+const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41]
+const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38]
+const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300]
+const SPIT_RADIUS = 1.08
+const SPIT_WINDUP = 0.44
+const SPIT_FLIGHT = 0.72
+const DISCO_RADIUS = 4.8
+const TOLL_TIME = 1.12
+const HAUNT_RADIUS = 1.62
+const REV_TIME = 1.0
+const WINDUP = 1.12
 var BOUNDS: Vector3
 const RISE_TIME = 0.78
 const BURIAL_DEPTH = 2.96
@@ -55,6 +83,7 @@ var walk := 0.0
 var rng := RandomNumberGenerator.new()
 var sounds := {}
 var muted := false
+var closing := false
 var armory = preload("res://armory.gd").new()
 var depot = preload("res://depot.gd").new()
 var selection := 1
@@ -63,6 +92,8 @@ const LOT_RIGHT = Vector3(19,0,-5)/sqrt(386.0)
 const LOT_NEAR = Vector3(5,0,19)/sqrt(386.0)
 
 func _ready():
+	if get_parent() == get_tree().root:
+		get_tree().auto_accept_quit = false
 	preload("res://block.gd").new().build(self)
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.fov = 34.5
@@ -72,8 +103,9 @@ func _ready():
 	hero.name = "Granny"
 	effects.setup(art)
 	add_child(effects)
-	$Neighborhood.find_children("*","DirectionalLight3D",false,false)[0].reparent(self)
-	effects.street_mist(self)
+	var moon = $Neighborhood.find_children("*","DirectionalLight3D",false,false)[0]
+	moon.reparent(self)
+	weather.setup(moon)
 	follow = art.group(self)
 	art.light(follow,Vector3(1.6,3.8,2.4),"ffdca0",1.86,6.6)
 	art.light(follow,Vector3(-1.3,2.8,-1.3),"a8cbff",1.94,5.4)
@@ -87,10 +119,14 @@ func _ready():
 	depot.build()
 	if DisplayServer.get_name() != "headless":
 		armory.open("user://armory.cfg")
+		endless.open("user://endless.cfg")
+		weather.setup_audio(self)
+		mix.setup(self)
 	_audio()
 	title()
 
 func title():
+	endless.active = false
 	clear_round()
 	$Neighborhood.show()
 	if district:
@@ -232,6 +268,8 @@ func use_slot(index):
 		armory.save()
 
 func clear_round():
+	weather.reset(district)
+	mix.reset()
 	depot.visible = false
 	loot.clear()
 	collection_time = 0.0
@@ -262,7 +300,11 @@ func start():
 	district.traffic.reset(district)
 	BOUNDS = Vector3(district.extent.x+district.EDGE,0,district.extent.y*2+district.EDGE)
 	WAVES = WAVE_SETS[level]
-	rng.seed = 111+level
+	if endless.active:
+		endless.begin(level)
+		rng.randomize()
+	else:
+		rng.seed = 111+level
 	mode = "play"
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	max_health = armory.perk_value("heart")
@@ -274,7 +316,7 @@ func start():
 	wave = 1
 	equip()
 	delay = 1.0
-	remaining = WAVES[0]
+	remaining = wave_size()
 	jam = 0
 	clock = 0
 	shield = 0
@@ -289,14 +331,26 @@ func start():
 	follow.position = hero.position
 	track(1.0)
 	sound("ready")
+	mix.say("start")
 
 func _unhandled_input(event):
 	var key = event is InputEventKey and event.pressed and not event.echo
 	var click = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	if key and event.keycode == KEY_M:
 		muted = not muted
+		mix.mute(muted,mode == "pause")
+		if muted:
+			weather.silence()
+			for player in sounds.values():
+				player.stop()
 	var code = event.keycode if key else KEY_NONE
+	if mode == "title" and not hud.about_open and hud.book.handle(hud,event,code,click):
+		return
 	if mode == "title" and (key or click) and hud.about_input(code,click,event.position if click else Vector2.ZERO):
+		return
+	if mode == "title" and (code == KEY_E or (click and hud.endless_button().has_point(event.position))):
+		endless.active = true
+		visit_depot()
 		return
 	if mode == "play" and collection_time > 0 and code in [KEY_ENTER,KEY_KP_ENTER]:
 		finish("won")
@@ -319,16 +373,20 @@ func _unhandled_input(event):
 	if key and event.keycode in [KEY_ESCAPE,KEY_P]:
 		if mode in ["play","pause"]:
 			mode = "pause" if mode == "play" else "play"
+			weather.pause(mode == "pause")
+			mix.pause(mode == "pause")
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if mode == "pause" else Input.MOUSE_MODE_HIDDEN
 		elif mode != "title":
 			title()
 		return
 	if key and event.keycode == KEY_Q and mode == "pause":
-		armory.save()
+		checkpoint()
 		title()
 	elif mode != "play" and ((key and event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]) or (click and hud.over_button())):
 		if mode == "pause":
 			mode = "play"
+			weather.pause(false)
+			mix.pause(false)
 			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		else:
 			visit_depot()
@@ -339,16 +397,36 @@ func _unhandled_input(event):
 		burst()
 
 func _notification(what):
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and mode in ["play","pause"]:
-		armory.save()
+	if closing:
+		return
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and get_parent() == get_tree().root:
+		_shutdown()
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and mode == "play":
 		mode = "pause"
+		weather.pause(true)
+		mix.pause(true)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _shutdown():
+	closing = true
+	set_physics_process(false)
+	set_process_unhandled_input(false)
+	if mode in ["play","pause"]:
+		checkpoint()
+	for player in find_children("*","AudioStreamPlayer",false,false):
+		player.stop()
+	# stop() queues work for the mixer. Keep the tree alive for the final
+	# buffers, even when the game was paused or the close came mid-frame.
+	var tree = get_tree()
+	var buffer = AudioServer.get_time_since_last_mix() + AudioServer.get_time_to_next_mix()
+	await tree.process_frame
+	await tree.create_timer(clampf(3.0*buffer,0.10,0.35),true,false,true).timeout
+	tree.quit()
 
 func _physics_process(dt):
 	if mode == "title":
+		mix.update(self,dt)
 		clock += dt
-		effects.drift(clock)
 		art.pose(hero,clock*2.35,0.12,0,0)
 		for i in cast_show.size():
 			art.pose(cast_show[i],clock*2.46+i*2,0.51,0,0)
@@ -394,17 +472,18 @@ func walking_direction(movement: Vector2, screen_motion: Vector3) -> Vector3:
 	return (relative + screen_motion).limit_length()
 
 func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vector2.ZERO):
+	mix.update(self,dt)
 	if mode in ["shop","depot","perks"]:
 		depot_step(dt,movement,arrows)
 		return
 	if mode != "play":
 		return
 	clock += dt
-	effects.drift(clock)
 	shield = maxf(0,shield-dt)
 	if health <= 0:
 		step_fall(dt)
 		return
+	weather.step(dt,district,muted)
 	regen_elapsed += dt
 	if regen_elapsed >= 5.0:
 		regen_elapsed -= 5.0
@@ -459,7 +538,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	if remaining > 0 and delay <= 0:
 		approach()
 	if remaining == 0 and enemies.is_empty():
-		if wave == WAVES.size():
+		if not endless.active and wave == WAVES.size():
 			# The final bundle must be reachable before the victory overlay.
 			if collection_time == 0.0:
 				collection_time = 8.0
@@ -469,20 +548,34 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 				finish("won")
 		else:
 			wave += 1
-			armory.save()
-			remaining = WAVES[wave-1]
-			delay = 2.0
+			mix.say("wave")
+			checkpoint()
+			remaining = wave_size()
+			delay = 4.0 if endless.active and endless.boss_wave(wave-1) else 2.0
 			health = mini(max_health, health+20)
 			jam = 0
 			sound("ready")
 
+func wave_size():
+	return endless.wave_size(wave,level) if endless.active else WAVES[wave-1]
+
 func approach():
+	# Save the last scheduled slot for a solo entrance, not a second victory check.
+	var has_boss = endless.boss_wave(wave) if endless.active else wave == WAVES.size()
+	if has_boss and remaining == 1:
+		if enemies.is_empty():
+			var index = endless.boss_index(wave,level,BOSSES.size()) if endless.active else level
+			spawn(summon_spot(-NEAR.rotated(Vector3.UP,1.02),5.6),BOSSES[index])
+			shake = 0.24
+		return
 	# Rotate alternate approaches around Granny, even on the far side of the loop.
 	var count = 1
-	if wave >= 3 and remaining % 5 == 0:
+	if endless.active:
+		count = endless.batch_size(wave,enemies.size())
+	elif wave >= 3 and remaining % 5 == 0:
 		count = wave - 1
 	var angle = rng.randf_range(0,TAU)
-	for i in mini(count,remaining):
+	for i in mini(count,remaining - int(has_boss)):
 		var spot = hero.position
 		for attempt in 8:
 			var dir = Vector3.RIGHT.rotated(Vector3.UP,angle+attempt*PI/4)
@@ -490,13 +583,30 @@ func approach():
 			if spot.distance_to(hero.position) >= 7.3:
 				break
 		var kind = 1
-		if wave >= 3 and remaining%5 == 0:
+		if endless.active:
+			kind = endless.pick(self)
+		elif wave >= 3 and remaining%5 == 0:
 			kind = 3
+		elif wave in [2,3,4] and (remaining == 6 or (wave == 4 and remaining == 9)):
+			kind = DOG
 		elif wave >= 2 and remaining%3 == 0:
 			kind = 2
+		# Replace walkers only, leaving the boss waves and their HP budgets intact.
+		elif wave in [2,3,4] and (remaining == 8 or (wave == 4 and remaining == 19)):
+			kind = SPITTER
+		elif wave in [3,4] and (remaining == 13 or (wave == 4 and remaining == 4)):
+			kind = DISCO
+		elif wave in [2,3,4] and remaining == 7:
+			kind = EXPLODER
+		elif wave in [3,4] and remaining == 14:
+			kind = ARMORED
+		elif wave == 3 and remaining == 11:
+			kind = GOLDEN
+		if kind == GOLDEN:
+			spot = summon_spot(RIGHT.rotated(Vector3.UP,angle),5.2)
 		spawn(spot,kind)
 		angle += 2.4
-	delay = (1.54-wave*0.179)*(1.0-0.1*level)
+	delay = endless.interval(wave,level) if endless.active else (1.54-wave*0.179)*(1.0-0.1*level)
 
 func ground(p):
 	if district and mode != "title":
@@ -513,12 +623,18 @@ func track(dt):
 	var knockout = smoothstep(0,0.88,down_time)
 	focus += (hit_direction*1.35 - Vector3.UP*0.48)*knockout
 	frame_camera(focus,NEAR,30.0,11.3*lerpf(view_scale,0.6,knockout),1.25)
+	if district.city:
+		district.city.sight_lines(hero.position,camera.position)
 	# At this pitch the top of the frame sees ground over twice as far as the focus.
 	camera.far = maxf(52.0,2.4*camera.position.distance_to(focus))
 	camera.h_offset = sin(clock*83)*shake*0.52
 	camera.v_offset = cos(clock*63)*shake*0.32
 
 func spawn(pos, kind):
+	remaining -= 1
+	add_enemy(pos,kind)
+
+func add_enemy(pos, kind):
 	var zombie = art.actor(self,kind)
 	zombie.position = pos
 	zombie.position.y = ground(pos)
@@ -526,13 +642,227 @@ func spawn(pos, kind):
 	zombie.rotation.y = atan2(toward.x,toward.z)
 	zombie.get_node("Body").position.y = -BURIAL_DEPTH
 	enemies.append({node=zombie, repath=0.0, waypoint=Vector2.ZERO, kind=kind, hp=LIFE[kind], phase=rng.randf()*6, hit=0.0, chill=0.0, rising=RISE_TIME})
-	remaining -= 1
+	if kind in BOSSES:
+		enemies.back().windup = 0.0
+	if kind == GARDENER:
+		enemies.back().calls = 0
+	elif kind == BIG_JOE:
+		var lane = art.group(zombie)
+		lane.scale = Vector3.ONE/zombie.scale.x
+		lane.hide()
+		enemies.back().merge({lane=lane, heading=Vector3.ZERO, dash=0.0, recovery=0.0, cooldown=0.0, dust=0.0})
+	elif kind in [UNDERTAKER,FOREMAN]:
+		enemies.back().merge({marks=[], cooldown=0.0})
+	elif kind == SPITTER:
+		enemies.back().merge({spit=effects.slime_target(zombie,SPIT_RADIUS), cooldown=0.0,
+			elapsed=0.0, launch=Vector3.ZERO})
+	elif kind == DISCO or kind == 1:
+		enemies.back().note_time = 0.0
+	elif kind == GOLDEN:
+		enemies.back().merge({escape=GOLD_TIME, glint=0.0})
+
+func summon_spot(direction: Vector3, distance: float) -> Vector3:
+	for attempt in 8:
+		var ray = direction.rotated(Vector3.UP,attempt*PI/4)
+		var spot = district.constrain(hero.position+ray*distance)
+		if spot.distance_to(hero.position) >= distance*0.8:
+			return spot
+	return district.constrain(hero.position-direction*distance)
+
+func clear_marks(boss):
+	for mark in boss.marks:
+		mark.hide()
+		mark.queue_free()
+	boss.marks.clear()
+
+func haunt(boss, dt: float) -> bool:
+	boss.cooldown = maxf(0,boss.cooldown-dt)
+	if boss.cooldown > 0:
+		return false
+	var delta = (hero.position-boss.node.position)*Vector3(1,0,1)
+	if boss.marks.is_empty():
+		if delta.length() > 8.0:
+			return false
+		var offsets = [0,-1,1] if boss.hp <= LIFE[UNDERTAKER]/2 else [0]
+		var across = delta.normalized().cross(Vector3.UP) if not delta.is_zero_approx() else RIGHT
+		for offset in offsets:
+			var spot = hero.position+across*offset*HAUNT_RADIUS*2.0
+			# Stay visible when a warning straddles the curb.
+			spot.y = maxf(0.17,ground(spot)+0.048)
+			boss.marks.append(effects.haunting(boss.node,spot,HAUNT_RADIUS))
+		sound("bell")
+	boss.windup += dt
+	var progress = minf(1.0,boss.windup/TOLL_TIME)
+	art.pose(boss.node,boss.phase,0,0,0)
+	art.toll(boss.node,progress)
+	var caught = false
+	for mark in boss.marks:
+		mark.get_node("Countdown").scale = Vector3.ONE*lerpf(0.08,1.0,progress)
+		if progress == 1:
+			effects.apparitions(mark.global_position,NEAR)
+			var offset = hero.position-mark.global_position
+			caught = caught or Vector2(offset.x,offset.z).length() <= HAUNT_RADIUS
+	if progress == 1:
+		clear_marks(boss)
+		boss.windup = 0.0
+		boss.cooldown = 1.75 if boss.hp <= LIFE[UNDERTAKER]/2 else 2.35
+		sound("whoosh")
+		shake = maxf(shake,0.1)
+		if caught and shield <= 0:
+			strike_granny(UNDERTAKER,delta.normalized())
+	return true
+
+func tend_garden(boss, dt):
+	if boss.calls == 0 or (boss.calls == 1 and boss.hp <= LIFE[GARDENER]/2):
+		boss.windup += dt
+		art.unearth(boss.node,minf(1.0,boss.windup/WINDUP))
+		if boss.windup >= WINDUP:
+			boss.windup = 0.0
+			boss.calls += 1
+			sound("boom")
+			effects.uproot(boss.node.position)
+			shake = 0.22
+			return boss.calls+1
+	return 0
+
+func open_lane(start: Vector3, end: Vector3) -> bool:
+	var flat_end = Vector3(end.x,0,end.z)
+	return district.constrain(end).is_equal_approx(flat_end) and district._clear(
+		Vector2(start.x,start.z),Vector2(end.x,end.z))
+
+func foreman_slam(boss, delta: Vector3, dt: float) -> bool:
+	boss.cooldown = maxf(0,boss.cooldown-dt)
+	if boss.cooldown > 0:
+		return false
+	var origin = boss.node.position
+	if boss.marks.is_empty():
+		if delta.length() < 1.6 or delta.length() > 7.5 or not open_lane(origin,hero.position):
+			return false
+		boss.node.rotation.y = atan2(delta.x,delta.z)
+		var spread = 2 if boss.hp <= LIFE[FOREMAN]/2 else 1
+		for i in range(-spread,spread+1):
+			var direction = delta.normalized().rotated(Vector3.UP,i*0.56)
+			var span = 8.5
+			while span > 0 and not open_lane(origin,origin+direction*span):
+				span -= 0.25
+			if span > 0:
+				boss.marks.append(effects.fault_line(boss.node,direction,span,CRACK_WIDTH))
+		sound("rumble")
+	boss.windup += dt
+	var progress = minf(1.0,boss.windup/WINDUP)
+	art.pose(boss.node,boss.phase,0,0,0)
+	art.unearth(boss.node,progress)
+	var caught = false
+	for mark in boss.marks:
+		var span = mark.get_meta("span")
+		var line = mark.get_node("Countdown")
+		line.scale.z = span*progress
+		line.position.z = line.scale.z/2
+		if progress == 1:
+			# Test the locked warning footprint, never the boss's current aim.
+			var p = mark.to_local(hero.position)
+			if absf(p.x) <= CRACK_WIDTH/2 and p.z >= 0 and p.z <= span:
+				caught = true
+			effects.split_asphalt(mark,span)
+	if progress == 1:
+		clear_marks(boss)
+		boss.windup = 0.0
+		boss.cooldown = 1.8 if boss.hp <= LIFE[FOREMAN]/2 else 2.5
+		effects.landing(origin)
+		shake = maxf(shake,0.2)
+		sound("boom")
+		if caught and shield <= 0:
+			strike_granny(FOREMAN,delta.normalized())
+	return true
+
+func mark_lane(joe):
+	var lane = joe.lane
+	var origin = joe.node.position
+	for mark in lane.get_children():
+		mark.queue_free()
+	for i in range(1,ceili(joe.dash)):
+		var pos = origin + joe.heading*i
+		if not open_lane(origin,pos):
+			break
+		var y = ground(pos)-origin.y+0.07
+		for side in [-1,1]:
+			var arrow = art.box(lane,Vector3(side*0.25,y,i),Vector3(0.13,0.038,0.81),"+ff7327")
+			arrow.rotation.y = -side*PI/4
+	lane.show()
+
+func rush(joe, delta: Vector3, dt: float) -> bool:
+	var z = joe.node
+	if joe.recovery > 0:
+		joe.recovery = maxf(0,joe.recovery-dt)
+		z.rotation.y = atan2(joe.heading.x,joe.heading.z)
+		art.pose(z,joe.phase,0,0,0)
+		art.shoulder_charge(z,0,smoothstep(0,0.35,joe.recovery))
+		return true
+	joe.cooldown = maxf(0,joe.cooldown-dt)
+	if joe.dash <= 0:
+		if joe.cooldown > 0 or delta.length() < 2.4 or delta.length() > 8 or not open_lane(z.position,hero.position):
+			return false
+		# Commit to the original line. Never steer toward a sidestepping player.
+		joe.heading = delta.normalized()
+		joe.dash = delta.length()+2.1
+		joe.windup = REV_TIME
+		mark_lane(joe)
+		sound("rumble")
+	z.rotation.y = atan2(joe.heading.x,joe.heading.z)
+	if joe.windup > 0:
+		joe.windup = maxf(0,joe.windup-dt)
+		art.pose(z,joe.phase,0.1,0,0)
+		art.shoulder_charge(z,smoothstep(0,0.68,REV_TIME-joe.windup),0)
+		if joe.windup == 0:
+			joe.lane.hide()
+			sound("whoosh")
+		return true
+	var distance = minf(joe.dash,dt*(6.0 if joe.chill > 0 else 13.0))
+	var target = z.position+joe.heading*distance
+	if open_lane(z.position,target):
+		z.position = target
+		z.position.y = ground(target)
+		joe.dash -= distance
+		joe.phase += distance*2.7
+		art.pose(z,joe.phase,1.0,0,0)
+		art.shoulder_charge(z,1,0)
+		joe.dust -= dt
+		if joe.dust <= 0:
+			effects.skid(z.position,joe.heading)
+			joe.dust = 0.065
+		if (delta-joe.heading*distance).length() < CONTACT_RANGE[BIG_JOE] and shield <= 0:
+			strike_granny(BIG_JOE,joe.heading)
+	else:
+		joe.dash = 0.0
+	if joe.dash <= 0:
+		joe.recovery = 1.35
+		joe.cooldown = 1.6
+		joe.repath = 0.0
+		effects.landing(z.position)
+		shake = maxf(shake,0.16)
+		sound("rumble")
+	return true
+
+func strike_granny(kind, direction):
+	health = maxi(0,health-CONTACT_DAMAGE[kind])
+	if health > 0:
+		mix.say("hit")
+	hit_direction = direction if not direction.is_zero_approx() else -hero.basis.z
+	shield = PROTECTION_TIME
+	shake = 0.305
+	spray(hero.position+Vector3.UP,"+ff3136",9)
+	sound("hurt")
 
 func emerge(e, dt):
 	var zombie = e.node
 	if e.rising == RISE_TIME:
 		effects.breach(zombie.position, zombie.scale.x)
 		sound("rumble")
+		mix.growl(e.kind,hero.position.distance_to(zombie.position),e.kind in BOSSES)
+		if e.kind in BOSSES:
+			mix.say("boss")
+		elif e.kind == DOG:
+			mix.say("dog")
 	e.rising = maxf(0, e.rising - dt)
 	var progress = 1.0 - e.rising / RISE_TIME
 	var pull = sin(PI * progress)
@@ -542,7 +872,67 @@ func emerge(e, dt):
 	body.position.y = -BURIAL_DEPTH * (1.0 - smoothstep(0.06, 0.96, progress))
 	body.rotation.z = 0.13 * sin(TAU * progress) * pull
 
+func spit(e, delta: Vector3, dt: float) -> bool:
+	e.cooldown = maxf(0,e.cooldown-dt)
+	var mark = e.spit
+	var glob = mark.get_node("Glob")
+	if not mark.visible:
+		if e.cooldown > 0 or e.hit > 0 or delta.length() < 2.3 or delta.length() > 6.7:
+			return false
+		if not open_lane(e.node.position,hero.position):
+			return false
+		mark.global_transform = Transform3D(Basis.IDENTITY,hero.position+Vector3.UP*0.15)
+		mark.show()
+		glob.hide()
+		e.elapsed = 0.0
+	var line = mark.global_position-e.node.position
+	line.y = 0
+	e.node.rotation.y = atan2(line.x,line.z)
+	e.elapsed += dt
+	art.pose(e.node,e.phase,0,0,0)
+	if e.elapsed < SPIT_WINDUP:
+		art.spit_pose(e.node,e.elapsed/SPIT_WINDUP)
+		return true
+	if not glob.visible:
+		e.launch = e.node.get_node("Body/Chest/Head").to_global(Vector3(0,0.04,0.48))
+		glob.show()
+		sound("slurp")
+	var t = minf(1,(e.elapsed-SPIT_WINDUP)/SPIT_FLIGHT)
+	glob.global_position = e.launch.lerp(mark.global_position,t)+Vector3.UP*4*t*(1-t)
+	if t == 1:
+		var miss = hero.position-mark.global_position
+		if Vector2(miss.x,miss.z).length() <= SPIT_RADIUS and shield <= 0:
+			strike_granny(SPITTER,line.normalized())
+		effects.slime_splash(mark.global_position)
+		mark.hide()
+		sound("splat")
+		e.cooldown = 2.8
+	return true
+
+func flee(e, delta: Vector3) -> Vector3:
+	# Don't outrun the camera indefinitely. Turn along the curb if cornered.
+	if delta.length_squared() > 8.5*8.5:
+		return Vector3.ZERO
+	var away = -delta.normalized() if not delta.is_zero_approx() else RIGHT
+	for angle in [0.0,0.65,-0.65,1.3,-1.3,1.7,-1.7]:
+		var ray = away.rotated(Vector3.UP,angle)
+		if open_lane(e.node.position,e.node.position+ray*0.68):
+			return ray
+	return away
+
+func dog_chase(e, delta: Vector3, heading: Vector3) -> Vector3:
+	# Vary the zigzag with each dog's seeded phase, but commit to the final leap.
+	var bend = 0.61*sin(e.phase*0.53)+0.29*sin(e.phase*0.89)
+	var dart = heading.rotated(Vector3.UP,bend*smoothstep(1.3,3.8,delta.length()))
+	return dart if open_lane(e.node.position,e.node.position+dart*0.64) else heading
+
 func update_enemies(dt):
+	var reinforcements = 0
+	var dancers = []
+	var escaped = []
+	for enemy in enemies:
+		if enemy.kind == DISCO and enemy.rising <= 0:
+			dancers.append(enemy.node.position)
 	for e in enemies:
 		if e.rising > 0:
 			emerge(e, dt)
@@ -550,34 +940,79 @@ func update_enemies(dt):
 		var z = e.node
 		var d = hero.position-z.position
 		d.y = 0
-		var v = district.chase(e,hero.position,dt)
-		z.rotation.y = atan2(v.x,v.z)
 		e.hit = maxf(0,e.hit-dt)
 		z.get_node("Body").scale = Vector3(1+e.hit,1-e.hit,1+e.hit)
 		e.chill = maxf(0,e.chill-dt)
+		if e.kind == BIG_JOE and rush(e,d,dt):
+			continue
+		if e.kind == FOREMAN and foreman_slam(e,d,dt):
+			continue
+		if e.kind == SPITTER and spit(e,d,dt):
+			continue
+		var v: Vector3
+		if e.kind == GOLDEN:
+			e.escape -= dt
+			e.glint -= dt
+			if e.escape <= 0:
+				spray(z.position+Vector3.UP,"+ffde36",18)
+				escaped.append(e)
+				continue
+			if e.glint <= 0:
+				spray(z.position+Vector3.UP*1.6,"+ffe046",2)
+				e.glint = 0.18 if e.escape > 3 else 0.07
+			v = flee(e,d)
+		else:
+			v = district.chase(e,hero.position,dt)
+			if e.kind == DOG:
+				v = dog_chase(e,d,v)
+		z.rotation.y = atan2(v.x,v.z)
 		var pace = (0.4 if e.chill > 0 else 1.0)*(1.0+level*0.085)
+		if e.kind == 1 or e.kind == DISCO:
+			var boosted = false
+			if e.kind == 1:
+				for pos in dancers:
+					if z.position.distance_squared_to(pos) <= DISCO_RADIUS*DISCO_RADIUS:
+						pace *= 1.4
+						boosted = true
+						break
+			e.note_time -= dt
+			if (boosted or e.kind == DISCO) and e.note_time <= 0:
+				effects.music_note(z.position+RIGHT*0.59+Vector3.UP*2.35,NEAR)
+				e.note_time = 0.62
 		# Close long off-screen gaps so a straggler can't stall the wave across town.
 		pace *= 1.0+smoothstep(11.0,17.0,d.length())*3.1
 		e.phase += dt*PACE[e.kind]*5.85*pace
+		if e.kind == UNDERTAKER and haunt(e,dt):
+			continue
 		var reach = 1.0-smoothstep(0.84,1.92,d.length())
-		art.pose(z,e.phase,0.92,0,reach*(0.62+0.38*sin(e.phase*1.5)))
-		var move = v * pace * (PACE[e.kind]+wave*0.127) * (1 if e.hit == 0 else -1.7)
+		var stride = 0.1 if e.kind == GOLDEN and v.is_zero_approx() else 0.92
+		art.pose(z,e.phase,stride,0,reach*(0.62+0.38*sin(e.phase*1.5)))
+		if e.kind == DISCO:
+			art.dance(z,e.phase)
+		if e.kind == GARDENER:
+			reinforcements = tend_garden(e,dt)
+			if e.windup > 0 or reinforcements:
+				continue
+		var staggered = e.hit > 0 and e.kind not in BOSSES
+		var move = v * pace * (PACE[e.kind]+mini(wave,8)*0.127) * (-1.7 if staggered else 1)
 		for other in enemies:
 			if e.node == other.node or other.rising > 0:
 				continue
 			var sep = z.position - other.node.position
 			if sep.length_squared() < 1.21:
 				move += sep.normalized()*(1.1-sep.length())*5
-		if d.length() < (1.01 if e.kind == 3 else 0.84) and shield <= 0:
-			health = maxi(0,health-(27 if e.kind == 3 else 16))
-			hit_direction = v if not v.is_zero_approx() else -hero.basis.z
-			shield = PROTECTION_TIME
-			shake = 0.305
+		if d.length() < CONTACT_RANGE[e.kind] and shield <= 0:
+			strike_granny(e.kind,v)
 			move -= v*35
-			spray(hero.position+Vector3.UP,"+ff3136",9)
-			sound("hurt")
 		z.position = district.constrain(z.position + move*dt)
 		z.position.y = ground(z.position)
+	for e in escaped:
+		enemies.erase(e)
+		e.node.queue_free()
+	# These are additional enemies, not scheduled slots. Append only after iteration.
+	for i in reinforcements:
+		var direction = RIGHT.rotated(Vector3.UP,TAU*i/reinforcements)
+		add_enemy(summon_spot(direction,4.7),1)
 
 func sweep(gear, reach):
 	sound("buzz")
@@ -625,6 +1060,7 @@ func fire(dir, radial := false, aim_distance := 6.0):
 func burst():
 	if jam > 0:
 		return
+	mix.say("jam")
 	jam = jam_delay
 	shake = 0.156
 	effects.wave(hero.position)
@@ -639,9 +1075,28 @@ func burst():
 	sound("ready")
 	spray(hero.position+Vector3.UP,"+ffac33",21)
 
+func detonate_exploder(center: Vector3):
+	effects.detonate(center,BLAST_RADIUS)
+	sound("boom")
+	shake = maxf(shake,0.24)
+	var to_hero = (hero.position-center)*Vector3(1,0,1)
+	if shield <= 0 and to_hero.length() < BLAST_RADIUS:
+		strike_granny(EXPLODER,to_hero.normalized())
+	for other in enemies.duplicate():
+		var delta = (other.node.position-center)*Vector3(1,0,1)
+		if other.rising <= 0 and delta.length() < BLAST_RADIUS:
+			damage(other,delta.normalized(),3,1)
+
 func damage(e, direction, amount, gear):
+	# An earlier hit in the same area attack may already have set off a chain.
+	if e.hp <= 0:
+		return
+	if e.kind == ARMORED and e.node.basis.z.normalized().dot(direction.normalized()) <= -0.5:
+		amount *= 0.5
+		spray(e.node.position+Vector3.UP*1.35-direction*0.48,"+ffe576",7)
+		sound("clang")
 	e.hp -= amount
-	e.hit = 0.128
+	e.hit = 0.055 if e.kind in BOSSES else 0.128
 	if gear == 2:
 		e.chill = 2.0
 	effects.impact(e.node.position,direction,e.hp <= 0)
@@ -649,17 +1104,27 @@ func damage(e, direction, amount, gear):
 	if e.hp > 0:
 		spray(e.node.position+Vector3.UP,"+"+armory.GEAR[gear].tint,7 if gear == 2 else 4)
 		return
-	if e.kind == 3:
-		effects.detonate(e.node.position,1.96)
+	if e.kind == BIG_JOE:
+		e.lane.hide()
+	elif e.kind in [UNDERTAKER,FOREMAN]:
+		clear_marks(e)
+	elif e.kind == SPITTER:
+		e.spit.hide()
+	if e.kind == 3 or e.kind in BOSSES:
+		effects.detonate(e.node.position,3.0 if e.kind in BOSSES else 1.96)
 		shake = maxf(shake,0.19)
 		sound("boom")
-	var reward = [0,10,15,35][e.kind]
-	loot.drop(self,e.node.position,reward)
+	var reward = BOUNTY[e.kind]
+	loot.drop(self,e.node.position,reward,e.kind == GOLDEN)
 	score += reward*10
+	if health > 0:
+		mix.say("kill")
 	spray(e.node.position+Vector3.UP,"+ff993e",12)
 	effects.fall(e.node,direction)
 	enemies.erase(e)
 	sound("clear")
+	if e.kind == EXPLODER:
+		detonate_exploder(e.node.position)
 
 func explode(id, center, direction):
 	var item = armory.GEAR[id]
@@ -815,8 +1280,15 @@ func step_fall(dt):
 	if down_time >= art.DOWN_TIME:
 		finish("lost")
 
-func finish(result):
+func checkpoint():
 	armory.save()
+	if endless.active:
+		endless.checkpoint(level,score,wave)
+
+func finish(result):
+	weather.reset(district)
+	mix.reset()
+	checkpoint()
 	mode = result
 	hero.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -837,6 +1309,9 @@ func _audio():
 	notes["buzz"] = [102,44,0.21]
 	notes["bounce"] = [265,340,0.12]
 	notes["whoosh"] = [510,-434,0.29]
+	notes["bell"] = [392,0,1.1]
+	notes["slurp"] = [565,-430,0.19]
+	notes["clang"] = [1250,-680,0.18]
 	var noise = RandomNumberGenerator.new()
 	noise.seed = 803
 	for cue in notes:
@@ -858,6 +1333,8 @@ func _audio():
 				f = spec[0]*pow(2,roundf(t*3)*0.25*sign(spec[1]))
 			phase += TAU*f/clip.mix_rate
 			var sample = sin(phase)+0.32*sin(phase*2)
+			if cue == "bell":
+				sample = (sin(phase)+0.48*sin(phase*2.71)+0.24*sin(phase*4.08))*exp(-t*3.2)
 			if cue == "buzz":
 				sample = 0.7*sin(phase)+0.42*sin(phase*3)+0.2*sin(phase*7+sin(phase*0.4))
 			if cue == "whoosh":

@@ -53,12 +53,12 @@ func run():
 		quit(1)
 		return
 	press(game, KEY_Q)
-	check(game.level == 2, "Cycle back to the hardest district")
+	check(game.level == 3, "Cycle back to the hardest district")
 	press(game, KEY_R)
 	var last_size = 0
 	var last_count = 0
 	var last_delay = 10.0
-	for i in 3:
+	for i in 4:
 		check(game.level == i, "Victory selects the next level")
 		press(game, KEY_ENTER)
 		game.step(3.1, Vector2.ZERO, false, false)
@@ -113,7 +113,7 @@ func run():
 		press(game, KEY_ENTER)
 		check(game.depot.is_visible_in_tree() and not map.street.is_visible_in_tree(),
 			"Winning hides the district terrain behind the depot")
-	check(game.level == 2, "Final level stays available")
+	check(game.level == 3, "Final level stays available")
 	game.start()
 	check(game.district.street.is_visible_in_tree() and not game.depot.is_visible_in_tree(),
 		"Replaying the same district restores the street")
@@ -121,7 +121,7 @@ func run():
 	press(game, KEY_ENTER)
 	check(game.depot.is_visible_in_tree() and not game.district.street.is_visible_in_tree(),
 		"Defeat hides the district terrain behind the depot")
-	check(game.level == 2, "Retry same level after defeat")
+	check(game.level == 3, "Retry same level after defeat")
 	game.title()
 	check(game.get_node("Neighborhood").visible, "Title restores its original backdrop")
 	print("District routes and progression: ", "FAILED" if failed else "passed")

@@ -97,10 +97,10 @@ func _animate_crate(crate, dt):
 	crate.light.light_energy = 5.0*(1.0-smoothstep(0.1,0.78,t))
 	crate.seam.visible = t < 0.62
 
-func drop(game, origin: Vector3, value: int):
+func drop(game, origin: Vector3, value: int, guaranteed := false):
 	defeats += 1
 	# Roll once for the whole bundle, independently of wave and effect randomness.
-	if rng.randf() < EMPTY_CHANCE:
+	if rng.randf() < EMPTY_CHANCE and not guaranteed:
 		return
 	_spawn(game,origin,origin,"Cash",value)
 	var side = -1 if origin.x > 0 else 1

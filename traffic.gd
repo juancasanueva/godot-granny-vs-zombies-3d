@@ -8,8 +8,10 @@ var gates := []
 var work_sites := []
 var props = preload("res://props.gd").new()
 var oil = preload("res://oil_barrels.gd").new()
+var city
 
 func build(map):
+	city = map.city
 	var kit = KIT.instantiate()
 	for part in kit.find_children("*","MeshInstance3D",true,false):
 		map.models[part.name] = part.mesh
@@ -19,24 +21,35 @@ func build(map):
 	var w = map.extent.x
 	var z = map.center.y
 	# Keep the arrival group, zebra crossings and closed lanes clear.
-	_car(map,Vector2([-14.6,-21.2,-24.8][map.index],2.1),0)
-	_car(map,Vector2(17.7 if map.index != 2 else 25.8,-2.14),PI)
+	_car(map,Vector2([-14.6,-21.2,-24.8][map.road_layout],2.1),0)
+	_car(map,Vector2(17.7 if map.road_layout != 2 else 25.8,-2.14),PI)
 	_car(map,Vector2(-w-1.94,z+1.6),-PI/2)
 	_car(map,Vector2(w-2.1,z-2.2),PI/2)
-	_car(map,Vector2(-24.6 if map.index==2 else -19.1,2*z-2.04),PI)
+	_car(map,Vector2(-24.6 if map.road_layout == 2 else -19.1,2*z-2.04),PI)
 	_car(map,Vector2(1.2,2*z+2.16),0)
 	if map.index:
 		_car(map,Vector2(7.7,z-2.1),PI)
 		_car(map,Vector2(-w+11.8,z+2.1),0)
-	if map.index == 2:
+	if map.road_layout == 2:
 		_car(map,Vector2(4.85,2.28),PI)
+	if city:
+		# Stagger the stalled cars so there's always an open lane.
+		_car(map,Vector2(-30.8,-1.92),0,"BurntCar")
+		_car(map,Vector2(14.24,-15.65),-PI/2,"BurntVan")
+		_car(map,Vector2(28.1,-48.18),PI,"BurntPickup")
+		_car(map,Vector2(-5.72,-52.05),0,"BurntVan")
+		_car(map,Vector2(33.0,2.1),0,"BurntPickup")
+		_car(map,Vector2(-17.8,-11.2),PI/2,"Bluebell")
+		_car(map,Vector2(-14.22,-38.6),-PI/2,"Rusty")
+		_car(map,Vector2(31.2,-23.0),0,"Orchard")
+		_car(map,Vector2(-29.6,-26.9),PI,"Mulberry")
 
 	# Single-lane closures lead to a paired closure on the far street.
 	var w_offset = map.extent.x-1.82
-	_work(map,Vector2([16.0,10.5,9.3][map.index],1.85),Vector2.RIGHT if map.index==2 else Vector2.LEFT)
+	_work(map,Vector2([16.0,10.5,9.3][map.road_layout],1.85),Vector2.RIGHT if map.road_layout == 2 else Vector2.LEFT)
 	_work(map,Vector2(-w_offset,-13.6),Vector2.DOWN)
 	_work(map,Vector2(w+1.82,2*z+13.4),Vector2.UP)
-	var far_x = [-7.8,18.3,8.2][map.index]
+	var far_x = [-7.8,18.3,8.2][map.road_layout]
 	for side in [-1,1]:
 		_work(map,Vector2(far_x,2*z+side*1.72),Vector2.RIGHT*side,side>0)
 	if map.index:
@@ -46,17 +59,26 @@ func _work(map,at,approach,signed := true):
 	work_sites.append({at=at,sideways=approach.x!=0,signed=signed})
 	props.mark_lane(map,at,approach)
 
-func _car(map, at, yaw):
-	var model = PAINT[(cars.size()+map.index)%PAINT.size()]
+func _car(map, at, yaw, model := ""):
+	if model.is_empty():
+		model = PAINT[(cars.size()+map.index)%PAINT.size()]
+		if city:
+			model = "PoliceCruiser" if cars.size()%2 == 0 else "Ambulance"
 	var car = map._place(model,at.x,at.y,0,yaw)
+	if model in ["PoliceCruiser","Ambulance"]:
+		city.wire_beacons(map,car)
 	cars.append(car)
 	var across = absf(sin(yaw))>0.5
 	map._block(at,Vector2(1.38,2.64) if across else Vector2(2.64,1.38))
 	map.shade(car,Vector3.UP*0.018,3.54,1.81)
+	if model.begins_with("Burnt"):
+		return
 	map.light(car,Vector3(2.63,0.68,0),"ffdfa1",0.86,2.62)
 	map.light(car,Vector3(-2.39,0.71,0),"ff4826",0.49,1.74)
 
 func reset(map):
+	if city:
+		city.reset(map)
 	props.reset()
 	for gate in gates:
 		map.remove_block(gate.rect)
@@ -101,6 +123,8 @@ func _gate(map, at, sideways, signed):
 	gates.append({node=node,rect=rect,lamp=lamp,hp=3,wobble=0.,phase=at.x+at.y})
 
 func step(game, dt, motion):
+	if city:
+		city.step(game.clock)
 	props.step(game,dt,motion)
 	for gate in gates:
 		gate.lamp.light_energy = 0.25+1.92*pow(maxf(0,sin(game.clock*5.2+gate.phase)),4)
@@ -152,12 +176,14 @@ func first_hit(start, end):
 		if point != null and start.distance_squared_to(point)<distance:
 			distance = start.distance_squared_to(point)
 			closest = {gate=gate,point=point}
-	return closest
+	return city.first_hit(start,end,closest) if city else closest
 
 func projectile_hit(start, end):
 	return oil.projectile_hit(start,end,first_hit(start,end))
 
 func blast(game,center,radius):
+	if city:
+		city.blast(game,center,radius)
 	props.blast(center,radius)
 	for gate in gates.duplicate():
 		if center.distance_to(gate.node.position)<radius+0.52:
@@ -165,6 +191,9 @@ func blast(game,center,radius):
 	oil.ignite_nearby(game,center,radius)
 
 func hit(game,gate,amount):
+	if gate.has("pane"):
+		city.hit(game,gate,amount)
+		return
 	var pos = gate.node.position+Vector3.UP
 	game.spray(pos,"+ffbc35",6)
 	gate.hp -= amount

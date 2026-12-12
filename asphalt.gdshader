@@ -5,6 +5,7 @@ uniform vec2 half_size = vec2(0.0);
 uniform vec2 streets;
 uniform float radius;
 uniform bool cross_town;
+uniform bool urban;
 uniform bool parking;
 uniform vec4 park_a;
 uniform vec4 park_b;
@@ -122,8 +123,16 @@ void fragment() {
 			turf = mix(gravel_path,turf,border);
 		}
 		ALBEDO = mix(cement,turf,smoothstep(5.60,5.68,dist));
+		if (urban) {
+			// Dark slate pavers and a warm curb stripe instead of grass.
+			vec2 joint = abs(fract(road * vec2(.65,1.3))-.5);
+			float gap = smoothstep(.47,.5,max(joint.x,joint.y));
+			vec3 pavers = vec3(.115,.118,.165)*(.75+.32*grain+.2*gravel-.36*gap);
+			ALBEDO = mix(cement,pavers,smoothstep(5.60,5.68,dist));
+			ALBEDO = mix(ALBEDO,vec3(.76,.39,.07),1.-smoothstep(.055,.085,abs(dist-3.85)));
+		}
 		EMISSION = vec3(0.);
-		ROUGHNESS = .87;
+		ROUGHNESS = urban ? mix(.66,.32,wet) : .87;
 		SPECULAR = .17;
 	}
 }
