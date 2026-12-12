@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EXPECTED_HITS = 8
+
 var failed := false
 
 func _initialize():
@@ -35,7 +37,7 @@ func run():
 	game.hero.position = at+Vector3.BACK*2.7
 	var health = game.health
 	var rng_state = game.rng.state
-	for remaining in [3,2,1,0]:
+	for remaining in range(EXPECTED_HITS-1,-1,-1):
 		game.fire(Vector3.FORWARD)
 		game.update_shots(0.25)
 		check(game.shots.is_empty() and vehicle.hp == remaining,"Each shot hits the car once")
@@ -61,7 +63,7 @@ func run():
 	traffic.step(game,0.3,Vector3.ZERO)
 	check(game.effects.debris.is_empty(),"A cooled wreck stops emitting smoke")
 	game.start()
-	check(vehicle.hp == 4 and not car.material_override and
+	check(vehicle.hp == EXPECTED_HITS and not car.material_override and
 		car.find_children("*","Light3D",true,false).all(func(light):return light.visible),"Retry repairs the car")
 
 	var gate = traffic.gates[0]

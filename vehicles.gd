@@ -1,6 +1,6 @@
 extends RefCounted
 
-const DURABILITY = 4
+const DURABILITY = 8
 var fleet := []
 var finish := ShaderMaterial.new()
 

@@ -50,6 +50,7 @@ func run():
 	check(fair.lights[0].visible,"Restored power")
 	var count = map.obstacles.size()
 	for ride in fair.attractions:
+		game.effects.clear()
 		for obstacle in map.obstacles:
 			check(ride.rect == obstacle or not ride.rect.grow(0.2).intersects(obstacle),"Clear footprint for "+str(ride.node.name))
 		var cell = map._cell_projection(ride.rect.get_center())
@@ -61,8 +62,11 @@ func run():
 		var hp = ride.hp
 		map.traffic.hit(game,ride,1)
 		check(ride.hp == hp-1 and ride.node.visible and map.grid.is_point_solid(cell),"Damaged but still standing")
+		check(not game.effects.has_node("Blast"),"An ordinary hit does not destroy the attraction")
 		map.traffic.blast(game,start,1.0)
 		check(not ride.node.visible and not map.grid.is_point_solid(cell),"Blast breaks ride and opens the grid")
+		check(game.effects.has_node("Blast") and game.effects.has_node("Embers"),"Destruction produces a fiery explosion")
+		check(not game.effects.debris.any(func(bit): return bit.kind == "chip"),"No rectangular attraction debris")
 		var p = Vector3(at.x,0,at.z)
 		check(map.constrain(p).is_equal_approx(p) and not map.traffic.first_hit(start,at),"Walk and shoot through the wreckage")
 	# A barricade pushed onto the empty platform must not leave a hole in the
@@ -78,5 +82,11 @@ func run():
 	check(map.obstacles.size() == count and seat.global_position.is_equal_approx(before),"Replay restores the original map and wheel")
 	for ride in fair.attractions:
 		check(ride.hp == ride.max_hp and ride.node.visible and map.grid.is_point_solid(map._cell_projection(ride.rect.get_center())),"Retry restores each attraction")
+	var wheel = map.street.get_node("FerrisWheel")
+	var target = fair.attractions.filter(func(ride): return ride.node == wheel).front()
+	map.traffic.hit(game,target,target.hp)
+	check(game.effects.has_node("Blast") and not wheel.visible,"A direct final hit also explodes the wheel")
+	game.effects.step(5.0)
+	check(game.effects.debris.is_empty(),"Destruction effects expire")
 	print("Abandoned Carnival: ", "FAILED" if failed else "OK")
 	quit(int(failed))

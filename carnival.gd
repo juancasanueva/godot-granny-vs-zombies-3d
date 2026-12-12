@@ -166,12 +166,9 @@ func hit(game,ride,amount):
 	game.district.remove_block(ride.rect)
 	ride.node.hide()
 	game.shake = maxf(game.shake,0.17)
-	game.sound("clear")
-	for i in 22:
-		var radial = Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
-		var center = pos+radial*ride.bounds.size*0.42
-		var piece = box(game.effects,center,Vector3(0.54,0.12,0.19),[RED,GOLD,TEAL,IVORY][i%4])
-		game.effects._add(piece,"chip",1.3,radial*2.9+Vector3.UP*(2+i%6))
+	var radius = clampf(ride.rect.size.x*0.5,2.0,5.0)
+	game.effects.detonate(ride.node.position,radius)
+	game.sound("boom")
 
 func reset(map):
 	for ride in attractions:

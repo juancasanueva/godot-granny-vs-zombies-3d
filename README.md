@@ -104,7 +104,7 @@ In both modes, rain builds into downpours. Lightning flashes before the thunder 
 
 Lightning throws long shadows from different directions. Granny and nearby zombies leave wet footprints, and their steps kick up more spray in a downpour. Defeated zombies recoil and tumble in the direction of the hit. Dogs roll onto their sides, while the biggest zombies take longer to fall.
 
-Cars on the road and in parking lots smoke when damaged and explode after four hits or a nearby blast. The wrecks still block movement. Wrecks, scorch marks and the Foreman’s cracks stay between waves, but restarting restores the district.
+Cars on the road and in parking lots start smoking when hit and explode on the eighth direct hit. A nearby oil barrel or explosive weapon can destroy a car in one blast, but exploding cars don’t set off other cars. Wrecks still block movement. Wrecks, scorch marks and the Foreman’s cracks stay between waves, but restarting restores the district.
 
 ### Soundtrack and voices
 
