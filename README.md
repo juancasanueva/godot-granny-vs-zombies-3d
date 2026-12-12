@@ -107,6 +107,22 @@ for test in tests/*.gd; do
 done
 ```
 
+### Release a macOS build
+
+Godot signs macOS exports ad hoc, and Gatekeeper blocks those. [scripts/release-macos.sh](scripts/release-macos.sh) signs the export with a Developer ID, notarizes it, staples the ticket, zips it and checks the zip with Gatekeeper. It needs an App Store Connect API key with the Developer role.
+
+1. Export the macOS app from Godot into an empty folder, and add the files that ship next to it (`Controls.md`, `LICENSE.txt`, `Godot-LICENSE.txt`, `Godot-COPYRIGHT.txt`). The folder's contents become the root of the zip.
+2. Run the script:
+
+   ```sh
+   VERSION=1.0.0 \
+   ASC_KEY_PATH=~/.private_keys/AuthKey_XXXXXXXXXX.p8 ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=<issuer-uuid> \
+   scripts/release-macos.sh path/to/export
+   ```
+
+   `VERSION` must match the app's version. Set `SIGN_IDENTITY` to sign with a different certificate, or `ENTITLEMENTS` to pass an entitlements plist.
+3. Upload `build/macos/Granny-vs-Zombies-3D-v<VERSION>-macos-<arch>.zip` to the GitHub release, and put the checksum line the script prints last into `SHA256SUMS.txt`. The script never publishes anything itself.
+
 ## Credits and license
 
 Created by **Juan Casanueva** with [Godot Engine](https://godotengine.org/) and [Blender](https://www.blender.org/). Licensed under the [MIT License](https://opensource.org/license/mit).
