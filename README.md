@@ -31,6 +31,13 @@ Granny has a jar of jam, a helicopter on standby, and five waves of zombies betw
 
 ## Play v1.0.0
 
+Download a prebuilt binary and play without installing Godot or Blender:
+
+- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.0.0/Granny-vs-Zombies-3D-v1.0.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
+- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.0.0/Granny-vs-Zombies-3D-v1.0.0-macos-arm64.zip)** — Unzip and open `Granny vs Zombies 3D.app`. This build hasn't been tested on a Mac and isn't notarized, so macOS may block it on first launch.
+
+### Run from source
+
 Use **Godot 4.7** with the **Forward+** renderer. The game was tested with Godot 4.7.2. The 3D models are included, so you don't need Blender to play.
 
 1. Download or clone this repository.
