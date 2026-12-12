@@ -1,4 +1,4 @@
-# Granny vs Zombies 3D
+# <img src="icon.svg" width="48" height="48" align="middle" alt=""> Granny vs Zombies 3D
 
 Granny has a jar of jam, a helicopter on standby, and five waves of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
 
