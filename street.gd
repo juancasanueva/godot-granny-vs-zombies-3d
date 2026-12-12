@@ -24,15 +24,22 @@ const ARMORED = 10
 const DOG = preload("res://cast.gd").DOG
 const GOLDEN = 12
 const FOREMAN = 13
+const CLOWN = 14
+const SCREAMER = 15
+const BURROWER = 16
+const MEDIC = 17
+const MIME = 18
+const MimeWall = preload("res://mime_wall.gd")
+var troupe = preload("res://troupe.gd").new()
 const CRACK_WIDTH = 1.16
 const BLAST_RADIUS = 2.85
 const GOLD_TIME = 14.0
 const BOSSES = [GARDENER,BIG_JOE,UNDERTAKER,FOREMAN]
-const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98]
-const LIFE = [0, 2, 1, 6, 32, 40, 50, 2, 2, 2, 2, 1, 2, 60]
-const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41]
-const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38]
-const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300]
+const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98, 1.54, 1.03, 1.12, 0.97, 1.09]
+const LIFE = [0, 2, 1, 6, 32, 40, 50, 2, 2, 2, 2, 1, 2, 60, 2, 2, 3, 3, 2]
+const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41, 0.82, 0.84, 0.87, 0.84, 0.84]
+const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38, 12, 12, 18, 12, 14]
+const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300, 20, 25, 30, 30, 25]
 const SPIT_RADIUS = 1.08
 const SPIT_WINDUP = 0.44
 const SPIT_FLIGHT = 0.72
@@ -494,8 +501,12 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	var shoot_now = firing and cooldown <= 0 and armory.spend_charge()
 	var aim_distance = face_target(dt,auto,shoot_now)
 	var motion = walking_direction(movement, RIGHT*arrows.x + NEAR*arrows.y)
-	district.traffic.step(self,dt,motion*dt*walk_speed)
-	hero.position = district.constrain(hero.position + motion*dt*walk_speed)
+	var travel = motion*dt*walk_speed
+	for e in enemies:
+		if e.kind == MIME and e.wall.active:
+			travel = e.wall.constrain(hero.position,hero.position+travel)-hero.position
+	district.traffic.step(self,dt,travel)
+	hero.position = district.constrain(hero.position + travel)
 	hero.position.y = ground(hero.position)
 	loot.step(self,dt)
 	walk += dt*(12 if motion.length() > 0 else 2.73)
@@ -570,12 +581,19 @@ func approach():
 		return
 	# Rotate alternate approaches around Granny, even on the far side of the loop.
 	var count = 1
+	var population = enemies.size()
 	if endless.active:
-		count = endless.batch_size(wave,enemies.size())
+		# Each full-sized clown needs one spare place when it splits into two.
+		for e in enemies:
+			if e.kind == CLOWN and not e.small:
+				population += 1
+		count = endless.batch_size(wave,population)
 	elif wave >= 3 and remaining % 5 == 0:
 		count = wave - 1
 	var angle = rng.randf_range(0,TAU)
 	for i in mini(count,remaining - int(has_boss)):
+		if endless.active and population >= endless.LIVE_LIMIT:
+			break
 		var spot = hero.position
 		for attempt in 8:
 			var dir = Vector3.RIGHT.rotated(Vector3.UP,angle+attempt*PI/4)
@@ -585,6 +603,9 @@ func approach():
 		var kind = 1
 		if endless.active:
 			kind = endless.pick(self)
+			if kind == CLOWN and population+2 > endless.LIVE_LIMIT:
+				kind = 1
+			population += 2 if kind == CLOWN else 1
 		elif wave >= 3 and remaining%5 == 0:
 			kind = 3
 		elif wave in [2,3,4] and (remaining == 6 or (wave == 4 and remaining == 9)):
@@ -602,6 +623,16 @@ func approach():
 			kind = ARMORED
 		elif wave == 3 and remaining == 11:
 			kind = GOLDEN
+		elif (wave == 2 and remaining == 4) or (wave == 4 and remaining == 2):
+			kind = CLOWN
+		elif (wave == 3 and remaining == 4) or (wave == 4 and remaining == 11):
+			kind = SCREAMER
+		elif (wave == 3 and remaining == 2) or (wave == 4 and remaining == 1):
+			kind = BURROWER
+		elif wave == 4 and remaining == 17:
+			kind = MEDIC
+		elif wave == 4 and remaining == 16:
+			kind = MIME
 		if kind == GOLDEN:
 			spot = summon_spot(RIGHT.rotated(Vector3.UP,angle),5.2)
 		spawn(spot,kind)
@@ -641,7 +672,7 @@ func add_enemy(pos, kind):
 	var toward = hero.position-pos
 	zombie.rotation.y = atan2(toward.x,toward.z)
 	zombie.get_node("Body").position.y = -BURIAL_DEPTH
-	enemies.append({node=zombie, repath=0.0, waypoint=Vector2.ZERO, kind=kind, hp=LIFE[kind], phase=rng.randf()*6, hit=0.0, chill=0.0, rising=RISE_TIME})
+	enemies.append({node=zombie, repath=0.0, waypoint=Vector2.ZERO, kind=kind, hp=LIFE[kind], phase=rng.randf()*6, hit=0.0, chill=0.0, rising=RISE_TIME, rally=0.0})
 	if kind in BOSSES:
 		enemies.back().windup = 0.0
 	if kind == GARDENER:
@@ -660,6 +691,10 @@ func add_enemy(pos, kind):
 		enemies.back().note_time = 0.0
 	elif kind == GOLDEN:
 		enemies.back().merge({escape=GOLD_TIME, glint=0.0})
+	elif kind == MIME:
+		enemies.back().wall = MimeWall.new()
+	elif kind >= CLOWN:
+		troupe.setup(self,enemies.back())
 
 func summon_spot(direction: Vector3, distance: float) -> Vector3:
 	for attempt in 8:
@@ -934,6 +969,10 @@ func update_enemies(dt):
 		if enemy.kind == DISCO and enemy.rising <= 0:
 			dancers.append(enemy.node.position)
 	for e in enemies:
+		e.rally = maxf(0,e.rally-dt)
+		if e.kind == BURROWER and e.rising > RISE_TIME:
+			troupe.tunnel(self,e,dt)
+			continue
 		if e.rising > 0:
 			emerge(e, dt)
 			continue
@@ -949,6 +988,14 @@ func update_enemies(dt):
 			continue
 		if e.kind == SPITTER and spit(e,d,dt):
 			continue
+		if e.kind == MIME and e.wall.step(self,e,dt):
+			continue
+		if e.kind == SCREAMER and troupe.scream(self,e,d,dt):
+			continue
+		if e.kind == BURROWER and troupe.dive(self,e,d,dt):
+			continue
+		if e.kind == MEDIC:
+			troupe.tend(self,e,dt)
 		var v: Vector3
 		if e.kind == GOLDEN:
 			e.escape -= dt
@@ -965,8 +1012,12 @@ func update_enemies(dt):
 			v = district.chase(e,hero.position,dt)
 			if e.kind == DOG:
 				v = dog_chase(e,d,v)
+			elif e.kind == CLOWN:
+				v = troupe.weave(self,e,v,d.length(),dt)
 		z.rotation.y = atan2(v.x,v.z)
 		var pace = (0.4 if e.chill > 0 else 1.0)*(1.0+level*0.085)
+		if e.rally > 0:
+			pace *= 1.5
 		if e.kind == 1 or e.kind == DISCO:
 			var boosted = false
 			if e.kind == 1:
@@ -1089,7 +1140,7 @@ func detonate_exploder(center: Vector3):
 
 func damage(e, direction, amount, gear):
 	# An earlier hit in the same area attack may already have set off a chain.
-	if e.hp <= 0:
+	if e.hp <= 0 or (e.kind == BURROWER and e.rising > 0):
 		return
 	if e.kind == ARMORED and e.node.basis.z.normalized().dot(direction.normalized()) <= -0.5:
 		amount *= 0.5
@@ -1110,11 +1161,13 @@ func damage(e, direction, amount, gear):
 		clear_marks(e)
 	elif e.kind == SPITTER:
 		e.spit.hide()
+	elif e.kind == MIME:
+		e.wall.clear()
 	if e.kind == 3 or e.kind in BOSSES:
 		effects.detonate(e.node.position,3.0 if e.kind in BOSSES else 1.96)
 		shake = maxf(shake,0.19)
 		sound("boom")
-	var reward = BOUNTY[e.kind]
+	var reward = 5 if e.kind == CLOWN and e.small else BOUNTY[e.kind]
 	loot.drop(self,e.node.position,reward,e.kind == GOLDEN)
 	score += reward*10
 	if health > 0:
@@ -1125,6 +1178,8 @@ func damage(e, direction, amount, gear):
 	sound("clear")
 	if e.kind == EXPLODER:
 		detonate_exploder(e.node.position)
+	elif e.kind == CLOWN:
+		troupe.split(self,e)
 
 func explode(id, center, direction):
 	var item = armory.GEAR[id]

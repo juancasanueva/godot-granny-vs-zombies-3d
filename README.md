@@ -66,7 +66,7 @@ godot --path .
 
 ### Your first run
 
-On the title screen, select **Zombiepedia** or press **Z** to meet all 13 enemies. Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
+On the title screen, select **Zombiepedia** or press **Z** to meet the cast (13 enemies in v1.1.0, 18 when running from source). Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
 
 Choose **Play** for five waves per district. Start with **Willow Park** (Normal). Use **Q / R** at the depot to switch to **Motor Row** (Hard) or **Hollow Hill** (Nightmare).
 
@@ -94,7 +94,19 @@ In both modes, rain builds into downpours. Lightning flashes before the thunder 
 
 ### Soundtrack and voices
 
-The theme picks up a driving rhythm as zombies close in, adds a third layer for bosses, then settles back down when the street clears. Listen for the helicopter at the depot and nighttime sounds in town. Each of the 13 enemy types has a distinct call.
+The theme picks up a driving rhythm as zombies close in, adds a third layer for bosses, then settles back down when the street clears. Listen for the helicopter at the depot and nighttime sounds in town. Each enemy type has a distinct call.
+
+### New enemies (run from source)
+
+These five join the campaign and enter the Endless spawn pool in the same waves.
+
+| First wave | Enemy | What to watch for |
+| --- | --- | --- |
+| 2 | Clown | Zigzags, then splits into two little Clowns when defeated. Leave room to back away. |
+| 3 | Screamer | Takes a deep breath before calling nearby zombies into a rush. Stop it before it shrieks. |
+| 3 | Burrower | Dives underground. Move off the orange warning ring before it surfaces near Granny. |
+| 4 | Medic | Green crosses show which nearby zombies it healed. Separate it from the crowd. |
+| 4 | Mime | Casts a temporary invisible wall. Follow the blue markers around either end, or defeat the Mime to drop it. |
 
 Granny’s synthesized one-liners have on-screen captions. Press **M** to mute or restore all audio. Music, voices, and ambience are bundled with the game and play offline.
 

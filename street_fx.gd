@@ -361,6 +361,36 @@ func _ember_step(bit, t: float):
 		var basis = Basis(Quaternion(Vector3.UP,v.normalized())) * Basis.from_scale(Vector3(width,width*stretch,width))
 		bit.node.multimesh.set_instance_transform(i,Transform3D(basis,point))
 
+func call_wave(at):
+	for i in 3:
+		var ring = art.hoop(self,at+Vector3.UP*(1.7-i*0.57),0.52+i*0.45,0.023,"+ff679f")
+		_add(ring,"ring",0.48+i*0.12)
+
+func alert(at,yaw):
+	var mark = art.group(self,at+Vector3.UP*2.7)
+	mark.rotation.y = yaw
+	art.box(mark,Vector3.UP*0.23,Vector3(0.12,0.34,0.09),"+ff6398")
+	art.ball(mark,Vector3.DOWN*0.08,Vector3.ONE*0.15,"+fff09e")
+	_add(mark,"signal",0.85)
+
+func heal(at,yaw,source := false):
+	if source:
+		_add(art.hoop(self,at+Vector3.UP*0.17,0.99,0.024,"+49ffbd"),"ring",0.6)
+	var cross = art.group(self,at+Vector3.UP*2.48)
+	cross.rotation.y = yaw
+	for shape in [Vector3(0.53,0.17,0.10),Vector3(0.17,0.53,0.10)]:
+		art.box(cross,Vector3.ZERO,shape,"+49ffad")
+	_add(cross,"signal",0.86)
+
+func dig_warning(at,duration):
+	var mark = art.group(self,at+Vector3.UP*0.12)
+	art.hoop(mark,Vector3.ZERO,0.92,0.035,"+ffbb49")
+	for i in 8:
+		var angle = TAU*i/8
+		var dot = Vector3(sin(angle),0,cos(angle))*0.67
+		art.box(mark,dot,Vector3(0.07,0.06,0.19),"+ff9137").rotation.y = angle
+	_add(mark,"dig",duration)
+
 func fall(actor, direction):
 	actor.reparent(self)
 	_add(actor,"fall",1.75,direction)
@@ -378,6 +408,12 @@ func step(dt):
 			continue
 		var t = 1.0-bit.life/bit.length
 		match bit.kind:
+			"signal":
+				node.position.y += dt*0.66
+				node.scale = bit.size*minf(1,bit.life*4.5)
+			"dig":
+				node.scale = bit.size*(1.0-0.42*t)
+				node.rotation.y = t*PI
 			"blood":
 				_blood_step(bit,bit.length-bit.life)
 				if bit.life < 1:

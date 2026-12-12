@@ -46,9 +46,15 @@ func run():
 		click(view,hud.book_button().get_center())
 		check(book.is_open and game.mode == "title","Open the guide without leaving the title")
 		check(book.ENTRIES.size() == game.art.CAST.size()-1,"Include every enemy")
+		var arrivals = {
+			14: ["Clown",2], 15: ["Screamer",3], 16: ["Burrower",3],
+			17: ["Medic",4], 18: ["Mime",4],
+		}
 		var seen = []
 		for i in book.ENTRIES.size():
 			var tile = book.tile(i)
+			for j in i:
+				check(not tile.grow(4).intersects(book.tile(j).grow(4)),"Portrait highlights stay separate")
 			var bounds = Rect2(book.origin+tile.position*book.zoom,tile.size*book.zoom)
 			check(Rect2(Vector2.ZERO,hud.size).encloses(bounds.grow(4*book.zoom)),"Entire portrait fits")
 			var screen = book.origin+tile.get_center()*book.zoom
@@ -57,8 +63,14 @@ func run():
 			var entry = book.ENTRIES[i]
 			check(book.index == i and book.model.get_meta("kind") == entry.kind,"Match portrait, model and entry")
 			check(entry.kind > 0 and entry.kind not in seen and entry.behavior and entry.tip,"Each enemy gets distinct advice")
+			if arrivals.has(entry.kind):
+				check([entry.title,entry.wave] == arrivals[entry.kind],"Match first encounter for %s" % entry.title)
+				arrivals.erase(entry.kind)
+			if i > 0:
+				check(entry.wave >= book.ENTRIES[i-1].wave,"Browse by wave, ending with the bosses")
 			seen.append(entry.kind)
 			book.animate(hud,0.12)
+		check(arrivals.is_empty(),"All five new enemies have profiles")
 		key(view,KEY_RIGHT)
 		check(book.index == 0,"Next wraps to the first zombie")
 		click(view,hud.size/2,MOUSE_BUTTON_WHEEL_UP)

@@ -17,6 +17,9 @@ const ENTRIES = [
 	{kind=9, title="Exploder", wave=2, color="ff8056",
 	 behavior="Blows up on defeat. The blast hurts you and nearby zombies, including other Exploders.",
 	 tip="Lead it into a crowd, then back away before the final hit. Let the blast do the rest."},
+	{kind=14, title="Clown", wave=2, color="ff779e",
+	 behavior="Zigzags wildly. When it goes down, two smaller zombies take its place.",
+	 tip="Back up before the last hit. The little ones won't split again."},
 	{kind=3, title="Brute", wave=3, color="7fe3ff",
 	 behavior="A slow, heavy hitter with a long reach. It takes three times as many hits as a Walker.",
 	 tip="Clear the fast ones first. Keep circling the Brute and stay out of arm's reach."},
@@ -29,6 +32,18 @@ const ENTRIES = [
 	{kind=12, title="Golden", wave=3, color="ffd34e",
 	 behavior="Runs away instead of attacking. It escapes after 14 seconds and leaves nothing behind.",
 	 tip="Follow the gold star on the map. Catch it in time, then collect the guaranteed cash."},
+	{kind=15, title="Screamer", wave=3, color="d79bff",
+	 behavior="Its shriek sends nearby zombies rushing at you.",
+	 tip="Pick it off before the crowd closes in. If you hear a shriek, head for open ground."},
+	{kind=16, title="Burrower", wave=3, color="eab178",
+	 behavior="Dives underground and tunnels toward you. A warning marks where it will surface.",
+	 tip="Step clear of the mark. Turn around and hit it as soon as it pops up."},
+	{kind=17, title="Medic", wave=4, color="6af1bd",
+	 behavior="Keeps patching up wounded zombies nearby. It can't heal itself.",
+	 tip="Take out the Medic first so the damage you deal to the horde sticks."},
+	{kind=18, title="Mime", wave=4, color="98cdff",
+	 behavior="Puts up an invisible wall that briefly blocks your path.",
+	 tip="Slide along the wall to get around either end, or take down the Mime to clear it."},
 	{kind=4, title="The Gardener", wave=5, color="c6ef49",
 	 behavior="Slams the ground to call two Walkers on arrival and three more at half health.",
 	 tip="Use Jam Burst when the Walkers surface. Keep moving and finish off every last one."},
@@ -43,6 +58,7 @@ const ENTRIES = [
 	 tip="Back up to widen the gaps. Step between the orange lanes before his fists land."},
 ]
 const PORTRAIT = 144
+const FIRST_BOSS = 14
 var is_open := false
 var index := 0
 var origin := Vector2.ZERO
@@ -62,7 +78,7 @@ func _init():
 
 func layout(size):
 	tall = size.x/size.y < 1.3
-	var base = Vector2(800,1220) if tall else Vector2(1280,720)
+	var base = Vector2(800,1160) if tall else Vector2(1280,720)
 	zoom = minf(size.x/base.x,size.y/base.y)
 	origin = (size-base*zoom)/2
 
@@ -77,9 +93,13 @@ func arrow(side):
 	return Rect2(box.get_center()+Vector2(side*(box.size.x/2-39)-23,-26),Vector2(46,52))
 
 func tile(i):
+	var boss = i >= FIRST_BOSS
 	if tall:
-		return Rect2(55+(i%7)*100,976+floori(i/7.0)*112,90,94)
-	return Rect2(60+i*89+(23 if i>=9 else 0),594,80,82)
+		var columns = 2 if boss else 7
+		var slot = i-FIRST_BOSS if boss else i
+		var x = 605 if boss else 53
+		return Rect2(x+(slot%columns)*76,980+floori(float(slot)/columns)*82,66,66)
+	return Rect2(61+i*64+(16 if boss else 0),600,54,54)
 
 func handle(hud, event, code, click):
 	if not is_open:
@@ -288,11 +308,10 @@ func draw(hud):
 	hud.pill(panel,Color("302441"),24)
 	showcase(hud,frame(),accent,mouse)
 	profile(hud,Vector2(80,498) if tall else Vector2(544,100),ENTRIES[index],accent)
-	var y = 964 if tall else 580
+	var y = 964 if tall else 584
 	text(hud,"MEET THE ZOMBIES",Vector2(tile(0).position.x,y),300,20,hud.PAPER,hud.font)
-	if not tall:
-		text(hud,"BOSSES",Vector2(tile(9).position.x,y),200,20,hud.GOLD,hud.font)
-	hud.label("A / D   •   Browse",Vector2(635 if tall else 752,y-7),16,Color("d1c5df"),0)
+	text(hud,"BOSSES",Vector2(tile(FIRST_BOSS).position.x,y),140,20,hud.GOLD,hud.font)
+	hud.label("A / D   •   Browse",Vector2(471 if tall else 836,y-7),16,Color("d1c5df"),0)
 	for i in ENTRIES.size():
 		var tile_rect = tile(i)
 		var color = Color(ENTRIES[i].color)

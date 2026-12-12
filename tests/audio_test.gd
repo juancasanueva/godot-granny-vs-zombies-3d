@@ -47,8 +47,9 @@ func run():
 	mix.say("kill")
 	check(first == mix.caption,"No overlapping quips")
 	var voices = {}
-	for kind in range(1,game.art.CAST.size()):
+	for kind in range(1,mix.VOICES.size()+1):
 		var voice = mix.VOICES[kind-1]
+		check(voice.resource_path == "res://audio/undead/%d.ogg" % kind,"Match the call to enemy %d" % kind)
 		check(voice.get_length() > 0.2 and not voice.loop,"One-shot undead voice")
 		voices[voice.resource_path] = true
 	check(voices.size() == game.art.CAST.size()-1,"Every type has its own voice")

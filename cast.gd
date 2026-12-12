@@ -15,6 +15,11 @@ const CAST := [
 	preload("res://models/cast/dog.glb"),
 	preload("res://models/cast/golden.glb"),
 	preload("res://models/cast/foreman.glb"),
+	preload("res://models/cast/clown.glb"),
+	preload("res://models/cast/screamer.glb"),
+	preload("res://models/cast/burrower.glb"),
+	preload("res://models/cast/medic.glb"),
+	preload("res://models/cast/mime.glb"),
 ]
 const DOG = 11
 const FLINCH_TIME = 0.42
@@ -25,7 +30,8 @@ const PROPS = [&"Preserver", &"Sherbet", &"Honeycomb", &"Blueberry", &"Pepper", 
 # The ground shadow stays still under the animated, squashable model.
 func actor(parent, kind: int) -> Node3D:
 	var root: Node3D = group(parent)
-	root.scale *= [1.0, 0.96, 0.80, 1.22, 1.75, 1.82, 1.65, 0.92, 0.99, 1.03, 1.09, 0.81, 0.92, 1.8][kind]
+	root.scale *= [1.0, 0.96, 0.80, 1.22, 1.75, 1.82, 1.65, 0.92, 0.99, 1.03, 1.09, 0.81, 0.92, 1.8,
+		0.94, 0.93, 0.89, 0.97, 0.96][kind]
 	var shadow = shade(root, Vector3(0,0.038,0), 1.055, 0.88)
 	if kind == DOG:
 		shadow.scale.z = 1.72
@@ -97,7 +103,8 @@ func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: flo
 		chest.get_node("HindL").rotation.x = -0.74*swing
 		chest.get_node("HindR").rotation.x = -0.74*swing-0.35*passing
 		return
-	var reach := [0.47, 0.37, 0.61, 0.32, 0.36, 0.44, 0.34, 0.38, 0.51, 0.35, 0.3, 0.0, 0.55, 0.34][kind] as float
+	var reach := [0.47, 0.37, 0.61, 0.32, 0.36, 0.44, 0.34, 0.38, 0.51, 0.35, 0.3, 0.0, 0.55, 0.34,
+		0.55, 0.38, 0.45, 0.42, 0.35][kind] as float
 	# Lift the trailing heel just before the knee comes through.
 	_step(body.get_node("Left"), body.get_node("Left/BootL"), swing, passing, reach)
 	_step(body.get_node("Right"), body.get_node("Right/BootR"), -swing, -passing, reach)

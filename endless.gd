@@ -61,7 +61,9 @@ func pick(game):
 		return game.GOLDEN
 	var pool = [1,1,1,2]
 	if game.wave >= 2:
-		pool.append_array([game.SPITTER,game.EXPLODER,game.DOG])
+		pool.append_array([game.SPITTER,game.EXPLODER,game.DOG,game.CLOWN])
 	if game.wave >= 3:
-		pool.append_array([3,game.ARMORED,game.DISCO])
+		pool.append_array([3,game.ARMORED,game.DISCO,game.SCREAMER,game.BURROWER])
+	if game.wave >= 4:
+		pool.append_array([game.MEDIC,game.MIME])
 	return pool[rng.randi_range(0,pool.size()-1)]
