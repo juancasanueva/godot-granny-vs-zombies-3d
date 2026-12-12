@@ -29,9 +29,13 @@ Granny has a jar of jam, a helicopter on standby, and five waves of zombies betw
   </tr>
 </table>
 
-## Play v1.0.0
+## Play v1.1.0
 
-Download a prebuilt binary and play without installing Godot or Blender:
+To play Downtown, face the four bosses, or try Endless Mode, [run v1.1.0 from source](#run-from-source).
+
+### Prebuilt downloads (v1.0.0)
+
+These binaries run without Godot or Blender and don't include the v1.1.0 features:
 
 - **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.0.0/Granny-vs-Zombies-3D-v1.0.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
 - **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.0.0/Granny-vs-Zombies-3D-v1.0.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
@@ -142,7 +146,7 @@ Godot signs macOS exports ad hoc, and Gatekeeper blocks those. [scripts/release-
 2. Run the script:
 
    ```sh
-   VERSION=1.0.0 \
+   VERSION=1.1.0 \
    ASC_KEY_PATH=~/.private_keys/AuthKey_XXXXXXXXXX.p8 ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=<issuer-uuid> \
    scripts/release-macos.sh path/to/export
    ```
