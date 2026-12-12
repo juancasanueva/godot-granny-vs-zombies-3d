@@ -23,8 +23,13 @@
 #   ASC_ISSUER_ID    App Store Connect issuer id                      (required)
 #   SIGN_IDENTITY    codesign identity, default
 #                    "Developer ID Application: Juan Casanueva (Z3S5JK8E38)"
-#   ENTITLEMENTS     optional entitlements plist for the app
-#   OUT_DIR          output directory, default "build/macos" (git-ignored)
+#   ENTITLEMENTS     optional entitlements plist for the app. Re-signing
+#                    drops any entitlements the export carried, so set
+#                    this if the app needs them.
+#   OUT_DIR          output directory, default build/macos at the repo
+#                    root (git-ignored). A relative OUT_DIR is taken from
+#                    the current directory. Only a fully verified zip is
+#                    ever written there.
 #
 # Output:
 #   $OUT_DIR/Granny-vs-Zombies-3D-v<VERSION>-macos-<arch>.zip
@@ -34,13 +39,15 @@ set -euo pipefail
 
 PRODUCT="Granny-vs-Zombies-3D"
 SIGN_IDENTITY="${SIGN_IDENTITY:-Developer ID Application: Juan Casanueva (Z3S5JK8E38)}"
-OUT_DIR="${OUT_DIR:-build/macos}"
+OUT_DIR="${OUT_DIR:-$(cd "$(dirname "$0")/.." && pwd)/build/macos}"
 
 fail() {
 	echo "error: $*" >&2
 	exit 1
 }
 
+# Prints the header comment: everything from line 3 up to the first blank
+# line. Keep the header one contiguous comment block starting at line 3.
 usage() {
 	sed -n '3,/^$/p' "$0" | sed 's/^# \{0,1\}//'
 }
@@ -72,6 +79,9 @@ INPUT="$1"
 [ -d "$INPUT" ] || fail "export folder not found: $INPUT"
 require_env VERSION ASC_KEY_PATH ASC_KEY_ID ASC_ISSUER_ID
 [ -f "$ASC_KEY_PATH" ] || fail "ASC_KEY_PATH does not point to a file"
+if [ -n "${ENTITLEMENTS:-}" ]; then
+	[ -f "$ENTITLEMENTS" ] || fail "ENTITLEMENTS does not point to a file"
+fi
 
 apps=()
 while IFS= read -r -d '' app; do
@@ -86,7 +96,8 @@ bundle_version="$(plist_value "${apps[0]}" CFBundleShortVersionString)"
 
 executable="$(plist_value "${apps[0]}" CFBundleExecutable)"
 [ -n "$executable" ] || fail "the app's Info.plist has no CFBundleExecutable"
-archs="$(lipo -archs "${apps[0]}/Contents/MacOS/$executable")"
+archs="$(lipo -archs "${apps[0]}/Contents/MacOS/$executable" 2>/dev/null)" ||
+	fail "cannot read the architectures of Contents/MacOS/$executable (missing or not Mach-O)"
 case "$archs" in
 arm64) ARCH="arm64" ;;
 x86_64) ARCH="x86_64" ;;
@@ -94,15 +105,17 @@ x86_64) ARCH="x86_64" ;;
 *) fail "unexpected architectures: $archs" ;;
 esac
 
-mkdir -p "$OUT_DIR"
-OUT_DIR="$(cd "$OUT_DIR" && pwd)"
-ZIP="$OUT_DIR/$PRODUCT-v$VERSION-macos-$ARCH.zip"
+ZIP_NAME="$PRODUCT-v$VERSION-macos-$ARCH.zip"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/release-macos.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
+# The zip is built and verified inside $WORK and only moved to $OUT_DIR once
+# every check passed, so a failed run never leaves a zip that looks shippable.
+ZIP="$WORK/$ZIP_NAME"
 STAGE="$WORK/stage"
 APP="$STAGE/$APP_NAME"
 ditto "$INPUT" "$STAGE"
+find "$STAGE" -name .DS_Store -type f -delete
 
 # --- sign -----------------------------------------------------------------
 
@@ -120,7 +133,6 @@ fi
 
 app_flags=("${sign_flags[@]}")
 if [ -n "${ENTITLEMENTS:-}" ]; then
-	[ -f "$ENTITLEMENTS" ] || fail "ENTITLEMENTS does not point to a file"
 	app_flags+=(--entitlements "$ENTITLEMENTS")
 fi
 codesign "${app_flags[@]}" "$APP"
@@ -134,13 +146,21 @@ ditto -c -k --keepParent "$APP" "$UPLOAD"
 
 response="$(xcrun notarytool submit "$UPLOAD" \
 	--key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
-	--wait --timeout 30m --output-format json)" || response=""
+	--wait --timeout 30m --output-format json)" || true
 printf '%s\n' "$response"
 status="$(printf '%s' "$response" | plutil -extract status raw -o - - 2>/dev/null || true)"
 submission="$(printf '%s' "$response" | plutil -extract id raw -o - - 2>/dev/null || true)"
 
 if [ "$status" != "Accepted" ]; then
 	if [ -n "$submission" ]; then
+		# Literal variable names on purpose: never print the key path or ids.
+		# shellcheck disable=SC2016
+		creds='--key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID"'
+		{
+			echo "submission id: $submission"
+			echo "resume with: xcrun notarytool wait $submission $creds"
+			echo "log with:    xcrun notarytool log $submission $creds"
+		} >&2
 		xcrun notarytool log "$submission" \
 			--key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" >&2 || true
 	fi
@@ -153,10 +173,9 @@ echo "==> staple"
 xcrun stapler staple "$APP"
 
 echo "==> package"
-rm -f "$ZIP"
 ditto -c -k --norsrc --noextattr --noacl "$STAGE" "$ZIP"
 
-# --- verify the zip that will be published --------------------------------
+# --- verify the zip before publishing it ----------------------------------
 
 echo "==> verify"
 CHECK="$WORK/check"
@@ -169,5 +188,9 @@ printf '%s\n' "$assessment" | grep -q 'source=Notarized Developer ID' ||
 	fail "the packaged app is not reported as notarized: $assessment"
 printf '%s\n' "$assessment"
 
+mkdir -p "$OUT_DIR"
+OUT_DIR="$(cd "$OUT_DIR" && pwd)"
+mv -f "$ZIP" "$OUT_DIR/$ZIP_NAME"
+
 echo "==> done"
-(cd "$OUT_DIR" && shasum -a 256 "$(basename "$ZIP")")
+(cd "$OUT_DIR" && shasum -a 256 "$ZIP_NAME")

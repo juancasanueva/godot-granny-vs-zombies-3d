@@ -120,7 +120,7 @@ Godot signs macOS exports ad hoc, and Gatekeeper blocks those. [scripts/release-
    scripts/release-macos.sh path/to/export
    ```
 
-   `VERSION` must match the app's version. Set `SIGN_IDENTITY` to sign with a different certificate, or `ENTITLEMENTS` to pass an entitlements plist.
+   `VERSION` must match the app's version. Set `SIGN_IDENTITY` to sign with a different certificate, `ENTITLEMENTS` to pass an entitlements plist (re-signing drops any entitlements the export had), or `OUT_DIR` to write the zip somewhere other than `build/macos` at the repo root. The zip only lands there once every check passed.
 3. Upload `build/macos/Granny-vs-Zombies-3D-v<VERSION>-macos-<arch>.zip` to the GitHub release, and put the checksum line the script prints last into `SHA256SUMS.txt`. The script never publishes anything itself.
 
 ## Credits and license
