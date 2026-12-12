@@ -7,7 +7,7 @@ const TITLE_CENTER = Vector3(0,0,-2.36)
 const ZOOM_STEP = 0.05
 const MAX_ZOOM_OUT = 1.25
 const District = preload("res://district.gd")
-const WAVE_SETS = [[7,11,15,20,11],[9,14,19,24,15],[12,17,23,29,17],[14,20,26,32,22]]
+const WAVE_SETS = [[7,11,15,20,11],[9,14,19,24,15],[12,17,23,29,17],[14,20,26,32,22],[16,22,29,35,25]]
 var level := 0
 var district
 var WAVES = WAVE_SETS[0]
@@ -29,17 +29,18 @@ const SCREAMER = 15
 const BURROWER = 16
 const MEDIC = 17
 const MIME = 18
+const RINGMASTER = 19
 const MimeWall = preload("res://mime_wall.gd")
 var troupe = preload("res://troupe.gd").new()
 const CRACK_WIDTH = 1.16
 const BLAST_RADIUS = 2.85
 const GOLD_TIME = 14.0
-const BOSSES = [GARDENER,BIG_JOE,UNDERTAKER,FOREMAN]
-const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98, 1.54, 1.03, 1.12, 0.97, 1.09]
-const LIFE = [0, 2, 1, 6, 32, 40, 50, 2, 2, 2, 2, 1, 2, 60, 2, 2, 3, 3, 2]
-const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41, 0.82, 0.84, 0.87, 0.84, 0.84]
-const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38, 12, 12, 18, 12, 14]
-const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300, 20, 25, 30, 30, 25]
+const BOSSES = [GARDENER,BIG_JOE,UNDERTAKER,FOREMAN,RINGMASTER]
+const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98, 1.54, 1.03, 1.12, 0.97, 1.09, 1.16]
+const LIFE = [0, 2, 1, 6, 32, 40, 50, 2, 2, 2, 2, 1, 2, 60, 2, 2, 3, 3, 2, 72]
+const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41, 0.82, 0.84, 0.87, 0.84, 0.84, 1.38]
+const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38, 12, 12, 18, 12, 14, 40]
+const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300, 20, 25, 30, 30, 25, 350]
 const SPIT_RADIUS = 1.08
 const SPIT_WINDUP = 0.44
 const SPIT_FLIGHT = 0.72
@@ -653,9 +654,17 @@ func track(dt):
 	view_scale = move_toward(view_scale,target_view_scale,dt*0.75)
 	var knockout = smoothstep(0,0.88,down_time)
 	focus += (hit_direction*1.35 - Vector3.UP*0.48)*knockout
-	frame_camera(focus,NEAR,30.0,11.3*lerpf(view_scale,0.6,knockout),1.25)
+	var span = 11.3*lerpf(view_scale,0.6,knockout)
+	if district.carnival:
+		# Frame the wheel above the midway before settling behind Granny.
+		var reveal = 1.0-smoothstep(0.65,3.3,clock)
+		focus += Vector3.UP*4.6*reveal
+		span += 8.5*reveal
+	frame_camera(focus,NEAR,30.0,span,1.25)
 	if district.city:
 		district.city.sight_lines(hero.position,camera.position)
+	elif district.carnival:
+		district.carnival.sight_lines(hero.position,camera.position)
 	# At this pitch the top of the frame sees ground over twice as far as the focus.
 	camera.far = maxf(52.0,2.4*camera.position.distance_to(focus))
 	camera.h_offset = sin(clock*83)*shake*0.52
@@ -677,11 +686,13 @@ func add_enemy(pos, kind):
 		enemies.back().windup = 0.0
 	if kind == GARDENER:
 		enemies.back().calls = 0
-	elif kind == BIG_JOE:
+	elif kind in [BIG_JOE,RINGMASTER]:
 		var lane = art.group(zombie)
 		lane.scale = Vector3.ONE/zombie.scale.x
 		lane.hide()
 		enemies.back().merge({lane=lane, heading=Vector3.ZERO, dash=0.0, recovery=0.0, cooldown=0.0, dust=0.0})
+		if kind == RINGMASTER:
+			enemies.back().calls = 0
 	elif kind in [UNDERTAKER,FOREMAN]:
 		enemies.back().merge({marks=[], cooldown=0.0})
 	elif kind == SPITTER:
@@ -821,7 +832,10 @@ func mark_lane(joe):
 			break
 		var y = ground(pos)-origin.y+0.07
 		for side in [-1,1]:
-			var arrow = art.box(lane,Vector3(side*0.25,y,i),Vector3(0.13,0.038,0.81),"+ff7327")
+			var tint = "+ff7327"
+			if joe.kind == RINGMASTER:
+				tint = "+ff3577" if i%2 else "+ffdc58"
+			var arrow = art.box(lane,Vector3(side*0.25,y,i),Vector3(0.13,0.038,0.81),tint)
 			arrow.rotation.y = -side*PI/4
 	lane.show()
 
@@ -835,11 +849,12 @@ func rush(joe, delta: Vector3, dt: float) -> bool:
 		return true
 	joe.cooldown = maxf(0,joe.cooldown-dt)
 	if joe.dash <= 0:
-		if joe.cooldown > 0 or delta.length() < 2.4 or delta.length() > 8 or not open_lane(z.position,hero.position):
+		var reach = 11.0 if joe.kind == RINGMASTER else 8.0
+		if joe.cooldown > 0 or delta.length() < 2.4 or delta.length() > reach or not open_lane(z.position,hero.position):
 			return false
 		# Commit to the original line. Never steer toward a sidestepping player.
 		joe.heading = delta.normalized()
-		joe.dash = delta.length()+2.1
+		joe.dash = delta.length()+(4.0 if joe.kind == RINGMASTER else 2.1)
 		joe.windup = REV_TIME
 		mark_lane(joe)
 		sound("rumble")
@@ -865,8 +880,8 @@ func rush(joe, delta: Vector3, dt: float) -> bool:
 		if joe.dust <= 0:
 			effects.skid(z.position,joe.heading)
 			joe.dust = 0.065
-		if (delta-joe.heading*distance).length() < CONTACT_RANGE[BIG_JOE] and shield <= 0:
-			strike_granny(BIG_JOE,joe.heading)
+		if (delta-joe.heading*distance).length() < CONTACT_RANGE[joe.kind] and shield <= 0:
+			strike_granny(joe.kind,joe.heading)
 	else:
 		joe.dash = 0.0
 	if joe.dash <= 0:
@@ -963,6 +978,7 @@ func dog_chase(e, delta: Vector3, heading: Vector3) -> Vector3:
 
 func update_enemies(dt):
 	var reinforcements = 0
+	var clowns = 0
 	var dancers = []
 	var escaped = []
 	for enemy in enemies:
@@ -982,7 +998,10 @@ func update_enemies(dt):
 		e.hit = maxf(0,e.hit-dt)
 		z.get_node("Body").scale = Vector3(1+e.hit,1-e.hit,1+e.hit)
 		e.chill = maxf(0,e.chill-dt)
-		if e.kind == BIG_JOE and rush(e,d,dt):
+		if e.kind == RINGMASTER and troupe.call_due(self,e):
+			clowns = troupe.call_clowns(self,e,d,dt)
+			continue
+		if e.kind in [BIG_JOE,RINGMASTER] and rush(e,d,dt):
 			continue
 		if e.kind == FOREMAN and foreman_slam(e,d,dt):
 			continue
@@ -1064,6 +1083,9 @@ func update_enemies(dt):
 	for i in reinforcements:
 		var direction = RIGHT.rotated(Vector3.UP,TAU*i/reinforcements)
 		add_enemy(summon_spot(direction,4.7),1)
+	for i in clowns:
+		var direction = RIGHT.rotated(Vector3.UP,TAU*i/clowns)
+		troupe.miniature(self,summon_spot(direction,4.4),-1 if i%2 else 1)
 
 func sweep(gear, reach):
 	sound("buzz")
@@ -1155,7 +1177,7 @@ func damage(e, direction, amount, gear):
 	if e.hp > 0:
 		spray(e.node.position+Vector3.UP,"+"+armory.GEAR[gear].tint,7 if gear == 2 else 4)
 		return
-	if e.kind == BIG_JOE:
+	if e.kind in [BIG_JOE,RINGMASTER]:
 		e.lane.hide()
 	elif e.kind in [UNDERTAKER,FOREMAN]:
 		clear_marks(e)

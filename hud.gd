@@ -4,6 +4,7 @@ const INK = Color("1b112b")
 const PAPER = Color("fff3d4")
 const GOLD = Color("ffce46")
 const LIME = Color("beef55")
+const MINT = Color("49f4cc")
 const RED = Color("ff4b57")
 
 var game
@@ -231,6 +232,7 @@ func controls():
 
 func boss_bar(boss):
 	var joe = boss.kind == game.BIG_JOE
+	var ringmaster = boss.kind == game.RINGMASTER
 	var undertaker = boss.kind == game.UNDERTAKER
 	var foreman = boss.kind == game.FOREMAN
 	var title = "BIG JOE" if joe else "THE GARDENER"
@@ -241,6 +243,9 @@ func boss_bar(boss):
 	elif foreman:
 		title = "THE FOREMAN"
 		warning = "DODGE THE CRACKS!"
+	elif ringmaster:
+		title = "THE RINGMASTER"
+		warning = "SIDESTEP!" if boss.dash > 0 else "SEND IN THE CLOWNS!"
 	var scale_factor = minf(1.0,size.x/1060.0)
 	var top = 29 if size.x >= 970 else 103
 	draw_set_transform(Vector2(size.x/2,top),0,Vector2.ONE*scale_factor)
@@ -252,7 +257,11 @@ func boss_bar(boss):
 	var center = Vector2(-165,17)
 	if not joe:
 		draw_line(Vector2(11,25),Vector2(11,43),INK,4)
-	if foreman:
+	if ringmaster:
+		for i in 12:
+			var radial = Vector2.RIGHT.rotated(i*TAU/12)
+			draw_circle(center+radial*19,5,GOLD if i%2 else Color("ff3979"))
+	elif foreman:
 		draw_circle(center,23,Color("ff661e"))
 		for i in 8:
 			var radial = Vector2.RIGHT.rotated(i*TAU/8)
@@ -272,7 +281,7 @@ func boss_bar(boss):
 	skull(center,PAPER)
 	if boss.windup > 0:
 		label(warning,Vector2(0,78),22,GOLD,5,heavy)
-	elif joe and boss.recovery > 0:
+	elif (joe or ringmaster) and boss.recovery > 0:
 		label("STUNNED!",Vector2(0,78),22,LIME,5,heavy)
 	draw_set_transform(Vector2.ZERO)
 
@@ -630,9 +639,11 @@ func draw_map():
 	var scale_factor = 77.0/(map.extent.length()+5)
 	pill(Rect2(origin-Vector2(89,80),Vector2(178,171)),Color("19142ac9"),22)
 	draw_set_transform(origin,game.STREET_YAW,Vector2.ONE*scale_factor)
+	const COLORS = {"park":"496c45","grave":"644c76","lot":"495c73","market":"297976","shops":"924572",
+		"site":"926639","fuel":"435788","midway":"a1634a","haunted":"5b417e","sideshow":"257570",
+		"circus":"ac4163","wheel":"a47b3c","dodgems":"434f8a"}
 	for block in map.blocks:
-		var color = {"park":"496c45","grave":"644c76","lot":"495c73","market":"297976","shops":"924572","site":"926639","fuel":"435788"}[block.kind]
-		draw_rect(Rect2(block.rect.position-map.center,block.rect.size),Color(color))
+		draw_rect(Rect2(block.rect.position-map.center,block.rect.size),Color(COLORS[block.kind]))
 	var loop = PackedVector2Array()
 	for p in map.outline():
 		loop.append(p-map.center)
@@ -662,7 +673,8 @@ func draw_map():
 	draw_circle(player,4.4/scale_factor,BLUE)
 	draw_line(player,player+Vector2(game.aim.x,game.aim.z)*9/scale_factor,PAPER,2/scale_factor,true)
 	draw_set_transform(Vector2.ZERO)
-	label("%02d   %s" % [game.level+1,game.District.LEVELS[game.level].title.to_upper()],origin+Vector2(0,75),15,PAPER,2)
+	var nameplate = game.District.LEVELS[game.level].title.to_upper()
+	label("%02d   %s" % [game.level+1,nameplate],origin+Vector2(0,75),12 if nameplate.length() > 14 else 15,PAPER,2)
 
 func draw_depot():
 	var center = size/2
@@ -678,12 +690,12 @@ func draw_depot():
 	var count = shop.ammo_left(shop.current())
 	label("%s  %d / %d" % ["FUEL" if item.has("reach") else "AMMO",count,shop.capacity(shop.current())],Vector2(344,60),15,BLUE if count else RED,0)
 	var spec = game.District.LEVELS[game.level]
-	var accent = [LIME,GOLD,RED,Color("ff87da")][game.level]
+	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT][game.level]
 	var at = level_arrow(-1).get_center()+Vector2(155,0)
 	pill(Rect2(at-Vector2(186,32),Vector2(372,64)),Color("19142aeb"),18)
 	var prefix = "ENDLESS" if game.endless.active else "LEVEL  %02d" % (game.level+1)
 	label("%s   /   %s" % [prefix,spec.rating],at-Vector2(0,13),15,accent,0,heavy)
-	label(spec.title.to_upper(),at+Vector2(0,10),22,PAPER,0,heavy)
+	label(spec.title.to_upper(),at+Vector2(0,10),17 if spec.title.length() > 14 else 22,PAPER,0,heavy)
 	if game.endless.active:
 		var record = "Boss every 5 waves"
 		if game.endless.best_wave(game.level) > 0:

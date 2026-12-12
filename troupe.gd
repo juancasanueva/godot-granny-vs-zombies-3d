@@ -5,6 +5,7 @@ const CALL_RADIUS = 8.0
 const HEAL_RADIUS = 4.5
 const DIVE = 0.36
 const TUNNEL = 0.72
+const MINI_HP = 1
 
 func setup(game, e):
 	match e.kind:
@@ -38,12 +39,36 @@ func split(game,e):
 		game.spray(at+Vector3.UP*1.6,tint,6)
 	for side in [-1,1]:
 		var spot = game.district.constrain(at+game.RIGHT*side*0.66)
-		game.add_enemy(spot,game.CLOWN)
-		var little = game.enemies.back()
-		little.small = true
-		little.hp = 1
-		little.node.scale *= 0.62
-		little.swerve = side
+		miniature(game,spot,side)
+
+func miniature(game,spot,side):
+	game.add_enemy(spot,game.CLOWN)
+	var little = game.enemies.back()
+	little.small = true
+	little.hp = MINI_HP
+	little.node.scale *= 0.62
+	little.swerve = side
+
+func call_due(game,boss):
+	# Finish a locked charge and its recovery before starting the second act.
+	if boss.dash > 0 or boss.recovery > 0:
+		return false
+	return boss.calls == 0 or (boss.calls == 1 and boss.hp <= game.LIFE[game.RINGMASTER]/2)
+
+func call_clowns(game,boss,delta,dt):
+	boss.node.rotation.y = atan2(delta.x,delta.z)
+	boss.windup += dt
+	game.art.pose(boss.node,boss.phase,0,0,0)
+	game.art.unearth(boss.node,minf(1.0,boss.windup/game.WINDUP))
+	if boss.windup < game.WINDUP:
+		return 0
+	boss.calls += 1
+	boss.windup = 0.0
+	game.mix.growl(boss.kind,delta.length(),true)
+	game.sound("bell")
+	for tint in ["+ff3979","+ffd344","+38efd6"]:
+		game.spray(boss.node.position+Vector3.UP*2.7,tint,10)
+	return boss.calls+1
 
 func scream(game,e,delta,dt):
 	e.cooldown = maxf(0,e.cooldown-dt)
@@ -84,7 +109,7 @@ func tend(game,e,dt):
 			continue
 		var cap = game.LIFE[ally.kind]
 		if ally.kind == game.CLOWN and ally.small:
-			cap = 1
+			cap = MINI_HP
 		if ally.hp >= cap or e.node.position.distance_squared_to(ally.node.position) > HEAL_RADIUS*HEAL_RADIUS:
 			continue
 		ally.hp = minf(cap,ally.hp+1.0)

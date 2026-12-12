@@ -9,9 +9,11 @@ var work_sites := []
 var props = preload("res://props.gd").new()
 var oil = preload("res://oil_barrels.gd").new()
 var city
+var carnival
 
 func build(map):
 	city = map.city
+	carnival = map.carnival
 	var kit = KIT.instantiate()
 	for part in kit.find_children("*","MeshInstance3D",true,false):
 		map.models[part.name] = part.mesh
@@ -84,6 +86,10 @@ func reset(map):
 		map.remove_block(gate.rect)
 		gate.node.free()
 	gates.clear()
+	# A gate may have been pushed onto a destroyed attraction. Remove its
+	# old grid cells before restoring the attraction's footprint.
+	if carnival:
+		carnival.reset(map)
 	for side in [-1,1]:
 		_gate(map,Vector2(-7.48,side*1.72),true,side<0)
 		_gate(map,Vector2(map.avenues[-1]+side*1.72,-8.6),false,side>0)
@@ -125,6 +131,8 @@ func _gate(map, at, sideways, signed):
 func step(game, dt, motion):
 	if city:
 		city.step(game.clock)
+	if carnival:
+		carnival.step(game.clock,dt)
 	props.step(game,dt,motion)
 	for gate in gates:
 		gate.lamp.light_energy = 0.25+1.92*pow(maxf(0,sin(game.clock*5.2+gate.phase)),4)
@@ -176,6 +184,8 @@ func first_hit(start, end):
 		if point != null and start.distance_squared_to(point)<distance:
 			distance = start.distance_squared_to(point)
 			closest = {gate=gate,point=point}
+	if carnival:
+		return carnival.first_hit(start,end,closest)
 	return city.first_hit(start,end,closest) if city else closest
 
 func projectile_hit(start, end):
@@ -184,6 +194,8 @@ func projectile_hit(start, end):
 func blast(game,center,radius):
 	if city:
 		city.blast(game,center,radius)
+	if carnival:
+		carnival.blast(game,center,radius)
 	props.blast(center,radius)
 	for gate in gates.duplicate():
 		if center.distance_to(gate.node.position)<radius+0.52:
@@ -191,6 +203,9 @@ func blast(game,center,radius):
 	oil.ignite_nearby(game,center,radius)
 
 func hit(game,gate,amount):
+	if gate.has("attraction"):
+		carnival.hit(game,gate,amount)
+		return
 	if gate.has("pane"):
 		city.hit(game,gate,amount)
 		return

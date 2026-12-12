@@ -45,7 +45,7 @@ func run():
 	var drops = game.hud.rain_count()
 	var title_lamp = game.get_node("Neighborhood/Lantern")
 	check(drops == 250 and not storm.thunder.playing, "Quiet title with ordinary rain")
-	for district in 4:
+	for district in game.District.LEVELS.size():
 		game.level = district
 		game.endless.active = district == 1
 		game.start()

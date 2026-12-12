@@ -41,7 +41,7 @@ func run():
 	if "career" in game:
 		game.career = game.career.get_script().new()
 	game.endless = game.endless.get_script().new()
-	if game.LIFE.size() != 19:
+	if game.LIFE.size() < 19:
 		push_error("Missing five new zombie types")
 		quit(1)
 		return

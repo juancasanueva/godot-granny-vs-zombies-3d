@@ -1,6 +1,7 @@
 """Rebuild the cast GLBs in a fresh Blender scene (factory startup only).
 
 For just Clown through Mime: blender -b --factory-startup -P art/cast/build.py -- --specials-only
+For just The Ringmaster: blender -b --factory-startup -P art/cast/build.py -- --ringmaster-only
 
 Author in Godot axes: X across the face, Y up, Z forward. Each Part is a
 single vertex-painted mesh with its own anatomical pivot. All coordinates
@@ -122,7 +123,7 @@ class Part:
         self.obj.location = xyz(self.at - self.parent.at if self.parent else self.at)
 
 
-def legs(granny, denim, clown=False):
+def legs(granny, denim, clown=False, striped=False):
     for s, suffix in [(-1, "L"), (1, "R")]:
         x = s*(0.229 if granny else 0.235)
         leg = Part("Left" if s < 0 else "Right", (x,.62,0))
@@ -130,6 +131,9 @@ def legs(granny, denim, clown=False):
         leg.profile(SKIN if granny else denim, [
             (.26,r*.88,r,.01,.8),(.32,r,r,.025,1),(.48,r*.99,r,0,1),
             (.61,r*1.12,r*1.05,0,.68),(.73,r*.83,r,-.01,.5)], (x,0,0))
+        if striped:
+            for y in (.378,.495):
+                leg.profile("f33259",[(y,.176,.177,.012,.82),(y+.055,.181,.178,.006,1)],(x,0,0))
         boot = Part("Boot"+suffix, (x,.31,.025), leg)
         boot.profile(CREAM if granny else denim, [
             (.15,r,r,0,.65),(.21,r*1.1,r*1.07,0,.85),(.225,r*1.1,r*1.07,0,1),
@@ -461,13 +465,16 @@ def ghoul_head(chest, kind, skin, dark):
         (1.78,.32,.334,.056,.95),(1.877,.371,.36,.06,1),(1.962,.406,.385,.042,.92),
         (2.095,.431,.421,.021,.9),(2.24,.434,.41,.012,1),(2.38,.398,.383,.009,1),
         (2.484,.319,.326,.003,1),(2.557,.196,.219,0,1),(2.582,.067,.089,0,1)],power=.91,n=24)
-    if kind != 15:
+    if kind not in (15,19):
         head.oval("211723",(0,1.678,.365),(.243,.176,.088),(.017,0,.04),.56,20)
         head.oval("8b3542",(-.063,1.582,.432),(.129,.057,.032))
         head.oval("fff0bb",(-.139,1.799,.438),(.036,.054,.03),(.01,.01,.23),.35,10)
     jaw = Part("Jaw",(0,1.61,.154),head)
-    jaw.oval(skin,(0,1.515,.297),(.276,.074,.187),(-.05,0,.02),.44)
-    jaw.oval("fff3bf",(.146,1.606,.44),(.033,.048,.03),(.07,0,-.091),.35,10)
+    if kind == 19:
+        grin(head, jaw, skin)
+    else:
+        jaw.oval(skin,(0,1.515,.297),(.276,.074,.187),(-.05,0,.02),.44)
+        jaw.oval("fff3bf",(.146,1.606,.44),(.033,.048,.03),(.07,0,-.091),.35,10)
     for s in [-1,1]:
         head.oval(skin,(s*.383,1.792,.01),(.102,.13,.068),(.05,0,-.35*s),.8)
         head.oval(dark,(s*.414,1.807,.062),(.041,.079,.024),(.04,0,-.32*s),.77,n=8)
@@ -477,13 +484,15 @@ def ghoul_head(chest, kind, skin, dark):
         tilt = -.14*s
         head.oval("3d4223",(s*.177,eye_y,.365),(.195,.183,.107),(0,s*.31,-tilt),.91)
         eyes = {6:"6ffff0",7:"dfff31",8:"ff58db",14:"eeff58",15:"62faff",
-                16:"ffad37",17:"74ff95",18:"ff4364"}.get(kind, "ff662b" if kind>=3 else "ffda36")
+                16:"ffad37",17:"74ff95",18:"ff4364",19:"cfff34"}.get(kind, "ff662b" if kind>=3 else "ffda36")
         head.oval(eyes, (s*.172,eye_y-.008,.398),
                   (.186,.155+s*.009,.13),(0,s*.29,-tilt),.93,16,True)
         head.sweep(skin,[(s*x,y,z,r) for x,y,z,r in [
             (.01,2.168,.403,.034),(.078,2.212,.401,.064),(.182,2.264,.363,.07),
             (.267,2.273,.303,.063),(.34,2.219,.212,.04)]],12)
-    if kind >= 14:
+    if kind == 19:
+        ringmaster(head, chest)
+    elif kind >= 14:
         [clown, screamer, burrower, medic, mime][kind-14](head, chest)
     elif kind == 13:
         hard_hat(head)
@@ -743,6 +752,99 @@ def clown(head, chest):
         chest.oval([candy,yellow,candy][i],(0,.777+i*.183,.281),(.078,)*3,n=10)
 
 
+def grin(head, jaw, skin):
+    # Teeth follow the smile in two curved rows; the lower row moves with the chin.
+    jaw.oval(skin,(0,1.506,.289),(.267,.096,.178),power=.6)
+    head.oval("491431",(0,1.681,.339),(.292,.158,.135),power=.6)
+    for s in (-1,1):
+        head.sweep("db0a37",[(0,1.788,.47,.029),(s*.157,1.811,.436,.034),
+                             (s*.265,1.865,.371,.038),(s*.333,1.898,.329,.046)])
+        jaw.sweep("db0a37",[(0,1.542,.474,.036),(s*.141,1.551,.452,.041),
+                            (s*.246,1.641,.399,.046),(s*.308,1.782,.323,.032)])
+        for i in range(4):
+            x = .037 + i*.073
+            z = .485 - x*x*1.35
+            head.oval(CREAM,(s*x,1.734+x*x,z),(.032,.064,.03),
+                      (0,s*x*2,s*x),.38,8)
+            if i < 3 and not (i == 1 and s == -1):
+                jaw.oval(CREAM,(s*x,1.594+x*x,z),(.032,.047,.03),
+                         (0,s*x*2,s*x),.38,8)
+
+
+def ringmaster(head, chest):
+    cherry, ink, jade = "ee163c", "211336", "00dfcb"
+    # A gilt drum with a marquee of diamonds and a gold star visible from above.
+    hat = Part("TopHat",(0,2.38,0),head)
+    hat.profile(ink,[(2.334,.449,.425,0,.63),(2.359,.571,.559,0,.8),
+                     (2.415,.579,.566,0,1),(2.433,.346,.346,0,.84),
+                     (2.577,.348,.348,0,.79),(2.614,.385,.385,0,.85),
+                     (2.863,.385,.385,0,1),(2.889,.425,.425,0,1),
+                     (2.938,.412,.412,0,1)],n=32)
+    for y,r,t,color in [(2.362,.582,.027,GOLD),(2.42,.383,.15,cherry),
+                        (2.56,.388,.032,GOLD),(2.884,.433,.039,GOLD),
+                        (2.939,.32,.01,cherry)]:
+        hat.profile(color,[(y,r,r,0,.85),(y+t,r,r,0,1)],n=32)
+    for i in range(12):
+        a = i*tau/12
+        facets = []
+        for r,w in [(.366,.1),(.393,.093),(.409,.058)]:
+            facets.append([((r*sin(a)+x*cos(a),2.742+y,r*cos(a)-x*sin(a)),value)
+                           for x,y,value in [(w,0,.92),(0,w*1.25,1),(-w,0,.92),(0,-w*1.25,.78)]])
+        hat.loft(facets,GOLD if i%2 else cherry)
+    star = [.274,.133]*5
+    hat.loft([[((r*sin(i*tau/10),y,r*cos(i*tau/10)),1) for i,r in enumerate(star)]
+              for y in (2.944,2.956)],GOLD)
+    for s in (-1,1):
+        # Backlit curls frame the white face even at arena camera distance.
+        head.oval("b30b60",(s*.46,2.179,-.137),(.314,.362,.297))
+        for i in range(9):
+            a = tau*i/9
+            x,y = s*(.487+.213*sin(a)), 2.179+.242*cos(a)
+            head.oval(["fa136e","ff3898","ff5247"][i%3],(x,y,.011),(.146,.166,.196),n=10)
+        head.sweep(ink,[(s*.028,2.164,.448,.025),(s*.141,2.24,.434,.048),
+                        (s*.248,2.286,.358,.055),(s*.354,2.286,.247,.012)])
+        head.oval(jade,(s*.237,1.897,.373),(.046,.046,.023),(0,.48*s,.785),.32,8)
+    head.oval(cherry,(0,1.892,.538),(.138,.124,.131))
+    head.oval("fff4df",(-.049,1.943,.641),(.038,.027,.014))
+    # Splayed swallowtails, braid, fringe and an oversized bow tie.
+    for s in (-1,1):
+        chest.profile("bd1239",[(.24,.026,.043,-.602,.64),(.48,.169,.054,-.469,.9),
+                                (.681,.215,.089,-.313,.95),(.97,.159,.079,-.181,.82)],
+                      (s*.193,0,0),power=.65)
+        chest.sweep(GOLD,[(s*.193,.237,-.623,.021),(s*.352,.48,-.489,.022),
+                          (s*.398,.672,-.339,.023),(s*.293,.89,-.21,.021)])
+        chest.oval(ink,(s*.207,1.239,.248),(.094,.268,.044),(0,s*.434,-s*.426),.44)
+        chest.sweep(GOLD,[(s*.314,1.408,.218,.019),(s*.186,1.194,.297,.022),
+                          (s*.093,1.001,.297,.016)])
+        chest.oval(jade,(s*.137,1.321,.387),(.145,.116,.061),(0,0,s*.194),.48)
+        chest.oval(GOLD,(s*.454,1.429,.04),(.24,.09,.242),power=.68)
+        chest.oval(cherry,(s*.454,1.488,.04),(.193,.055,.196))
+        for i in range(9):
+            a = tau*i/16
+            chest.oval("ffcc47",(s*(.45+.216*sin(a)),1.322,.04+.217*cos(a)),
+                       (.035,.102,.035),power=.57,n=8)
+        for i in range(3):
+            y = .76+.113*i
+            chest.oval(GOLD,(s*.16,y,.268),(.036,.036,.03),n=8)
+            chest.sweep(GOLD,[(0,y-.029,.28,.013),(s*.16,y,.268,.013)])
+    chest.oval(GOLD,(0,1.321,.455),(.078,)*3)
+    chest.sweep(ink,[(-.337,.962,-.099,.044),(-.239,.962,-.23,.044),
+                     (0,.962,-.298,.044),(.239,.962,-.23,.044),(.337,.962,-.099,.044)])
+    chest.oval(GOLD,(0,.962,-.342),(.082,.082,.022),(0,0,.785),.33,8)
+
+
+def show_glove(sleeve, hand, s):
+    for i in range(12):
+        a = i*tau/12
+        sleeve.oval("f32954" if i%2 else CREAM,(s*.47+.16*sin(a),1.30+.16*cos(a),.487),
+                    (.049,.019,.106),(0,0,-a),.35,8)
+    hand.oval(CREAM,(s*.49,1.265,.749),(.202,.188,.207),power=.69)
+    for i in range(4):
+        x = s*(.49+(i-1.5)*.097)
+        hand.oval("fff7ec",(x,1.252+.025*cos(i),.898),(.052,.145,.081),power=.59,n=10)
+    hand.oval(CREAM,(s*.322,1.23,.794),(.092,.087,.134),(.41,0,0),.65)
+
+
 def screamer(head, chest):
     wail = Part("Wail",(0,1.68,.37),head)
     wail.oval("8f1662",(0,1.677,.415),(.262,.242,.118))
@@ -928,8 +1030,9 @@ def ghoul(kind):
         ("c6a9ec","814c9e","382358","f333a4","462e62"),
         ("bcce5b","756335","ad5121","ffa032","50333a"),
         ("91d9aa","4e957d","f6fffb","11ac9a","157e85"),
-        ("f5f2e7","a99db1","201f36","faf1e7","201f36")][kind-1]
-    legs(False, denim, clown=kind == 14)
+        ("f5f2e7","a99db1","201f36","faf1e7","201f36"),
+        ("dcf6ce","79c2a2","e6193c","ffba33","292045")][kind-1]
+    legs(False, denim, clown=kind in (14,19), striped=kind == 19)
     chest = Part("Chest",(0,.69,0))
     chest.oval(denim,(0,.694,0),(.334,.136,.219),power=.72)
     chest.profile("f4ebd0",[(.707,.281,.25,0,.7),(.748,.292,.272,0,.91),
@@ -1002,7 +1105,7 @@ def ghoul(kind):
         chest.oval("df2346",(0,1.308,.259),(.071,.061,.031),(0,0,.75),.36)
         chest.oval("ce1647",(.046,1.056,.28),(.064,.229,.026),(0,0,.21),.51)
     for s,suffix in [(-1,"L"),(1,"R")]:
-        if kind not in (4,14,18):
+        if kind not in (4,14,18,19):
             chest.oval(trim,(s*.194,1.333,.222),(.079,.193,.041),(0,s*.498,s*.377),.37)
             chest.oval(trim,(s*.175,1.145,.248),(.066,.145,.024),(0,s*.35,-s*.235),.38)
         sleeve = Part("Sleeve"+suffix,(s*.358,1.313,.018),chest)
@@ -1012,6 +1115,9 @@ def ghoul(kind):
         sleeve.sweep(trim,[(s*.463,1.3,.492,.151),(s*.467,1.3,.506,.16),
                            (s*.47,1.302,.577,.161),(s*.47,1.302,.59,.133)],12)
         hand = Part("Hand"+suffix,(s*.472,1.303,.58),sleeve)
+        if kind == 19:
+            show_glove(sleeve,hand,s)
+            continue
         if kind == 16:
             digging_paw(hand,s)
             continue
@@ -1065,14 +1171,16 @@ if __name__ == "__main__":
     paint = dye("Porcelain")
     for kind, name in enumerate(["granny","walker","runner","brute","gardener","big_joe","undertaker",
                                 "spitter","disco","exploder","armored","dog","golden","foreman",
-                                "clown","screamer","burrower","medic","mime"]):
-        if "--specials-only" in sys.argv and kind < 14:
+                                "clown","screamer","burrower","medic","mime","ringmaster"]):
+        if "--specials-only" in sys.argv and not 14 <= kind <= 18:
+            continue
+        if "--ringmaster-only" in sys.argv and kind != 19:
             continue
         bpy.ops.object.select_all(action="SELECT")
         bpy.ops.object.delete()
         parts = []
         glow = {6:"44ffee",7:"bafa15",8:"ff3dcc",12:"ffce21",13:"ffb52e",
-                14:"ffe423",15:"19f5ff",16:"ff982b",17:"32ff92",18:"ff2046"}.get(
+                14:"ffe423",15:"19f5ff",16:"ff982b",17:"32ff92",18:"ff2046",19:"beff17"}.get(
                     kind, "ff4817" if kind >= 3 else "ffbc17")
         light = dye("Embers", glow)
         if kind == 0:

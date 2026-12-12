@@ -6,6 +6,7 @@ const LEVELS = [
 	{title="Motor Row", rating="HARD", half=Vector2(41,23), roads=[-11], blocks=["grave","park","park","lot"]},
 	{title="Hollow Hill", rating="NIGHTMARE", half=Vector2(47,24), roads=[-16,16], blocks=["park","grave","lot","lot","grave","park"]},
 	{title="Downtown", rating="CHAOS", half=Vector2(49,25), roads=[-16,16], blocks=["site","shops","fuel","fuel","market","site"], layout=2},
+	{title="Abandoned Carnival", rating="MAYHEM", half=Vector2(52,26), roads=[-16,16], blocks=["midway","haunted","sideshow","circus","wheel","dodgems"], layout=2},
 ]
 const RADIUS = 12.0
 const BLOCK_INSET = 5.65
@@ -14,6 +15,7 @@ var traffic = preload("res://traffic.gd").new()
 var index: int
 var road_layout: int
 var city
+var carnival
 var extent: Vector2
 var center: Vector2
 var avenues: Array
@@ -34,6 +36,8 @@ func build_level(parent, selected):
 	if spec.blocks.has("market"):
 		city = preload("res://downtown.gd").new()
 		city.load_models(self)
+	elif spec.blocks.has("wheel"):
+		carnival = preload("res://carnival.gd").new()
 	extent = spec.half
 	center = Vector2(0,-extent.y)
 	avenues = spec.roads
@@ -52,6 +56,9 @@ func build_level(parent, selected):
 			if city:
 				stops.append(city.build_block(self,kind,mid))
 				continue
+			if carnival:
+				stops.append(carnival.build_block(self,kind,mid))
+				continue
 			stops.append(mid+Vector2(0,2.4) if kind=="park" else mid)
 			match kind:
 				"park": _park(mid,bounds.size)
@@ -60,6 +67,8 @@ func build_level(parent, selected):
 	_surface()
 	if city:
 		city.perimeter(self)
+	elif carnival:
+		carnival.perimeter(self)
 	else:
 		_perimeter()
 	traffic.build(self)
@@ -179,7 +188,7 @@ func _surface():
 	mat.set_shader_parameter("radius",RADIUS)
 	mat.set_shader_parameter("streets",Vector2(avenues[0],avenues[-1]))
 	mat.set_shader_parameter("cross_town",index>0)
-	mat.set_shader_parameter("urban",city != null)
+	mat.set_shader_parameter("urban",city != null or carnival != null)
 	var first = true
 	for block in blocks:
 		if block.kind == "park":
@@ -199,6 +208,8 @@ func wire_lamp(mesh: MeshInstance3D, bulb: OmniLight3D):
 func set_power(powered: bool):
 	if city:
 		city.set_power(powered)
+	if carnival:
+		carnival.set_power(powered)
 	for fixture in streetlights:
 		fixture.light.visible = powered
 		# The imported mesh is shared with the title scene; darken only this bulb.

@@ -16,7 +16,7 @@ func run():
 	game.set_physics_process(false)
 	game.armory.save_path = ""
 	game.endless.save_path = ""
-	if game.District.LEVELS.size() != 4:
+	if game.District.LEVELS.size() < 4:
 		push_error("Missing fourth district")
 		quit(1)
 		return
@@ -94,7 +94,12 @@ func run():
 	game.wave = 10
 	game.remaining = 1
 	game.approach()
-	check(game.enemies[0].kind == game.GARDENER,"Endless rotates the bosses")
+	check(game.enemies[0].kind == game.RINGMASTER,"Endless continues to the carnival boss")
+	game.clear_round()
+	game.wave = 15
+	game.remaining = 1
+	game.approach()
+	check(game.enemies[0].kind == game.GARDENER,"Endless wraps to the Gardener after the carnival")
 	game.level = 0
 	game.start()
 	check(not game.district.city,"Normal streets remain intact")

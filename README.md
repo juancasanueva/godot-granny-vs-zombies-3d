@@ -66,9 +66,9 @@ godot --path .
 
 ### Your first run
 
-On the title screen, select **Zombiepedia** or press **Z** to meet the cast (13 enemies in v1.1.0, 18 when running from source). Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
+On the title screen, select **Zombiepedia** or press **Z** to meet the cast (13 enemies in v1.1.0, 19 when running from source). Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
 
-Choose **Play** for five waves per district. Start with **Willow Park** (Normal). Use **Q / R** at the depot to switch to **Motor Row** (Hard) or **Hollow Hill** (Nightmare).
+Choose **Play** for five waves per district. Start with **Willow Park** (Normal). Use **Q / R** at the depot to cycle through districts. After Willow Park come **Motor Row** (Hard), **Hollow Hill** (Nightmare) and **Downtown** (Chaos). The source build adds **Abandoned Carnival** (Mayhem).
 
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
@@ -76,15 +76,23 @@ Choose **Play** for five waves per district. Start with **Willow Park** (Normal)
 
 ### Downtown
 
-Press **Q** once from Willow Park at the depot to select **Downtown** (Chaos) in either mode. Look for the police cruiser outside Night Mart. Two hits from the Preserver break a storefront pane, opening a way into the display area for Granny **and** the horde. Explosions can take out several panes at once. Starting a new run restores the glass.
+From Willow Park, press **R** three times at the depot to select **Downtown** (Chaos) in either mode. Look for the police cruiser outside Night Mart. Two hits from the Preserver break a storefront pane, opening a way into the display area for Granny **and** the horde. Explosions can take out several panes at once. Starting a new run restores the glass.
 
 The other blocks have boarded-up shops, gas stations, and construction sites. When the neon goes dark during a storm, the police and ambulance lights keep flashing.
 
 **The Foreman** closes wave five. When he lifts his fists, step between the orange lanes before the pavement erupts. At half health he marks five lanes instead of three. Back away to give yourself more room.
 
+### Abandoned Carnival (run from source)
+
+Press **Q** once from Willow Park to board for **Abandoned Carnival** (Mayhem). The Ferris wheel turns above the entrance. Follow the flickering lights to the haunted house, bumper cars, food trucks and ticket booths. Breaking an attraction opens a shortcut for Granny **and** the horde. The rides return on the next run.
+
+Listen for *Last Ride at Midnight*, a music-box waltz that builds as the crowd closes in.
+
+**The Ringmaster** enters at the end of wave five. This giant clown calls two miniature Clowns on arrival and three more at half health. When the pink and gold arrows appear, move sideways. He charges along the marked line and stops to recover.
+
 ### Endless Mode
 
-Choose **Endless** or press **E** on the title screen, then gear up and board as usual. Each wave brings a larger randomized horde. Every fifth wave ends with a boss, starting with your district’s boss and rotating through all four.
+Choose **Endless** or press **E** on the title screen, then gear up and board as usual. Each wave brings a larger randomized horde. Every fifth wave ends with a boss, starting with your district’s boss and rotating through the rest.
 
 The depot shows your best score and highest wave reached for each district. These records are saved locally in `user://endless.cfg`, separately from your shared gear and cash. Return to the title screen to switch modes.
 

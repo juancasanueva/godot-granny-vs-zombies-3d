@@ -39,7 +39,7 @@ func run():
 		return
 	var book = hud.book
 	var cash = game.armory.cash
-	for dims in [Vector2i(1280,720),Vector2i(1261,1386),Vector2i(836,1386)]:
+	for dims in [Vector2i(1280,720),Vector2i(1024,720),Vector2i(1261,1386),Vector2i(836,1386)]:
 		view.size = dims
 		await process_frame
 		check(not hud.book_button().intersects(hud.about_button()),"Both title buttons stay distinct")
@@ -48,7 +48,7 @@ func run():
 		check(book.ENTRIES.size() == game.art.CAST.size()-1,"Include every enemy")
 		var arrivals = {
 			14: ["Clown",2], 15: ["Screamer",3], 16: ["Burrower",3],
-			17: ["Medic",4], 18: ["Mime",4],
+			17: ["Medic",4], 18: ["Mime",4], 19: ["The Ringmaster",5],
 		}
 		var seen = []
 		for i in book.ENTRIES.size():
@@ -70,7 +70,12 @@ func run():
 				check(entry.wave >= book.ENTRIES[i-1].wave,"Browse by wave, ending with the bosses")
 			seen.append(entry.kind)
 			book.animate(hud,0.12)
-		check(arrivals.is_empty(),"All five new enemies have profiles")
+		check(arrivals.is_empty(),"All new enemies have profiles")
+		var last = book.ENTRIES.back()
+		check(last.kind == 19 and last.kind == game.BOSSES.back() and
+			game.District.LEVELS.back().title == "Abandoned Carnival","End with the Carnival boss")
+		check("Clowns" in last.behavior and "charge" in last.behavior and "sideways" in last.tip,
+			"Explain summons, the charge and how to dodge it")
 		key(view,KEY_RIGHT)
 		check(book.index == 0,"Next wraps to the first zombie")
 		click(view,hud.size/2,MOUSE_BUTTON_WHEEL_UP)

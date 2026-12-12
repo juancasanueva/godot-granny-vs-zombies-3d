@@ -56,6 +56,9 @@ const ENTRIES = [
 	{kind=13, title="The Foreman", wave=5, color="ff992c",
 	 behavior="His fists split the street along three orange cracks. At half health, he opens five.",
 	 tip="Back up to widen the gaps. Step between the orange lanes before his fists land."},
+	{kind=19, title="The Ringmaster", wave=5, color="ff7299",
+	 behavior="Calls in miniature Clowns, then marks a lane for a straight charge.",
+	 tip="Dodge sideways out of the lane. Hit him while he recovers."},
 ]
 const PORTRAIT = 144
 const FIRST_BOSS = 14
@@ -95,11 +98,11 @@ func arrow(side):
 func tile(i):
 	var boss = i >= FIRST_BOSS
 	if tall:
-		var columns = 2 if boss else 7
+		var columns = 3 if boss else 7
 		var slot = i-FIRST_BOSS if boss else i
-		var x = 605 if boss else 53
-		return Rect2(x+(slot%columns)*76,980+floori(float(slot)/columns)*82,66,66)
-	return Rect2(61+i*64+(16 if boss else 0),600,54,54)
+		var x = 552 if boss else 48
+		return Rect2(x+(slot%columns)*70,980+floori(float(slot)/columns)*78,60,60)
+	return Rect2(62+i*60+(24 if boss else 0),600,51,51)
 
 func handle(hud, event, code, click):
 	if not is_open:
@@ -180,6 +183,10 @@ func make_portraits(hud):
 		var actor = hud.game.art.actor(atlas,kind)
 		actor.scale = Vector3.ONE
 		actor.position = Vector3((i-(count-1)*0.5)*span,-1.13 if kind == hud.game.DOG else -2.04,0)
+		if kind == hud.game.RINGMASTER:
+			# Leave room for his curls and the crown of the hat in a single cell.
+			actor.scale *= 0.88
+			actor.position.y = -1.94
 		actor.rotation.y = -0.18
 		for child in actor.get_node("Body/Chest").get_children():
 			if child.name != "Head":
@@ -195,6 +202,8 @@ func select(hud, i):
 		model.free()
 	model = hud.game.art.actor(stage,ENTRIES[index].kind)
 	model.scale = Vector3.ONE*(1.41 if ENTRIES[index].kind == hud.game.DOG else 1.0)
+	if ENTRIES[index].kind == hud.game.RINGMASTER:
+		model.scale *= 0.95
 	animate(hud,0)
 
 func animate(hud, dt):
@@ -210,7 +219,9 @@ func animate(hud, dt):
 		game.art.dance(model,beat)
 	elif t > 1.3 and t < 2.5:
 		var progress = (t-1.3)/1.2
-		if kind in [game.GARDENER,game.FOREMAN]:
+		if kind == game.RINGMASTER and fposmod(age,7.2) >= 3.6:
+			game.art.shoulder_charge(model,sin(PI*progress),0)
+		elif kind in [game.GARDENER,game.FOREMAN,game.RINGMASTER]:
 			game.art.unearth(model,progress)
 		elif kind == game.BIG_JOE:
 			game.art.shoulder_charge(model,sin(PI*progress),0)
@@ -311,7 +322,7 @@ func draw(hud):
 	var y = 964 if tall else 584
 	text(hud,"MEET THE ZOMBIES",Vector2(tile(0).position.x,y),300,20,hud.PAPER,hud.font)
 	text(hud,"BOSSES",Vector2(tile(FIRST_BOSS).position.x,y),140,20,hud.GOLD,hud.font)
-	hud.label("A / D   •   Browse",Vector2(471 if tall else 836,y-7),16,Color("d1c5df"),0)
+	hud.label("A / D   •   Browse",Vector2(433 if tall else 814,y-7),16,Color("d1c5df"),0)
 	for i in ENTRIES.size():
 		var tile_rect = tile(i)
 		var color = Color(ENTRIES[i].color)

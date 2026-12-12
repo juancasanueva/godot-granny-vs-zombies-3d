@@ -1,11 +1,17 @@
 extends RefCounted
 
-# All three parts of the score have the same 20 bars. Keep them rolling even
+# All three parts of each score share a loop length. Keep them rolling even
 # between fights so that changing the mix never restarts a phrase.
 const SCORE = [
 	preload("res://audio/music/theme.ogg"),
 	preload("res://audio/music/chase.ogg"),
 	preload("res://audio/music/boss.ogg"),
+]
+const CARNIVAL_LEVEL = 4
+const CARNIVAL_SCORE = [
+	preload("res://audio/music/carnival.ogg"),
+	preload("res://audio/music/carnival_chase.ogg"),
+	preload("res://audio/music/carnival_boss.ogg"),
 ]
 const NIGHT = preload("res://audio/ambience/night.ogg")
 const ROTOR = preload("res://audio/ambience/rotor.ogg")
@@ -20,6 +26,7 @@ const VOICES = [
 	preload("res://audio/undead/13.ogg"), preload("res://audio/undead/14.ogg"),
 	preload("res://audio/undead/15.ogg"), preload("res://audio/undead/16.ogg"),
 	preload("res://audio/undead/17.ogg"), preload("res://audio/undead/18.ogg"),
+	preload("res://audio/undead/19.ogg"),
 ]
 const QUIPS = {
 	"start": [
@@ -132,6 +139,12 @@ func growl(kind, distance, is_boss):
 func update(game, dt):
 	if not music or game.mode == "pause":
 		return
+	var score = CARNIVAL_SCORE if game.mode == "play" and game.level == CARNIVAL_LEVEL else SCORE
+	if music.stream != score[0]:
+		for i in layers.size():
+			layers[i].stream = score[i]
+			layers[i].play()
+			layers[i].stream_paused = quiet
 	var depot = game.mode in ["depot","shop","perks"]
 	if not quiet and depot and not rotor.playing:
 		rotor.play()
