@@ -28,8 +28,9 @@
 #                    this if the app needs them.
 #   OUT_DIR          output directory, default build/macos at the repo
 #                    root (git-ignored). A relative OUT_DIR is taken from
-#                    the current directory. Only a fully verified zip is
-#                    ever written there.
+#                    the current directory. It is checked before any work
+#                    starts, and only a fully verified zip is ever written
+#                    there.
 #
 # Output:
 #   $OUT_DIR/Granny-vs-Zombies-3D-v<VERSION>-macos-<arch>.zip
@@ -67,6 +68,20 @@ is_macho() {
 	file -b "$1" | grep -q '^Mach-O'
 }
 
+# Fails unless OUT_DIR is, or can be created as, a writable directory.
+# Nothing is created here, so a run that fails later leaves no empty folder.
+check_out_dir() {
+	local dir="$1"
+	if [ -e "$dir" ]; then
+		[ -d "$dir" ] && [ -w "$dir" ] || fail "OUT_DIR is not a writable directory: $dir"
+		return
+	fi
+	while [ ! -e "$dir" ]; do
+		dir="$(dirname "$dir")"
+	done
+	[ -d "$dir" ] && [ -w "$dir" ] || fail "cannot create OUT_DIR inside $dir"
+}
+
 # --- inputs ---------------------------------------------------------------
 
 if [ $# -ne 1 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
@@ -82,6 +97,11 @@ require_env VERSION ASC_KEY_PATH ASC_KEY_ID ASC_ISSUER_ID
 if [ -n "${ENTITLEMENTS:-}" ]; then
 	[ -f "$ENTITLEMENTS" ] || fail "ENTITLEMENTS does not point to a file"
 fi
+case "$OUT_DIR" in
+/*) ;;
+*) OUT_DIR="$PWD/$OUT_DIR" ;;
+esac
+check_out_dir "$OUT_DIR"
 
 apps=()
 while IFS= read -r -d '' app; do
@@ -107,14 +127,19 @@ esac
 
 ZIP_NAME="$PRODUCT-v$VERSION-macos-$ARCH.zip"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/release-macos.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+# KEEP_WORK=1 keeps $WORK on exit, when it holds the only copy of a
+# notarized zip that could not be moved to $OUT_DIR.
+KEEP_WORK=""
+trap '[ -n "$KEEP_WORK" ] || rm -rf "$WORK"' EXIT
 
 # The zip is built and verified inside $WORK and only moved to $OUT_DIR once
-# every check passed, so a failed run never leaves a zip that looks shippable.
+# every check passed, so this run never writes an unverified zip there.
 ZIP="$WORK/$ZIP_NAME"
 STAGE="$WORK/stage"
 APP="$STAGE/$APP_NAME"
 ditto "$INPUT" "$STAGE"
+# Finder metadata must not ship in the zip, and is dropped before signing so
+# the signature seals exactly the files that are shipped.
 find "$STAGE" -name .DS_Store -type f -delete
 
 # --- sign -----------------------------------------------------------------
@@ -144,6 +169,9 @@ echo "==> notarize"
 UPLOAD="$WORK/notarize-upload.zip"
 ditto -c -k --keepParent "$APP" "$UPLOAD"
 
+# `|| true` rather than discarding the output: on a non-zero exit (a --wait
+# timeout, a rejection) notarytool still prints the JSON with the submission
+# id, which the diagnostics below need.
 response="$(xcrun notarytool submit "$UPLOAD" \
 	--key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" \
 	--wait --timeout 30m --output-format json)" || true
@@ -158,8 +186,9 @@ if [ "$status" != "Accepted" ]; then
 		creds='--key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID"'
 		{
 			echo "submission id: $submission"
-			echo "resume with: xcrun notarytool wait $submission $creds"
-			echo "log with:    xcrun notarytool log $submission $creds"
+			echo "check status with: xcrun notarytool info $submission $creds"
+			echo "read the log with: xcrun notarytool log $submission $creds"
+			echo "The signed app is not kept: rerun this script for a new release zip."
 		} >&2
 		xcrun notarytool log "$submission" \
 			--key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" >&2 || true
@@ -175,7 +204,7 @@ xcrun stapler staple "$APP"
 echo "==> package"
 ditto -c -k --norsrc --noextattr --noacl "$STAGE" "$ZIP"
 
-# --- verify the zip before publishing it ----------------------------------
+# --- verify the zip before moving it to OUT_DIR ---------------------------
 
 echo "==> verify"
 CHECK="$WORK/check"
@@ -188,9 +217,10 @@ printf '%s\n' "$assessment" | grep -q 'source=Notarized Developer ID' ||
 	fail "the packaged app is not reported as notarized: $assessment"
 printf '%s\n' "$assessment"
 
-mkdir -p "$OUT_DIR"
-OUT_DIR="$(cd "$OUT_DIR" && pwd)"
-mv -f "$ZIP" "$OUT_DIR/$ZIP_NAME"
+if ! { mkdir -p "$OUT_DIR" && mv -f "$ZIP" "$OUT_DIR/$ZIP_NAME"; }; then
+	KEEP_WORK=1
+	fail "could not write to $OUT_DIR; the verified zip is kept at $ZIP"
+fi
 
 echo "==> done"
 (cd "$OUT_DIR" && shasum -a 256 "$ZIP_NAME")
