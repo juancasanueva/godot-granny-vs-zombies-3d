@@ -393,7 +393,8 @@ func dig_warning(at,duration):
 
 func fall(actor, direction):
 	actor.reparent(self)
-	_add(actor,"fall",1.75,direction)
+	_add(actor,"fall",1.75)
+	debris.back().pose = preload("res://death_pose.gd").new(actor,direction,art.DOG)
 
 func step(dt):
 	pulse = maxf(0,pulse-dt)
@@ -449,13 +450,8 @@ func step(dt):
 			"stain":
 				node.scale = bit.size*minf(1,bit.life*1.9)
 			"fall":
-				var progress = minf(1.0,t*5.7)
-				var rig = node.get_node("Body")
-				rig.rotation.x = -1.55*progress
-				rig.rotation.z = 0.14*progress
-				rig.position.y = progress*0.37 + sin(PI*progress)*0.39
-				node.position += bit.velocity*dt*2.5*(1-progress)
-				node.scale = bit.size*minf(1.0,bit.life*2.3)
+				bit.pose.step(bit.length-bit.life,bit.life)
+				node.position.y = get_parent().ground(node.position)
 			"chip":
 				node.position += bit.velocity*dt
 				bit.velocity.y -= dt*13

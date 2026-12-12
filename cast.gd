@@ -34,10 +34,10 @@ func actor(parent, kind: int) -> Node3D:
 	root.scale *= [1.0, 0.96, 0.80, 1.22, 1.75, 1.82, 1.65, 0.92, 0.99, 1.03, 1.09, 0.81, 0.92, 1.8,
 		0.94, 0.93, 0.89, 0.97, 0.96, 1.86][kind]
 	var shadow = shade(root, Vector3(0,0.038,0), 1.055, 0.88)
+	shadow.name = "FootShadow"
 	if kind == DOG:
 		shadow.scale.z = 1.72
 	if kind == 0:
-		shadow.name = "FootShadow"
 		hoop(root, Vector3(0,0.043,0), 0.69, 0.018, "+ffbb48").name = "FootRing"
 	var body: Node3D = CAST[kind].instantiate()
 	body.name = "Body"

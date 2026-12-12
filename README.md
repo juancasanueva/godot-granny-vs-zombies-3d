@@ -100,6 +100,10 @@ The depot shows your best score and highest wave reached for each district. Thes
 
 In both modes, rain builds into downpours. Lightning flashes before the thunder rolls in. A nearby strike can knock out the streetlights for a few seconds. Granny’s light, traffic signals, and fires stay on until power returns.
 
+### Streets that change during a run (run from source)
+
+Lightning throws long shadows from different directions. Granny and nearby zombies leave wet footprints, and their steps kick up more spray in a downpour. Defeated zombies recoil and tumble in the direction of the hit. Dogs roll onto their sides, while the biggest zombies take longer to fall.
+
 ### Soundtrack and voices
 
 The theme picks up a driving rhythm as zombies close in, adds a third layer for bosses, then settles back down when the street clears. Listen for the helicopter at the depot and nighttime sounds in town. Each enemy type has a distinct call.

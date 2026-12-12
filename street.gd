@@ -55,6 +55,7 @@ const BURIAL_DEPTH = 2.96
 
 var art = preload("res://cast.gd").new()
 var effects = preload("res://street_fx.gd").new()
+var footsteps = preload("res://footsteps.gd").new()
 var kick := 0.0
 var camera := Camera3D.new()
 var view_scale := 1.0
@@ -281,6 +282,7 @@ func clear_round():
 	depot.visible = false
 	loot.clear()
 	collection_time = 0.0
+	footsteps.clear()
 	effects.clear()
 	kick = 0.0
 	for n in cast_show:
@@ -539,6 +541,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 		cooldown = item.interval * (1.3 if auto else 1.0)
 	update_shots(dt)
 	update_enemies(dt)
+	footsteps.step(self,dt)
 	update_sparks(dt)
 	effects.step(dt)
 	if health <= 0:

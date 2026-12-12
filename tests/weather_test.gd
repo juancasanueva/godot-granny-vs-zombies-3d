@@ -42,6 +42,12 @@ func run():
 	storm.setup_audio(game)
 	var moon = game.find_children("*","DirectionalLight3D",false,false)[0]
 	var normal = moon.light_energy
+	var lightning = game.get_node_or_null("Lightning")
+	if not lightning is DirectionalLight3D or not lightning.shadow_enabled:
+		push_error("A separate lightning source must cast directional shadows")
+		quit(1)
+		return
+	check(not lightning.visible, "No extra shadow pass on the title screen")
 	var drops = game.hud.rain_count()
 	var title_lamp = game.get_node("Neighborhood/Lantern")
 	check(drops == 250 and not storm.thunder.playing, "Quiet title with ordinary rain")
@@ -58,8 +64,17 @@ func run():
 		var restored = -1
 		var return_to_normal = -1
 		var peak = 0
+		var directions := []
 		for i in 420:
 			game.step(0.1,Vector2.ZERO,false,false)
+			if storm.flash > 0.0:
+				check(lightning.visible and lightning.light_energy > storm.flash, "Strike casts strong light")
+				var ray = lightning.global_basis.z
+				check(ray.dot(moon.global_basis.z) < 0.75, "Shadows fall away from the moon's bearing")
+				if not directions.has(ray):
+					directions.append(ray)
+			else:
+				check(not lightning.visible, "Shadow pass ends with the pulse")
 			if i%20 == 0:
 				await process_frame
 			peak = maxi(peak,game.hud.rain_count())
@@ -74,7 +89,9 @@ func run():
 				key(game,KEY_ESCAPE)
 				await process_frame
 				var frozen = moon.light_energy
+				var bolt_energy = lightning.light_energy
 				game.step(25.0,Vector2.ZERO,false,false)
+				check(lightning.light_energy == bolt_energy and bolt_energy > 0, "Pause freezes the strike")
 				check(moon.light_energy == frozen and storm.rain_sound.stream_paused,"Pause freezes weather")
 				check_power(game,false)
 				key(game,KEY_ESCAPE)
@@ -86,6 +103,7 @@ func run():
 				return_to_normal = i
 				break
 		check(peak >= drops*2 and return_to_normal > restored, "Downpour builds then subsides")
+		check(directions.size() == 2, "Two stable strike directions per storm")
 		check(strike > 0 and thunder > strike and thunder-strike < 25,"Lightning precedes audible thunder")
 		check(cut >= strike and restored > cut+20,"Temporary outage follows lightning")
 		check(is_equal_approx(moon.light_energy,normal),"Normal lighting returns")
@@ -101,6 +119,7 @@ func run():
 		check_power(game,false)
 		check(not storm.thunder.playing and not storm.rain_sound.playing,"Muted storms stay silent")
 		game.finish("lost")
+		check(not lightning.visible, "Finishing mid-strike restores normal shadows")
 		check_power(game,true)
 		check(game.hud.rain_count() == drops and is_equal_approx(moon.light_energy,normal),"Results reset storm")
 		key(game,KEY_M)
