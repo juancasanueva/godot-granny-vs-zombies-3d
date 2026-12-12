@@ -1,4 +1,4 @@
-# <img src="icon.svg" width="48" height="48" align="middle" alt=""> Granny vs Zombies 3D
+# <img src="icon.svg" width="96" height="96" align="middle" alt=""> Granny vs Zombies 3D
 
 Granny has a jar of jam, a helicopter on standby, and five waves of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
 
@@ -37,15 +37,15 @@ Granny has a jar of jam, a helicopter on standby, and five waves of zombies betw
 
 ## Play v1.1.0
 
-To play Downtown, face the four bosses, or try Endless Mode, [run v1.1.0 from source](#run-from-source).
+### Prebuilt downloads
 
-### Prebuilt downloads (v1.0.0)
+Download the game for your system. All three builds include Downtown, all four bosses, and Endless Mode. You don't need Godot or Blender to play.
 
-These binaries run without Godot or Blender and don't include the v1.1.0 features:
+- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.1.0/Granny-vs-Zombies-3D-v1.1.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
+- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.1.0/Granny-vs-Zombies-3D-v1.1.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
+- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.1.0/Granny-vs-Zombies-3D-v1.1.0-macos-arm64.zip)** — Unzip and open `Granny vs Zombies 3D.app`. This build uses an ad-hoc signature and isn't notarized, so Gatekeeper may block it. It hasn't been tested on macOS.
 
-- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.0.0/Granny-vs-Zombies-3D-v1.0.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
-- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.0.0/Granny-vs-Zombies-3D-v1.0.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
-- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.0.0/Granny-vs-Zombies-3D-v1.0.0-macos-arm64.zip)** — Unzip and open `Granny vs Zombies 3D.app`. The app is signed with a Developer ID and notarized by Apple, so it opens without Gatekeeper warnings.
+[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.1.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.1.0/SHA256SUMS.txt)
 
 ### Run from source
 
@@ -74,7 +74,7 @@ Choose **Play** for five waves per district. Start with **Willow Park** (Normal)
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
 - **Enter** puts Granny in the blue boarding ring. Stay inside for three seconds to launch, or step out to cancel.
 
-### Downtown (source build)
+### Downtown
 
 Press **Q** once from Willow Park at the depot to select **Downtown** (Chaos) in either mode. Look for the police cruiser outside Night Mart. Two hits from the Preserver break a storefront pane, opening a way into the display area for Granny **and** the horde. Explosions can take out several panes at once. Starting a new run restores the glass.
 
@@ -82,17 +82,17 @@ The other blocks have boarded-up shops, gas stations, and construction sites. Wh
 
 **The Foreman** closes wave five. When he lifts his fists, step between the orange lanes before the pavement erupts. At half health he marks five lanes instead of three. Back away to give yourself more room.
 
-### Endless Mode (source build)
+### Endless Mode
 
 Choose **Endless** or press **E** on the title screen, then gear up and board as usual. Each wave brings a larger randomized horde. Every fifth wave ends with a boss, starting with your district’s boss and rotating through all four.
 
 The depot shows your best score and highest wave reached for each district. These records are saved locally in `user://endless.cfg`, separately from your shared gear and cash. Return to the title screen to switch modes.
 
-### Storms (source build)
+### Storms
 
 In both modes, rain builds into downpours. Lightning flashes before the thunder rolls in. A nearby strike can knock out the streetlights for a few seconds. Granny’s light, traffic signals, and fires stay on until power returns.
 
-### Soundtrack and voices (source build)
+### Soundtrack and voices
 
 The theme picks up a driving rhythm as zombies close in, adds a third layer for bosses, then settles back down when the street clears. Listen for the helicopter at the depot and nighttime sounds in town. Each of the 13 enemy types has a distinct call.
 
