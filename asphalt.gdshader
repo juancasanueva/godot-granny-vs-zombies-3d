@@ -1,0 +1,129 @@
+shader_type spatial;
+
+varying vec2 road;
+uniform vec2 half_size = vec2(0.0);
+uniform vec2 streets;
+uniform float radius;
+uniform bool cross_town;
+uniform bool parking;
+uniform vec4 park_a;
+uniform vec4 park_b;
+
+vec3 lanes(vec2 pos) {
+	vec2 q = abs(pos + vec2(0.,half_size.y)) - half_size + radius;
+	float ring = length(max(q,0.)) + min(max(q.x,q.y),0.) - radius;
+	float avenue = min(abs(pos.x-streets.x),abs(pos.x-streets.y));
+	float middle = cross_town ? abs(pos.y+half_size.y) : 1000.;
+	// The cross streets terminate on the ring, without asphalt outside town.
+	return vec3(ring,max(avenue,ring),max(middle,ring));
+}
+
+float grit(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+float noise_at(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 w = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+	return mix(mix(grit(cell), grit(cell + vec2(1,0)), w.x),
+	           mix(grit(cell + vec2(0,1)), grit(cell + vec2(1,1)), w.x), w.y);
+}
+
+float raindrop(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 loc = fract(p) - 0.25 - vec2(grit(cell), grit(-cell)) * 0.5;
+	float age = fract(TIME * 0.92 + grit(cell + 73.0));
+	float d = length(loc);
+	float impact = (1.0 - smoothstep(0.0, 0.055, d)) * (1.0 - smoothstep(0.0, 0.09, age));
+	float ring = 1.0 - smoothstep(0.0, 0.034, abs(d - age * 0.57));
+	return impact + ring * (1.0 - smoothstep(0.04, 0.38, age));
+}
+
+void vertex() {
+	// Stretch only the outer grass apron, not the playable streets or curbs.
+	if (half_size.x > 0. && !parking) {
+		vec2 apron = max(abs(VERTEX.xz) - half_size - 10., vec2(0.));
+		VERTEX.xz += sign(VERTEX.xz) * apron * 6.;
+	}
+	road = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	if (half_size.x > 0.) {
+		vec3 d = abs(lanes(road));
+		VERTEX.y = 0.124*smoothstep(3.55,3.91,min(d.x,min(d.y,d.z)));
+	}
+}
+
+void fragment() {
+	float gravel = grit(floor(road * 48.0));
+	float grain = noise_at(road * 13.0);
+	float water = noise_at(road * vec2(0.68, 1.22)) * 0.67
+	            + noise_at(road * vec2(2.5, 5.2)) * 0.28 + grain * 0.05;
+	float wet = smoothstep(0.605, 0.616, water);
+	vec3 lane = lanes(road);
+	bool level = half_size.x > 0.;
+	vec2 local = abs(road + vec2(0.,half_size.y));
+	vec2 q = local-half_size+radius;
+	float horizontal = min(abs(lane.x),lane.z);
+	float dist = level ? min(horizontal,lane.y) : abs(road.y);
+	float edge = parking ? 0. : smoothstep(3.0, 3.64, dist);
+	bool curve = level && min(q.x,q.y)>0.;
+	float run = level && (lane.y < horizontal || q.x > q.y && lane.z>5.) ? road.y : road.x;
+	vec2 dash = vec2(abs(mod(run + 1.17, 2.34) - 1.17),dist);
+	float wear = (grain + gravel) * 0.009;
+	float paint = (1.0 - smoothstep(0.573, 0.59, dash.x + wear))
+	            * (1.0 - smoothstep(0.101, 0.116, dash.y + wear));
+	vec3 stone = mix(vec3(0.045, 0.043, 0.062), vec3(0.027, 0.029, 0.05), wet);
+	float junction = min(max(lane.y,horizontal),max(lane.z,abs(lane.x)));
+	if (parking) {
+		paint = 0.;
+		stone *= 1.17;
+	}
+	if (level) {
+		if (curve) {
+			paint = 1.-smoothstep(.082,.106,dist+wear);
+		}
+		paint *= smoothstep(5.68,5.75,junction);
+	}
+	vec3 surface = mix(stone, vec3(0.88, 0.427, 0.043), paint);
+	if (level && lane.x < 3.4 && junction < 5.5 && junction>4.06 && dist<3.36) {
+		float stripe = max(step(abs(fract(dist/0.85)-0.5),0.23),step(0.57,abs(junction-4.78)));
+		surface = mix(surface,vec3(0.69,0.685,0.64),stripe);
+	}
+	ALBEDO = surface * (0.8 + gravel * 0.21 + grain * 0.19) * (1.0 - edge * 0.7);
+	ROUGHNESS = mix(0.72, 0.295, wet) + (grain - 0.5) * 0.08;
+	SPECULAR = mix(0.18, 0.435, wet);
+
+	// Broken reflections of the sky in low spots, disturbed by rain.
+	float sky = smoothstep(0.17, 0.86, noise_at(road * vec2(0.41, 0.778)));
+	EMISSION = vec3(0.074, 0.093, 0.164) * wet *
+	           (0.19 * sky + 0.85 * raindrop(road * 1.35)) * (1.0 - edge);
+	if (level && dist>3.56) {
+		float arc = curve ? atan(max(q.y,0.0001),max(q.x,0.0001))*radius : run;
+		float seam = min(abs(fract(arc/1.52)-0.5)*1.52,abs(dist-3.94));
+		vec3 cement = vec3(.24,.24,.28)*mix(.38,1.,smoothstep(.012,.036,seam));
+		cement *= (0.78+0.12*gravel+0.14*grain+0.09*noise_at(road*2.));
+		cement *= mix(.48,1.,smoothstep(3.6,3.81,dist));
+		vec3 turf = mix(vec3(.018,.055,.021),vec3(.055,.15,.035),noise_at(road*0.95));
+		turf *= .65+grain*.25+gravel*.34;
+		if (lane.x < -5.55) {
+			vec2 a = road-park_a.xy;
+			vec2 b = road-park_b.xy;
+			vec2 park = vec2(1000.);
+			if (all(lessThan(abs(a),park_a.zw))) {
+				park = a;
+			} else if (all(lessThan(abs(b),park_b.zw))) {
+				park = b;
+			}
+			float path = min(abs(length(park)-2.29),abs(park.x));
+			path = min(path,abs(park.y-0.64*sin(park.x*0.52)));
+			float border = smoothstep(.7,.82,path+grain*.12);
+			vec3 gravel_path = vec3(.22,.15,.097)*(.66+grain*.38+gravel*.28);
+			turf = mix(gravel_path,turf,border);
+		}
+		ALBEDO = mix(cement,turf,smoothstep(5.60,5.68,dist));
+		EMISSION = vec3(0.);
+		ROUGHNESS = .87;
+		SPECULAR = .17;
+	}
+}

@@ -1,0 +1,824 @@
+extends Control
+
+const INK = Color("1b112b")
+const PAPER = Color("fff3d4")
+const GOLD = Color("ffce46")
+const LIME = Color("beef55")
+const RED = Color("ff4b57")
+
+var game
+var time := 0.0
+var font := SystemFont.new()
+var heavy := FontVariation.new()
+var shade := GradientTexture2D.new()
+var button := Rect2()
+var rain := []
+var streak := GradientTexture2D.new()
+var focus := 0.0
+var icons := {}
+const EXIT = Rect2(-544,216,170,54)
+const CHOOSE = Rect2(205,116,330,62)
+const REFILL = Rect2(205,54,330,48)
+const BLUE = Color("7fe3ff")
+const REPO = "github.com/juancasanueva/godot-granny-vs-zombies-3d"
+const REPO_LINK = Rect2(-271,88,542,58)
+const MIT_LINK = Rect2(46,30,162,42)
+const ABOUT_BACK = Rect2(-130,181,260,56)
+var about_open := false
+var link_error := false
+
+func prepare_icons():
+	if DisplayServer.get_name() == "headless" or not icons.is_empty():
+		return
+	var grip = game.hero.get_node("Body/Chest/Grip")
+	for i in game.art.PROPS.size():
+		var prop = grip.get_node(NodePath(game.art.PROPS[i]))
+		var view := SubViewport.new()
+		view.size = Vector2i(320,320)
+		view.transparent_bg = true
+		view.own_world_3d = true
+		view.msaa_3d = Viewport.MSAA_4X
+		add_child(view)
+		var cam := Camera3D.new()
+		view.add_child(cam)
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		var melee = game.armory.GEAR[i+1].has("reach")
+		cam.size = 1.85 if melee else 1.57
+		cam.position = Vector3(3.2,0.98,1.44)
+		cam.look_at(Vector3(0,0.038,0.57 if melee else 0.36))
+		for side in [1,-1]:
+			var sun := DirectionalLight3D.new()
+			sun.rotation_degrees = Vector3(-38,55*side,0)
+			sun.light_energy = 2.45 if side == 1 else 0.65
+			view.add_child(sun)
+		var model := MeshInstance3D.new()
+		model.mesh = prop.mesh
+		model.material_override = prop.material_override
+		view.add_child(model)
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		icons[i+1] = view.get_texture()
+
+func icon(id, at, width, angle := 0.24):
+	if icons.has(id):
+		draw_set_transform(at,angle)
+		draw_texture_rect(icons[id],Rect2(-width/2,-width/2,width,width),false)
+		draw_set_transform(Vector2.ZERO)
+
+func _ready():
+	font.font_names = PackedStringArray(["Noto Sans", "Arial Black", "DejaVu Sans"])
+	font.font_weight = 1000
+	heavy.base_font = font
+	heavy.variation_embolden = 1.15
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color("00000000"),Color("06032409"),Color("07041d91")])
+	gradient.offsets = PackedFloat32Array([0.0,0.49,1.0])
+	shade.gradient = gradient
+	shade.fill = GradientTexture2D.FILL_RADIAL
+	shade.fill_from = Vector2(0.5,0.48)
+	shade.fill_to = Vector2(1.14,0.48)
+	shade.width = 512
+	shade.height = 512
+	# Stretch one soft highlight along the direction of fall for each drop.
+	streak.gradient = Gradient.new()
+	streak.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0.69),Color(1,1,1,0)])
+	streak.gradient.offsets = PackedFloat32Array([0.,0.46,1.])
+	streak.fill = GradientTexture2D.FILL_RADIAL
+	streak.fill_from = Vector2(0.5,0.5)
+	streak.fill_to = Vector2(1.,0.5)
+	streak.width = 16
+	streak.height = 64
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 983
+	for i in 250:
+		rain.append(Vector3(rng.randf(),rng.randf(),rng.randf()))
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _process(dt):
+	time += dt
+	focus = move_toward(focus,1 if over_button() else 0,dt*7)
+	queue_redraw()
+
+func over_button():
+	return button.has_point(get_local_mouse_position())
+
+func pill(rect, color, radius):
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(radius)
+	draw_style_box(style,rect)
+
+func label(text, pos, px, tint := PAPER, border := 4, face = font):
+	var measure = face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px)
+	var base = (pos+Vector2(-measure.x/2, (face.get_ascent(px)-face.get_descent(px))/2)).round()
+	if border:
+		draw_string_outline(face,base+Vector2(0,2),text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,border+2,INK)
+		draw_string_outline(face,base,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,border,INK)
+	draw_string(face,base,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tint)
+
+func star(at, radius, color, points := 4):
+	var poly := PackedVector2Array()
+	for i in points*2:
+		poly.append(at+Vector2.UP.rotated(i*PI/points)*radius*(1.0 if i%2 == 0 else 0.39))
+	draw_colored_polygon(poly,color)
+
+func weather():
+	var k = clampf(size.y/720.,0.75,2.0)
+	var padding = Vector2(20,42)*k
+	var span = size+2.*padding
+	# Integrate the wind so each streak points along its own path.
+	var angle = -atan(0.27+0.055*sin(time*1.35))
+	var drift = 0.27*time-0.055/1.35*cos(time*1.35)
+	for drop in rain:
+		# Near drops fall faster and catch more light than the fine background rain.
+		var depth = drop.z*drop.z
+		var speed = (465.+depth*710.)*k
+		var p = Vector2(fposmod(drop.x*span.x+drift*speed,span.x),
+				fposmod(drop.y*span.y+time*speed,span.y))-padding
+		var extent = Vector2(2.1+depth*2.15,20.+depth*51.)*k
+		draw_set_transform(p,angle)
+		draw_texture_rect(streak,Rect2(-extent*0.5,extent),false,Color(0.77,0.89,1.,0.16+0.29*depth))
+	draw_set_transform(Vector2.ZERO)
+	draw_texture_rect(shade,Rect2(Vector2.ZERO,size),false)
+
+func skull(at, tint):
+	draw_circle(at,10.6,INK)
+	draw_rect(Rect2(at+Vector2(-7,1),Vector2(14,12)),INK)
+	draw_circle(at,9,tint)
+	draw_rect(Rect2(at+Vector2(-5.5,2),Vector2(11,9)),tint)
+	for s in [-1,1]:
+		draw_circle(at+Vector2(s*3.67,1),2.85,INK)
+		draw_line(at+Vector2(s*2,8),at+Vector2(s*2,12),INK,1.2)
+	draw_circle(at+Vector2(0,5),1.22,INK)
+
+func logo(center, k):
+	# A two-pass outline ties the individual tilted letters together.
+	for pass_id in 2:
+		for row in 2:
+			var word = ["GRANNY","ZOMBIES"][row]
+			var px = [97,84][row]
+			var total = 0.0
+			for c in word:
+				total += heavy.get_string_size(c,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x-2
+			var x = -total/2
+			for i in word.length():
+				var c = word[i]
+				var w = heavy.get_string_size(c,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x-2
+				var offset = x+w*0.5
+				var p = center + Vector2(offset,(-59 if row==0 else 50)+0.00032*offset*offset-0.085*offset)*k
+				draw_set_transform(p,-0.085+sin(i*4.8+row)*0.064,Vector2(k,k*1.14))
+				if pass_id == 0:
+					label(c,Vector2(0,9),px,INK,12,heavy)
+					label(c,Vector2.ZERO,px,INK,10,heavy)
+				else:
+					label(c,Vector2(0,6),px,Color("d56827" if row == 0 else "488844"),0,heavy)
+					label(c,Vector2.ZERO,px,GOLD if row == 0 else LIME,0,heavy)
+				x += w
+	draw_set_transform(center,-0.084,Vector2.ONE*k)
+	star(Vector2(0,2),44,INK,10)
+	star(Vector2(0,2),36,RED,10)
+	label("VS",Vector2(0,1),30,Color.WHITE,3,heavy)
+	for point in [Vector2(-216,-83),Vector2(202,-107),Vector2(229,21),Vector2(-211,105)]:
+		star(point,14+2*sin(time*3+point.x),PAPER)
+	draw_set_transform(center+Vector2(172,116)*k,-0.16,Vector2(k,k*1.14))
+	label("3D",Vector2(0,7),68,INK,10,heavy)
+	label("3D",Vector2.ZERO,68,INK,9,heavy)
+	label("3D",Vector2(0,5),68,Color("d56827"),0,heavy)
+	label("3D",Vector2.ZERO,68,GOLD,0,heavy)
+	draw_set_transform(Vector2.ZERO)
+
+func action(at, text):
+	button = Rect2(at-Vector2(149,36),Vector2(298,72))
+	var rect = button.grow(3*focus)
+	pill(rect.grow(5),INK,24)
+	pill(Rect2(rect.position+Vector2(0,5),rect.size),Color("b45621"),19)
+	pill(rect,GOLD.lerp(PAPER,focus*0.38),18)
+	pill(Rect2(rect.position+Vector2(6,4),Vector2(rect.size.x-12,7)),Color("ffea89"),6)
+	var tri = PackedVector2Array([at+Vector2(106,-11),at+Vector2(106,12),at+Vector2(123,1)])
+	draw_colored_polygon(tri,INK)
+	label(text,at-Vector2(10,0),30,INK,0,heavy)
+
+func controls():
+	var at = Vector2(size.x/2, size.y-47)
+	pill(Rect2(at-Vector2(589,26),Vector2(1178,52)),Color("dc120e24"),21)
+	var x = at.x-558
+	for item in [["WASD","Walk / strafe"],["LMB","Attack"],["SPACE","Auto-attack"],["E","Crate / burst"],["WHEEL","Zoom"],["ESC","Pause"],["M","Sound"]]:
+		var w = font.get_string_size(item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+18
+		pill(Rect2(Vector2(x,at.y-15),Vector2(w,30)),PAPER,7)
+		label(item[0],Vector2(x+w/2,at.y),16,INK,0)
+		x += w+9
+		w = font.get_string_size(item[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+		label(item[1],Vector2(x+w/2,at.y),18,PAPER,0)
+		x += w+17
+
+func status():
+	draw_set_transform(Vector2(5,2),0,Vector2.ONE*0.79)
+	var left = Vector2(54,48)
+	pill(Rect2(41,30,277,37),INK,4)
+	pill(Rect2(68,35,241,26),Color("62221e"),3)
+	if game.health > 0:
+		var w = 241.0*game.health/game.max_health
+		pill(Rect2(68,35,w,26),Color("6ab534") if game.health>30 else RED,3)
+		pill(Rect2(69,36,w-1,8),Color("75ffffa5"),2)
+	for i in range(1,5):
+		draw_line(Vector2(68+48*i,35),Vector2(68+48*i,61),Color("751f1c32"),2)
+	var heart := PackedVector2Array()
+	for i in 64:
+		var a = TAU*i/64
+		heart.append(left+Vector2(pow(sin(a),3)*26,-(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))*1.74))
+	draw_colored_polygon(heart,RED)
+	heart.append(heart[0])
+	draw_polyline(heart,INK,5,true)
+	draw_circle(left+Vector2(-12,-9),4,Color("ffbbaf"))
+	star(Vector2(54,100),17,INK,5)
+	star(Vector2(54,100),13,GOLD,5)
+	label("%06d" % game.score,Vector2(137,99),29,GOLD)
+	draw_set_transform(Vector2.ZERO)
+	var at = Vector2(size.x-84,33)
+	for i in 5:
+		skull(at+Vector2(50-i*25,0),PAPER if i<game.wave else Color("837a88"))
+	label("WAVE  %d / 5" % game.wave,at+Vector2(0,30),18,PAPER,3)
+	draw_map()
+	var active = size-Vector2(144,83)
+	draw_circle(active,50,Color("cd13101f"))
+	var shop = game.armory
+	var id = shop.current()
+	var count = shop.ammo_left(id)
+	var color = RED if count == 0 else (GOLD if count <= shop.PACK[id]/2 else BLUE)
+	draw_arc(active,47,0,TAU,64,Color("535268"),4,true)
+	if count > 0:
+		draw_arc(active,47,-PI/2,-PI/2+TAU*count/shop.capacity(id),64,color,4,true)
+	icon(id,active-Vector2(0,9),115,0.38)
+	var unit = "FUEL" if shop.GEAR[id].has("reach") else "AMMO"
+	pill(Rect2(active+Vector2(-55,18),Vector2(110,31)),INK,10)
+	label("%d %s" % [count,unit] if count else "EMPTY",active+Vector2(0,33),17,color,0,heavy)
+	label("%d   %s" % [shop.active+1,shop.GEAR[id].title],active+Vector2(0,62),16)
+	var side_slot = 0
+	for i in shop.slots.size():
+		if i == shop.active:
+			continue
+		var point = active - Vector2(104+76*side_slot,0)
+		side_slot += 1
+		draw_circle(point,29,Color("cd13101f"))
+		icon(shop.slots[i],point,70)
+		label(str(i+1),point+Vector2(-23,-21),15)
+		var reserve = shop.ammo_left(shop.slots[i])
+		label(str(reserve),point+Vector2(0,25),16,BLUE if reserve else RED)
+	label("$%d" % shop.cash,Vector2(100,109),21,LIME)
+	var pos = size-Vector2(59,139)
+	draw_set_transform(pos,0,Vector2.ONE*0.78)
+	pos = Vector2.ZERO
+	draw_circle(pos,49,Color("cd13101f"))
+	draw_arc(pos,42,-PI/2,-PI/2+TAU*(1-game.jam/game.jam_delay),58,GOLD,4,true)
+	star(pos,32,Color("cb3548"),9)
+	pill(Rect2(pos-Vector2(14,15),Vector2(28,33)),PAPER,6)
+	pill(Rect2(pos-Vector2(16,21),Vector2(32,9)),GOLD,3)
+	pill(Rect2(pos-Vector2(12,6),Vector2(24,18)),RED,5)
+	star(pos+Vector2(0,3),7,PAPER)
+	if game.jam>0:
+		draw_circle(pos,36,Color("ba161125"))
+		label(str(ceili(game.jam)),pos,30)
+	var nearby = game.loot.nearby_crate(game.hero.position,true)
+	label("RMB" if nearby else "E",pos+Vector2(0,48),21)
+	draw_set_transform(Vector2.ZERO)
+	if game.mode == "play":
+		crate_feedback(nearby)
+	if game.remaining == game.WAVES[game.wave-1] and game.delay > 0:
+		label("WAVE  %d" % game.wave,Vector2(size.x/2,122),41,GOLD,7,heavy)
+	if game.shield>0.72:
+		draw_rect(Rect2(Vector2.ZERO,size),Color(1,0.1,0.12,(game.shield-0.72)*0.65))
+	if game.muted:
+		label("MUTED",Vector2(103,size.y-206),17)
+	if game.mode == "play":
+		var pointer = get_local_mouse_position()
+		draw_circle(pointer,3,PAPER)
+		for i in 4:
+			var d = Vector2.RIGHT.rotated(i*PI/2)
+			draw_line(pointer+d*6,pointer+d*13,INK,5,true)
+			draw_line(pointer+d*6,pointer+d*13,PAPER,2.4,true)
+
+func crate_feedback(nearby):
+	for crate in game.loot.crates:
+		if crate.opened and crate.age > 0.5:
+			continue
+		var anchor = crate.node.position+Vector3.UP*1.35
+		if game.camera.is_position_behind(anchor):
+			continue
+		var at = game.camera.unproject_position(anchor)
+		# Near the camera plane, even a tiny off-screen star can lose precision.
+		if not Rect2(Vector2.ZERO,size).grow(128).has_point(at):
+			continue
+		if crate.opened:
+			var t = crate.age*2
+			for i in 9:
+				var ray = Vector2.RIGHT.rotated(i*TAU/9)
+				star(at+ray*(17+58*t)-Vector2(0,t*44),maxf(0.5,8*(1-t)),GOLD)
+		elif crate == nearby:
+			var center = at-Vector2(0,45+sin(crate.age*4)*3)
+			var above = game.camera.unproject_position(game.hero.position+Vector3.UP*2.9)
+			center.y = minf(center.y,above.y-18)
+			pill(Rect2(center-Vector2(92,25),Vector2(184,50)),GOLD,14)
+			pill(Rect2(center-Vector2(89,22),Vector2(178,44)),INK,12)
+			pill(Rect2(center-Vector2(80,15),Vector2(32,30)),GOLD,7)
+			label("E",center-Vector2(64,0),19,INK,0,heavy)
+			label("OPEN CRATE",center+Vector2(18,0),17,PAPER,0,heavy)
+			draw_colored_polygon(PackedVector2Array([center+Vector2(-9,24),center+Vector2(9,24),center+Vector2(0,34)]),GOLD)
+		else:
+			star(at+Vector2(0,4*sin(crate.age*4)),8+2*sin(crate.age*6),GOLD)
+			star(at+Vector2(10,-6),3,PAPER)
+
+func pickup_feedback():
+	var notes = game.loot.receipts
+	var above = game.camera.unproject_position(game.hero.position+Vector3.UP*2.9)
+	for i in mini(3,notes.size()):
+		var note = notes[notes.size()-1-i]
+		var at = above - Vector2(0, i*27 + note.age*45)
+		var fade = 1.0-smoothstep(0.55,0.85,note.age)
+		label(note.text,at,23,Color(note.color,fade),3,heavy)
+	if game.collection_time > 0:
+		var at = Vector2(size.x/2,68)
+		pill(Rect2(at-Vector2(232,32),Vector2(464,64)),Color("19142add"),19)
+		label("Collect cash   •   %ds" % ceili(game.collection_time),at-Vector2(0,11),22,LIME,0,heavy)
+		label("Enter to finish",at+Vector2(0,14),16,PAPER,0)
+
+func knockout():
+	var elapsed = game.down_time - game.art.LAND_TIME
+	if elapsed < 0:
+		return
+	var head = game.hero.get_node("Body/Chest/Head")
+	var center = game.camera.unproject_position(head.global_position+Vector3.UP*1.17)
+	var fade = smoothstep(0,0.12,elapsed) * (1-smoothstep(0.61,0.88,elapsed))
+	if fade < 0.1:
+		return
+	for i in 3:
+		var angle = elapsed*6 + TAU*i/3
+		var point = center + Vector2(cos(angle)*52,sin(angle)*14)
+		var radius = (13+3*sin(angle))*fade
+		star(point,radius*1.35,INK,5)
+		star(point,radius,GOLD,5)
+
+func about_button():
+	return Rect2(size.x-176,26,146,48)
+
+func about_link(point):
+	if centered(REPO_LINK).has_point(point):
+		return "https://"+REPO
+	if centered(MIT_LINK).has_point(point):
+		return "https://opensource.org/license/mit"
+	return ""
+
+func about_input(code, click, point):
+	if not about_open:
+		about_open = code == KEY_I or (click and about_button().has_point(point))
+		link_error = false
+		return about_open
+	# Consume title input while the panel covers Play.
+	if code in [KEY_ESCAPE,KEY_I,KEY_ENTER,KEY_KP_ENTER] or (click and centered(ABOUT_BACK).has_point(point)):
+		about_open = false
+	elif click:
+		var url = about_link(point)
+		if not url.is_empty():
+			link_error = OS.shell_open(url) != OK
+	return true
+
+func draw_about_button():
+	var rect = about_button()
+	var at = rect.get_center()
+	var tint = GOLD if rect.has_point(get_local_mouse_position()) else PAPER
+	pill(rect.grow(3),INK,20)
+	pill(rect,Color("282038"),17)
+	draw_circle(at+Vector2(-45,0),14,tint)
+	label("i",at+Vector2(-45,-1),21,INK,0,heavy)
+	label("ABOUT",at+Vector2(15,0),20,tint,0)
+
+func link_arrow(at, tint):
+	draw_line(at+Vector2(-6,6),at+Vector2(6,-6),tint,3,true)
+	draw_polyline(PackedVector2Array([at+Vector2(-5,-6),at+Vector2(6,-6),at+Vector2(6,5)]),tint,3,true)
+
+func draw_about():
+	var c = size/2
+	var mouse = get_local_mouse_position()
+	draw_rect(Rect2(Vector2.ZERO,size),Color("ad100b21"))
+	var panel = centered(Rect2(-305,-273,610,546))
+	pill(panel.grow(8),INK,37)
+	pill(panel.grow(3),Color("795475"),32)
+	pill(panel,Color("241d34"),29)
+	logo(c+Vector2(0,-184),0.56)
+	pill(centered(Rect2(-54,-101,108,32)),INK,15)
+	label("v"+ProjectSettings.get_setting("application/config/version"),c+Vector2(0,-85),18,LIME,0)
+	label("CREATED BY",c+Vector2(0,-35),15,GOLD,0)
+	label("Juan Casanueva",c,32,PAPER,2,heavy)
+	label("Made with Godot Engine",c+Vector2(-84,51),17,PAPER,0)
+	label("•",c+Vector2(38,51),17,GOLD,0)
+	var license_tint = GOLD if centered(MIT_LINK).has_point(mouse) else BLUE
+	label("MIT License",c+Vector2(114,51),17,license_tint,0)
+	link_arrow(c+Vector2(184,51),license_tint)
+	var repo = centered(REPO_LINK)
+	var tint = GOLD if repo.has_point(mouse) else BLUE
+	pill(repo,INK,16)
+	label(REPO,repo.get_center()-Vector2(12,0),16,tint,0)
+	link_arrow(repo.get_center()+Vector2(245,0),tint)
+	if link_error:
+		label("Could not open the browser.",c+Vector2(0,163),15,RED,0)
+	var back = centered(ABOUT_BACK)
+	pill(back.grow(4),INK,19)
+	pill(Rect2(back.position+Vector2(0,4),back.size),Color("b45621"),16)
+	pill(back,PAPER if back.has_point(mouse) else GOLD,16)
+	label("BACK",back.get_center()-Vector2(15,0),23,INK,0,heavy)
+	label("ESC",back.get_center()+Vector2(89,0),14,INK,0)
+
+func _draw():
+	if not game:
+		return
+	weather()
+	var center = size/2
+	if game.mode == "title":
+		if about_open:
+			draw_about()
+			return
+		draw_about_button()
+		var tall = size.y > 982
+		var x = center.x if tall else center.x - 314
+		var k = 1.07 if tall else 1.0
+		logo(Vector2(x,center.y-(size.y*0.313 if tall else 89)),k)
+		var y = center.y + (size.y*0.258 if tall else 124)
+		action(Vector2(x,y),"PLAY")
+		label("Enter   •   Visit the depot",Vector2(x,y+72),19,PAPER,3)
+		controls()
+		return
+	if game.mode in ["depot","shop","perks"]:
+		if game.mode == "perks":
+			draw_perks()
+		elif game.mode == "shop":
+			draw_shop()
+		else:
+			draw_depot()
+		if game.armory.save_error:
+			label("Could not save • progress is temporary",Vector2(center.x,24),17,RED)
+		return
+	if game.mode == "play" and game.health <= 0:
+		knockout()
+		return
+	status()
+	if game.mode == "play":
+		pickup_feedback()
+		return
+	draw_rect(Rect2(Vector2.ZERO,size),Color("9d100b21"))
+	var text = {"pause":"PAUSED","lost":"GAME OVER","won":"DISTRICT SAVED!" if game.level < 2 else "TOWN SAVED!"}[game.mode]
+	label(text,center-Vector2(0,118),74,RED if game.mode == "lost" else LIME,9,heavy)
+	label("%s      •      Wave %d   /   5      •      %d points" % [game.District.LEVELS[game.level].title,game.wave,game.score],center-Vector2(0,36),27)
+	action(center+Vector2(0,64),"RESUME" if game.mode == "pause" else "TO DEPOT")
+	label("Q   Back to title" if game.mode == "pause" else "Esc   Back to title",center+Vector2(0,146),20)
+	controls()
+
+func shop_button():
+	return Rect2(size.x/2-469,size.y-91,290,63)
+
+func perks_button():
+	return Rect2(size.x/2-145,size.y-91,290,63)
+
+func board_button():
+	return Rect2(size.x/2+179,size.y-91,290,63)
+
+func booth_hit(point, at):
+	var front = game.depot.position + at + Vector3.BACK*0.28
+	var hit = Plane(Vector3.BACK,front.z).intersects_ray(
+		game.camera.project_ray_origin(point),game.camera.project_ray_normal(point))
+	return hit != null and absf(hit.x-front.x) <= 2.24 and hit.y >= 0 and hit.y <= 3.9
+
+func shop_hit(point):
+	return shop_button().has_point(point) or booth_hit(point,game.depot.WEAPONS)
+
+func perks_hit(point):
+	return perks_button().has_point(point) or booth_hit(point,game.depot.PERKS)
+
+func board_hit(point):
+	if board_button().has_point(point):
+		return true
+	var pad = game.depot.position + game.depot.BOARDING
+	var hit = Plane(Vector3.UP,pad.y).intersects_ray(
+		game.camera.project_ray_origin(point),game.camera.project_ray_normal(point))
+	return hit != null and pad.distance_to(hit) <= 1.55
+
+func chip(rect, text, tint, enabled := true):
+	var hover = rect.has_point(get_local_mouse_position()) and enabled
+	var area = rect.grow(2 if hover else 0)
+	pill(area.grow(4),INK,18)
+	pill(Rect2(area.position+Vector2(0,4),area.size),tint.darkened(0.52),15)
+	pill(area,tint.lerp(PAPER,0.22 if hover else 0.0),14)
+	pill(Rect2(area.position+Vector2(7,4),Vector2(area.size.x-14,4)),Color(1,1,1,0.38),3)
+	label(text,area.get_center(),22,INK,0,heavy)
+
+func level_arrow(side):
+	return Rect2(Vector2(size.x/2+85+side*155,51)-Vector2(23,21),Vector2(46,42))
+
+func draw_map():
+	var map = game.district
+	var origin = Vector2(102,size.y-112)
+	var scale_factor = 77.0/(map.extent.length()+5)
+	pill(Rect2(origin-Vector2(89,80),Vector2(178,171)),Color("19142ac9"),22)
+	draw_set_transform(origin,game.STREET_YAW,Vector2.ONE*scale_factor)
+	for block in map.blocks:
+		var color = {"park":"496c45","grave":"644c76","lot":"495c73"}[block.kind]
+		draw_rect(Rect2(block.rect.position-map.center,block.rect.size),Color(color))
+	var loop = PackedVector2Array()
+	for p in map.outline():
+		loop.append(p-map.center)
+	for pass_index in 2:
+		var width = [9.6,5.6][pass_index]
+		var tint = [Color("787689"),Color("393547")][pass_index]
+		draw_polyline(loop,tint,width,true)
+		for x in map.avenues:
+			draw_line(Vector2(x,-map.extent.y),Vector2(x,map.extent.y),tint,width,true)
+		if map.index:
+			draw_line(Vector2(-map.extent.x,0),Vector2(map.extent.x,0),tint,width,true)
+	for crate in game.loot.crates:
+		if not crate.opened:
+			var at = crate.node.position
+			star(Vector2(at.x,at.z)-map.center,4.0/scale_factor,GOLD,5)
+	for enemy in game.enemies:
+		var pos = enemy.node.position
+		draw_circle(Vector2(pos.x,pos.z)-map.center,2.1/scale_factor,RED)
+	var player = Vector2(game.hero.position.x,game.hero.position.z)-map.center
+	draw_circle(player,5.6/scale_factor,INK)
+	draw_circle(player,4.4/scale_factor,BLUE)
+	draw_line(player,player+Vector2(game.aim.x,game.aim.z)*9/scale_factor,PAPER,2/scale_factor,true)
+	draw_set_transform(Vector2.ZERO)
+	label("%02d   %s" % [game.level+1,game.District.LEVELS[game.level].title.to_upper()],origin+Vector2(0,75),15,PAPER,2)
+
+func draw_depot():
+	var center = size/2
+	var shop = game.armory
+	pill(Rect2(24,22,166,54),Color("19142ad9"),17)
+	star(Vector2(51,49),16,GOLD,5)
+	label("$%d" % shop.cash,Vector2(120,49),25,LIME,0,heavy)
+	label("ESC   Title",Vector2(size.x-90,46),19)
+	var item = shop.GEAR[shop.current()]
+	pill(Rect2(202,22,240,54),Color("19142acc"),15)
+	icon(shop.current(),Vector2(240,48),86)
+	label(item.title,Vector2(344,38),17)
+	var count = shop.ammo_left(shop.current())
+	label("%s  %d / %d" % ["FUEL" if item.has("reach") else "AMMO",count,shop.capacity(shop.current())],Vector2(344,60),15,BLUE if count else RED,0)
+	var spec = game.District.LEVELS[game.level]
+	var accent = [LIME,GOLD,RED][game.level]
+	var at = level_arrow(-1).get_center()+Vector2(155,0)
+	pill(Rect2(at-Vector2(186,32),Vector2(372,64)),Color("19142aeb"),18)
+	label("LEVEL  %02d   /   %s" % [game.level+1,spec.rating],at-Vector2(0,13),15,accent,0,heavy)
+	label(spec.title.to_upper(),at+Vector2(0,10),22,PAPER,0,heavy)
+	if game.boarding == 3:
+		for side in [-1,1]:
+			var arrow = level_arrow(side)
+			pill(arrow,accent if arrow.has_point(get_local_mouse_position()) else BLUE,12)
+			label("< Q" if side<0 else "R >",arrow.get_center(),17,INK,0,heavy)
+	if game.boarding < 3:
+		var pos = game.camera.unproject_position(game.hero.position+Vector3.UP*3.65)
+		label(str(ceili(game.boarding)),pos,72,BLUE,7,heavy)
+		label("Step off the ring to cancel",Vector2(center.x,size.y-62),25)
+	else:
+		chip(shop_button(),"E    •    ARMORY",GOLD)
+		chip(perks_button(),"F    •    PERKS",Color("d4a3ff"))
+		chip(board_button(),"ENTER    •    BOARD",BLUE)
+		label("Mouse to face   •   W/S forward & back   •   A/D strafe   •   Step into the blue ring",Vector2(center.x,size.y-121),19)
+
+func item_rect(id):
+	var gear = game.mode == "shop"
+	var columns = game.armory.GEAR_COLUMNS if gear else 3
+	var cell = Vector2((id-1)%columns,floori((id-1)/float(columns)))
+	var spacing = Vector2(234,127 if gear else 191)
+	return Rect2(size/2+Vector2(-545,-190)+cell*spacing,Vector2(220,114 if gear else 177))
+
+func slot_center(slot):
+	return size/2+Vector2(80+slot*112,246)
+
+func centered(rect):
+	return Rect2(rect.position+size/2,rect.size)
+
+func shop_action(point):
+	if centered(EXIT).has_point(point):
+		return "exit"
+	if centered(CHOOSE).has_point(point):
+		return "choose"
+	if game.mode == "shop":
+		if centered(REFILL).has_point(point):
+			return "refill"
+		for i in 4:
+			if point.distance_to(slot_center(i)) < 40:
+				return "slot%d" % i
+	var count = game.armory.PERKS.size() if game.mode == "perks" else game.armory.GEAR.size()
+	for id in range(1,count+1):
+		if item_rect(id).has_point(point):
+			return "item%d" % id
+	return ""
+
+func padlock(at):
+	draw_arc(at-Vector2(0,3),6,PI,TAU,16,GOLD,3.5,true)
+	pill(Rect2(at-Vector2(9,4),Vector2(18,14)),GOLD,3)
+	draw_circle(at+Vector2(0,2),2.6,INK)
+	draw_line(at+Vector2(0,3),at+Vector2(0,7),INK,2)
+
+func draw_card(id):
+	var shop = game.armory
+	var item = shop.GEAR[id]
+	var card = item_rect(id)
+	var pos = card.get_center()
+	var selected = id == game.selection
+	var hover = card.has_point(get_local_mouse_position())
+	var accent = Color(item.tint)
+	var edge = GOLD if selected else (PAPER if hover else Color("514f62"))
+	pill(card.grow(3 if selected else 1),edge,17)
+	pill(card,Color("141422").lerp(accent,0.21 if selected else 0.085),15)
+	var equipped = shop.slots.find(id)
+	if equipped >= 0:
+		draw_circle(pos+Vector2(-90,-37),13,LIME)
+		label(str(equipped+1),pos+Vector2(-90,-37),16,INK,0)
+	elif id not in shop.owned:
+		padlock(pos+Vector2(-90,-37))
+	if selected:
+		star(pos+Vector2(89,-36),10+sin(time*4)*2,GOLD)
+	icon(id,pos+Vector2(-53,7),121,0.28)
+	var words = item.title.split(" ")
+	for i in words.size():
+		label(words[i],pos+Vector2(49,-11+(i-(words.size()-1)*0.5)*20),16,GOLD if selected else PAPER,2,heavy)
+	if id in shop.owned:
+		label("Equipped" if equipped >= 0 else "Owned",pos+Vector2(49,25),15,LIME,0)
+	else:
+		label("$%d" % item.cost,pos+Vector2(49,25),18,GOLD,0)
+
+func shop_frame(title, color):
+	var shop = game.armory
+	var center = size/2
+	draw_rect(Rect2(Vector2.ZERO,size),Color("09071880"))
+	var body = centered(Rect2(-568,-222,1136,528))
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("252635e6")
+	frame.border_color = Color("fff3d4de")
+	frame.set_border_width_all(3)
+	frame.set_corner_radius_all(31)
+	frame.shadow_color = Color("11091edd")
+	frame.shadow_size = 8
+	draw_style_box(frame,body)
+	label(title,center+Vector2(0,-272),57,color,8,heavy)
+	star(center+Vector2(-177,-274),16,PAPER)
+	star(center+Vector2(177,-274),16,PAPER)
+	label("$%d" % shop.cash,center+Vector2(-479,-268),33,LIME,5,heavy)
+	label("Arrows   Browse     Enter   Select",center+Vector2(402,-266),17)
+
+func draw_shop():
+	shop_frame("ARMORY",GOLD)
+	var shop = game.armory
+	var id = game.selection
+	var item = shop.GEAR[id]
+	var center = size/2
+	for gear in shop.GEAR:
+		draw_card(gear)
+	var panel = centered(Rect2(189,-200,362,391))
+	var pos = panel.get_center()
+	pill(panel,Color("151527"),20)
+	label(item.title,pos+Vector2(0,-163),30,PAPER,2,heavy)
+	icon(id,pos+Vector2(0,-99+sin(time*2.6)*3),195,0.16)
+	label(item.effect.to_upper(),pos+Vector2(0,-41),19,Color(item.tint),2,heavy)
+	label(item.detail,pos+Vector2(0,-16),16,PAPER,0)
+	var rate = "%.1f shots / sec" % (1.0/item.interval)
+	if id == 3:
+		rate = "%.1f volleys / sec" % (1.0/item.interval)
+	elif item.has("reach"):
+		rate = "%.1f hits / sec" % (1.0/item.interval)
+	elif id in [shop.MELON,shop.FIZZ]:
+		rate = "%.2fs cooldown" % item.interval
+	label(rate,pos+Vector2(0,7),16,PAPER,0)
+	var unit = "FUEL" if item.has("reach") else "AMMO"
+	if id in shop.owned:
+		var amount = shop.refill_size(id)
+		var price = shop.refill_cost(id)
+		var count = shop.ammo_left(id)
+		label("%s   %d / %d" % [unit,count,shop.capacity(id)],pos+Vector2(0,36),18,BLUE if count else RED,0,heavy)
+		var refill = "R    +%d %s    $%d" % [amount,unit,price]
+		if amount == 0:
+			refill = unit+" FULL"
+		elif price > shop.cash:
+			refill = "R    NEED $%d MORE" % (price-shop.cash)
+		chip(centered(REFILL),refill,BLUE if price <= shop.cash else Color("df8f94"),amount > 0 and price <= shop.cash)
+	else:
+		label("Includes %d %s" % [shop.starter_ammo(id),unit.to_lower()],pos+Vector2(0,67),19,BLUE,0,heavy)
+	var text = "EQUIP"
+	var tint = LIME
+	if id == shop.current():
+		text = "IN HAND"
+		tint = BLUE
+	elif id not in shop.owned:
+		if item.cost <= shop.cash:
+			text = "BUY + EQUIP   $%d" % item.cost
+			tint = GOLD
+		else:
+			text = "NEED   $%d MORE" % (item.cost-shop.cash)
+			tint = Color("df8f94")
+	elif id in shop.slots:
+		text = "USE SLOT   %d" % (shop.slots.find(id)+1)
+	chip(centered(CHOOSE),text,tint,id != shop.current() and (id in shop.owned or item.cost <= shop.cash))
+	chip(centered(EXIT),"ESC   EXIT",LIME)
+	var full = shop.slots.size() == 4 and id not in shop.slots
+	label("REPLACE SLOT %d" % (shop.active+1) if full else "LOADOUT",center+Vector2(-169,229),21,GOLD,2,heavy)
+	label("1 – 4   Switch slots",center+Vector2(-169,260),17,PAPER,0)
+	for i in 4:
+		var at = slot_center(i)
+		var active = i == shop.active
+		draw_circle(at,41,GOLD if active else Color("686779"))
+		draw_circle(at,37,Color("121423"))
+		if i < shop.slots.size():
+			icon(shop.slots[i],at,96)
+		draw_circle(at+Vector2(-31,24),14,GOLD if active else PAPER)
+		label(str(i+1),at+Vector2(-31,24),17,INK,0)
+
+func perk_badge(id, at, tint, zoom):
+	draw_set_transform(at,-0.09,Vector2.ONE*zoom)
+	draw_circle(Vector2.ZERO,49,INK)
+	draw_circle(Vector2.ZERO,45,tint.darkened(0.52))
+	draw_arc(Vector2.ZERO,43,0,TAU,56,tint,3,true)
+	draw_arc(Vector2.ZERO,38,PI*1.12,PI*1.61,18,Color(1,1,1,0.28),3,true)
+	match id:
+		"heart":
+			for s in [-1,1]:
+				draw_circle(Vector2(12*s,-9),15,tint)
+			draw_colored_polygon(PackedVector2Array([Vector2(-26,-3),Vector2(26,-3),Vector2(0,27)]),tint)
+			draw_circle(Vector2(-14,-14),5,PAPER)
+		"shoes":
+			for i in 3:
+				draw_line(Vector2(-34+i*4,-18+i*9),Vector2(-10,-18+i*9),PAPER,4,true)
+			pill(Rect2(-13,-23,24,35),tint,5)
+			pill(Rect2(-13,0,41,20),tint,9)
+			pill(Rect2(-14,14,43,7),PAPER,3)
+			for i in 2:
+				draw_line(Vector2(1,-11+i*7),Vector2(12,-10+i*7),INK,3,true)
+		"regen":
+			pill(Rect2(-9,-25,18,50),tint,4)
+			pill(Rect2(-25,-9,50,18),tint,4)
+			star(Vector2(19,-20),11,PAPER)
+			star(Vector2(-20,17),7,PAPER)
+		"cash":
+			draw_circle(Vector2.ZERO,29,Color("d17a1d"))
+			draw_circle(Vector2(0,-3),28,tint)
+			draw_arc(Vector2(0,-3),23,0,TAU,48,Color("ee9219"),3,true)
+			label("$",Vector2(0,-4),33,INK,0,heavy)
+		"jam":
+			pill(Rect2(-19,-18,38,46),tint,9)
+			pill(Rect2(-21,-25,42,10),GOLD,4)
+			pill(Rect2(-19,-8,38,24),PAPER,3)
+			star(Vector2(0,4),12,RED,6)
+		"magnet":
+			draw_arc(Vector2(0,5),18,0,PI,32,tint,14,true)
+			for side in [-1,1]:
+				pill(Rect2(18*side-7,-19,14,25),tint,2)
+				pill(Rect2(18*side-7,-25,14,11),PAPER,2)
+			star(Vector2(0,-10),10,GOLD)
+	draw_set_transform(Vector2.ZERO)
+
+func perk_stat(id, rank):
+	var item = game.armory.PERKS[id]
+	var value = game.armory.perk_value(id,rank)
+	return ("+" if value > 0 and not item.has("base") else "") + str(value) + item.unit
+
+func draw_perks():
+	var shop = game.armory
+	var accent = Color("d3a6ff")
+	shop_frame("PERKS",accent)
+	var total = 0
+	var ids = shop.PERKS.keys()
+	for i in ids.size():
+		var key = ids[i]
+		var perk = shop.PERKS[key]
+		var level = shop.rank(key)
+		total += level
+		var tint = Color(perk.tint)
+		var card = item_rect(i+1)
+		var pos = card.get_center()
+		var picked = game.selection == i+1
+		var edge = BLUE if picked else (PAPER if card.has_point(get_local_mouse_position()) else Color("514f62"))
+		pill(card.grow(3 if picked else 1),edge,17)
+		pill(card,Color("141422").lerp(tint,0.2 if picked else 0.06),15)
+		perk_badge(key,pos-Vector2(0,24),tint,1.0)
+		label(perk.title,pos+Vector2(0,40),20,PAPER,2,heavy)
+		for j in shop.PRICES.size():
+			pill(Rect2(pos+Vector2((j-1)*41-18,62),Vector2(36,9)),tint if level>j else Color("514e68"),4)
+	var id = ids[game.selection-1]
+	var item = shop.PERKS[id]
+	var rank = shop.rank(id)
+	var limit = shop.PRICES.size()
+	var panel = centered(Rect2(189,-200,362,391))
+	var mid = panel.get_center()
+	pill(panel,Color("151527"),20)
+	label(item.title,mid+Vector2(0,-163),30,PAPER,2,heavy)
+	perk_badge(id,mid+Vector2(0,-75+sin(time*2.6)*3),Color(item.tint),1.28)
+	label("RANK  %d / %d" % [rank,limit],mid+Vector2(0,12),20,accent,0,heavy)
+	label(item.detail,mid+Vector2(0,48),19,PAPER,0)
+	var stats = perk_stat(id,rank)
+	var text = "MAX RANK"
+	var enabled = false
+	if rank < limit:
+		stats += "    →    " + perk_stat(id,rank+1)
+		var cost = shop.PRICES[rank]
+		enabled = shop.cash >= cost
+		text = "NEXT RANK   $%d" % cost if enabled else "NEED   $%d MORE" % (cost-shop.cash)
+	label(stats,mid+Vector2(0,83),23,Color(item.tint),0,heavy)
+	chip(centered(CHOOSE),text,GOLD if enabled else (LIME if rank == limit else Color("df8f94")),enabled)
+	chip(centered(EXIT),"ESC   EXIT",LIME)
+	label("Permanent upgrades   •   Always active",size/2+Vector2(2,242),20,PAPER,0)
+	label("%d / %d ranks" % [total,limit*ids.size()],size/2+Vector2(400,242),21,accent,0,heavy)

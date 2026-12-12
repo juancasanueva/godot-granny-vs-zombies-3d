@@ -1,0 +1,98 @@
+extends SceneTree
+
+var failed := false
+
+func check(ok, rule):
+	if not ok:
+		failed = true
+		push_error(rule)
+
+func _initialize():
+	call_deferred("run")
+
+func scroll(view, button, amount = 1.0):
+	var event = InputEventMouseButton.new()
+	event.button_index = button
+	event.factor = amount
+	event.pressed = true
+	view.push_input(event,true)
+	event.pressed = false
+	view.push_input(event,true)
+
+func check_zoom(view, game):
+	var cam = game.camera
+	var origin = cam.position
+	var at = game.hero.position
+	var normal = height(cam,at)
+	scroll(view,MOUSE_BUTTON_WHEEL_DOWN)
+	game.step(1.0/60,Vector2.ZERO,false,false)
+	var first = height(cam,at)
+	game.step(0.15,Vector2.ZERO,false,false)
+	check(normal>first and first>height(cam,at),"A wheel notch smoothly pulls back")
+	check(absf(normal/height(cam,at)-1.05)<0.01,"Only wheel presses count")
+	scroll(view,MOUSE_BUTTON_WHEEL_DOWN,12.0)
+	game.step(0.5,Vector2.ZERO,false,false)
+	var wide = cam.position
+	check(absf(normal/height(cam,at)-1.25)<0.02,"Zoom out stops at a wider view")
+	var top_ray = cam.project_ray_normal(Vector2(view.size.x*0.5,0))
+	var top_ground = Plane(Vector3.UP,0).intersects_ray(cam.position,top_ray)
+	check((cam.position-top_ground).dot(cam.basis.z)<cam.far,"The ground reaches the top of the wider view")
+	var motion = InputEventMouseMotion.new()
+	motion.position = cam.unproject_position(at+Vector3.UP*1.1+Vector3.RIGHT*5)
+	view.push_input(motion,true)
+	game.step(0.016,Vector2.ZERO,false,false)
+	check(game.aim.dot(Vector3.RIGHT)>0.999,"Mouse aiming follows the wider projection")
+	game.mode = "pause"
+	scroll(view,MOUSE_BUTTON_WHEEL_UP)
+	game.mode = "play"
+	game.step(0.15,Vector2.ZERO,false,false)
+	check(cam.position.is_equal_approx(wide),"Scrolling while paused does not change zoom")
+	for i in 6:
+		scroll(view,MOUSE_BUTTON_WHEEL_UP)
+	game.step(0.5,Vector2.ZERO,false,false)
+	check(cam.position.is_equal_approx(origin),"Wheel up returns to the original view and stops")
+
+func run():
+	var view := SubViewport.new()
+	view.size = Vector2i(1280,720)
+	root.add_child(view)
+	var game = load("res://street.tscn").instantiate()
+	view.add_child(game)
+	game.set_physics_process(false)
+	await process_frame
+	var cam = game.camera
+	check(cam.projection == Camera3D.PROJECTION_PERSPECTIVE, "The main camera uses perspective")
+	for size in [Vector2i(1280,720),Vector2i(1261,1386)]:
+		view.size = size
+		game.visit_depot()
+		scroll(view,MOUSE_BUTTON_WHEEL_DOWN)
+		var lot = game.depot
+		for booth in [lot.WEAPONS,lot.PERKS]:
+			for offset in [Vector3(-1.9,3.3,0.28),Vector3(1.9,0.8,0.28)]:
+				var p = cam.unproject_position(lot.position+booth+offset)
+				check(view.get_visible_rect().has_point(p), "Booths fit both aspect ratios")
+				check(game.hud.booth_hit(p,booth), "Booth click follows projection")
+				check(not game.hud.booth_hit(p,lot.PERKS if booth==lot.WEAPONS else lot.WEAPONS), "No cross-booth clicks")
+		for dir in [Vector3.LEFT,Vector3.RIGHT,Vector3.BACK,Vector3.FORWARD]:
+			var pad = lot.position+lot.BOARDING
+			check(game.hud.board_hit(cam.unproject_position(pad+dir*1.48)), "Boarding ring is clickable to its edge")
+			check(not game.hud.board_hit(cam.unproject_position(pad+dir*1.85)), "Outside the ring does not launch")
+		game.start()
+		check(cam.fov >= 30 and cam.fov <= 35, "Use a moderate vertical field of view")
+		var at = game.hero.position
+		var front = at + game.NEAR*4
+		var back = at - game.NEAR*4
+		check(height(cam,front)>height(cam,back)*1.2, "Near characters appear larger than distant ones")
+		var normal = cam.position.distance_to(at)
+		check_zoom(view,game)
+		game.health = 0
+		game.hit_direction = Vector3.RIGHT
+		game.step(0.9,Vector2.ZERO,false,false)
+		check(cam.position.distance_to(at) < normal*0.8, "Knockout pushes the camera in")
+		game.start()
+		check(is_equal_approx(cam.position.distance_to(at),normal), "Restart resets the camera")
+	print("Camera framing and picking: ", "FAILED" if failed else "passed")
+	quit(1 if failed else 0)
+
+func height(cam, point):
+	return cam.unproject_position(point).distance_to(cam.unproject_position(point+2*Vector3.UP))

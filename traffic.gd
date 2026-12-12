@@ -1,0 +1,186 @@
+extends RefCounted
+
+const KIT := preload("res://models/block/traffic.glb")
+const PAINT = ["Orchard","Rusty","Mulberry","Bluebell"]
+const HALF = Vector2(1.54,0.82)
+var cars := []
+var gates := []
+var work_sites := []
+var props = preload("res://props.gd").new()
+var oil = preload("res://oil_barrels.gd").new()
+
+func build(map):
+	var kit = KIT.instantiate()
+	for part in kit.find_children("*","MeshInstance3D",true,false):
+		map.models[part.name] = part.mesh
+		part.mesh.surface_get_material(0).vertex_color_use_as_albedo = true
+	kit.free()
+	props.build(map)
+	var w = map.extent.x
+	var z = map.center.y
+	# Keep the arrival group, zebra crossings and closed lanes clear.
+	_car(map,Vector2([-14.6,-21.2,-24.8][map.index],2.1),0)
+	_car(map,Vector2(17.7 if map.index != 2 else 25.8,-2.14),PI)
+	_car(map,Vector2(-w-1.94,z+1.6),-PI/2)
+	_car(map,Vector2(w-2.1,z-2.2),PI/2)
+	_car(map,Vector2(-24.6 if map.index==2 else -19.1,2*z-2.04),PI)
+	_car(map,Vector2(1.2,2*z+2.16),0)
+	if map.index:
+		_car(map,Vector2(7.7,z-2.1),PI)
+		_car(map,Vector2(-w+11.8,z+2.1),0)
+	if map.index == 2:
+		_car(map,Vector2(4.85,2.28),PI)
+
+	# Single-lane closures lead to a paired closure on the far street.
+	var w_offset = map.extent.x-1.82
+	_work(map,Vector2([16.0,10.5,9.3][map.index],1.85),Vector2.RIGHT if map.index==2 else Vector2.LEFT)
+	_work(map,Vector2(-w_offset,-13.6),Vector2.DOWN)
+	_work(map,Vector2(w+1.82,2*z+13.4),Vector2.UP)
+	var far_x = [-7.8,18.3,8.2][map.index]
+	for side in [-1,1]:
+		_work(map,Vector2(far_x,2*z+side*1.72),Vector2.RIGHT*side,side>0)
+	if map.index:
+		_work(map,Vector2(-20 if map.index==1 else -9,z-1.85),Vector2.RIGHT)
+
+func _work(map,at,approach,signed := true):
+	work_sites.append({at=at,sideways=approach.x!=0,signed=signed})
+	props.mark_lane(map,at,approach)
+
+func _car(map, at, yaw):
+	var model = PAINT[(cars.size()+map.index)%PAINT.size()]
+	var car = map._place(model,at.x,at.y,0,yaw)
+	cars.append(car)
+	var across = absf(sin(yaw))>0.5
+	map._block(at,Vector2(1.38,2.64) if across else Vector2(2.64,1.38))
+	map.shade(car,Vector3.UP*0.018,3.54,1.81)
+	map.light(car,Vector3(2.63,0.68,0),"ffdfa1",0.86,2.62)
+	map.light(car,Vector3(-2.39,0.71,0),"ff4826",0.49,1.74)
+
+func reset(map):
+	props.reset()
+	for gate in gates:
+		map.remove_block(gate.rect)
+		gate.node.free()
+	gates.clear()
+	for side in [-1,1]:
+		_gate(map,Vector2(-7.48,side*1.72),true,side<0)
+		_gate(map,Vector2(map.avenues[-1]+side*1.72,-8.6),false,side>0)
+		_gate(map,Vector2(map.extent.x+side*1.72,map.center.y+(4.65 if map.index==0 else 7.3)),false,side<0)
+		if map.index:
+			_gate(map,Vector2(-1.9,map.center.y+side*1.72),true,side>0)
+
+	for site in work_sites:
+		_gate(map,site.at,site.sideways,site.signed)
+	oil.reset(map)
+
+func _part(map, root, name, pos):
+	var part := MeshInstance3D.new()
+	part.name = name
+	part.mesh = map.models[name]
+	part.position = pos
+	root.add_child(part,true)
+	return part
+
+func _gate(map, at, sideways, signed):
+	var node = map.group(map.street,Vector3(at.x,0,at.y))
+	node.name = "Roadblock"
+	node.rotation.y = PI/2 if sideways else 0
+	var half = Vector2(HALF.y,HALF.x) if sideways else HALF
+	var rect = Rect2(at-half,half*2)
+	map.add_block(rect)
+	for side in [-1,1]:
+		_part(map,node,"Support",Vector3(side*1.24,0,0))
+		_part(map,node,"Beacon",Vector3(side*0.88,1.49,0))
+	for height in [0.57,1.22]:
+		_part(map,node,"Stripe",Vector3(0,height,0))
+	if signed:
+		_part(map,node,"Placard",Vector3(0,0.952,0.124))
+		_part(map,node,"Placard",Vector3(0,0.952,-0.124)).rotation.y = PI
+	map.shade(node,Vector3.UP*0.022,1.97,0.78)
+	var lamp = map.light(node,Vector3(0,1.71,0.32),"ff971b",1.3,2.32)
+	gates.append({node=node,rect=rect,lamp=lamp,hp=3,wobble=0.,phase=at.x+at.y})
+
+func step(game, dt, motion):
+	props.step(game,dt,motion)
+	for gate in gates:
+		gate.lamp.light_energy = 0.25+1.92*pow(maxf(0,sin(game.clock*5.2+gate.phase)),4)
+		gate.wobble = maxf(0,gate.wobble-dt)
+		gate.node.rotation.x = sin(gate.wobble*34)*gate.wobble*0.4
+		if motion.is_zero_approx():
+			continue
+		var point = game.hero.position+motion
+		var next = Vector2(point.x,point.z)
+		if not gate.rect.has_point(next):
+			continue
+		var offset = next-gate.rect.get_center()
+		var margin = gate.rect.size/2-offset.abs()
+		var shift = Vector2(motion.x,0) if margin.x < margin.y else Vector2(0,motion.z)
+		if shift.dot(offset)<0:
+			_push(game,gate,shift*0.74)
+
+func _push(game,gate,shift):
+	var map = game.district
+	var target = Rect2(gate.rect.position+shift,gate.rect.size)
+	# Don't push into the scenery, a crate, another barrier or a live actor.
+	if map.ring(target.get_center())>3.18:
+		return
+	for rect in map.obstacles:
+		if rect != gate.rect and rect.intersects(target.grow(0.23)):
+			return
+	for crate in game.loot.crates:
+		var p = crate.node.position
+		if target.grow(0.36).has_point(Vector2(p.x,p.z)):
+			return
+	for enemy in game.enemies:
+		var p = enemy.node.position
+		if target.has_point(Vector2(p.x,p.z)):
+			return
+	map.remove_block(gate.rect)
+	gate.rect = target
+	map.add_block(target)
+	var pos = target.get_center()
+	gate.node.position = Vector3(pos.x,map.elevation(pos),pos.y)
+
+func first_hit(start, end):
+	var closest = null
+	var distance = INF
+	for gate in gates:
+		var p = gate.node.position
+		var half = Vector3(gate.rect.size.x/2-0.31,1,gate.rect.size.y/2-0.31)
+		var bounds = AABB(p+Vector3.UP-half,half*2)
+		var point = bounds.intersects_segment(start,end)
+		if point != null and start.distance_squared_to(point)<distance:
+			distance = start.distance_squared_to(point)
+			closest = {gate=gate,point=point}
+	return closest
+
+func projectile_hit(start, end):
+	return oil.projectile_hit(start,end,first_hit(start,end))
+
+func blast(game,center,radius):
+	props.blast(center,radius)
+	for gate in gates.duplicate():
+		if center.distance_to(gate.node.position)<radius+0.52:
+			hit(game,gate,3)
+	oil.ignite_nearby(game,center,radius)
+
+func hit(game,gate,amount):
+	var pos = gate.node.position+Vector3.UP
+	game.spray(pos,"+ffbc35",6)
+	gate.hp -= amount
+	gate.wobble = 0.24
+	if gate.hp>0:
+		game.sound("bounce")
+		return
+	game.district.remove_block(gate.rect)
+	gates.erase(gate)
+	game.sound("clear")
+	game.shake = maxf(game.shake,0.12)
+	# Reuse the assembled GLB pieces as tumbling debris, not a second model.
+	for part in gate.node.get_children():
+		if part is MeshInstance3D and part.mesh is not PlaneMesh:
+			part.reparent(game.effects)
+			var velocity = (part.position-pos)*1.8 + Vector3.UP*3.6
+			velocity += Vector3.RIGHT.rotated(Vector3.UP,part.position.y*5)*1.55
+			game.effects._add(part,"chip",1.14,velocity)
+	gate.node.queue_free()
