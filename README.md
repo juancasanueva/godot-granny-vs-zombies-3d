@@ -4,6 +4,31 @@ Granny has a jar of jam, a helicopter on standby, and five waves of zombies betw
 
 ![Granny vs Zombies 3D title screen showing Granny and three zombies on a rainy street](.github/images/title.png)
 
+## Gameplay
+
+<table>
+  <tr>
+    <td width="50%">
+      <a href=".github/images/willow-park-roadblock.jpg"><img src=".github/images/willow-park-roadblock.jpg" alt="An oil barrel explodes beside a roadblock as zombies close in on Granny"></a>
+      <strong>Willow Park</strong> · Clearing the roadblock
+    </td>
+    <td width="50%">
+      <a href=".github/images/willow-park-fountain.jpg"><img src=".github/images/willow-park-fountain.jpg" alt="A golden ring of Jam Burst shots spreads out from Granny beside the glowing park fountain"></a>
+      <strong>Willow Park</strong> · Jam Burst at the fountain
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <a href=".github/images/motor-row.jpg"><img src=".github/images/motor-row.jpg" alt="Granny fights through zombies between parked cars and shopping carts in the rain"></a>
+      <strong>Motor Row</strong> · Parking lot ambush
+    </td>
+    <td width="50%">
+      <a href=".github/images/hollow-hill.jpg"><img src=".github/images/hollow-hill.jpg" alt="Zombies surround Granny on a candlelit path between headstones during wave five"></a>
+      <strong>Hollow Hill</strong> · Last stand in the graveyard
+    </td>
+  </tr>
+</table>
+
 ## Play v1.0.0
 
 Use **Godot 4.7** with the **Forward+** renderer. The game was tested with Godot 4.7.2. The 3D models are included, so you don't need Blender to play.
