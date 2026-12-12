@@ -104,6 +104,8 @@ In both modes, rain builds into downpours. Lightning flashes before the thunder 
 
 Lightning throws long shadows from different directions. Granny and nearby zombies leave wet footprints, and their steps kick up more spray in a downpour. Defeated zombies recoil and tumble in the direction of the hit. Dogs roll onto their sides, while the biggest zombies take longer to fall.
 
+Cars on the road and in parking lots smoke when damaged and explode after four hits or a nearby blast. The wrecks still block movement. Wrecks, scorch marks and the Foreman’s cracks stay between waves, but restarting restores the district.
+
 ### Soundtrack and voices
 
 The theme picks up a driving rhythm as zombies close in, adds a third layer for bosses, then settles back down when the street clears. Listen for the helicopter at the depot and nighttime sounds in town. Each enemy type has a distinct call.

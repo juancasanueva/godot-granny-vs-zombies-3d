@@ -169,6 +169,8 @@ func step(time):
 		var t = fposmod(time+i*1.79,5.8+i*0.12)
 		signs[i].visible = powered and not (t<0.11 or (t>0.22 and t<0.37))
 	for beacon in beacons:
+		if not beacon.light.visible:
+			continue
 		var strength = pow(maxf(0.0,sin(time*6.6+beacon.phase)),2.0)
 		beacon.light.light_energy = strength*5.0
 		beacon.bulb.emission_energy_multiplier = 0.12+strength*4.2

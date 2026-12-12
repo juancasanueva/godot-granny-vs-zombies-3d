@@ -9,6 +9,8 @@ uniform bool urban;
 uniform bool parking;
 uniform vec4 park_a;
 uniform vec4 park_b;
+uniform sampler2D damage_mask : hint_default_black, filter_linear, repeat_disable;
+uniform vec4 mask_uv;
 
 vec3 lanes(vec2 pos) {
 	vec2 q = abs(pos + vec2(0.,half_size.y)) - half_size + radius;
@@ -135,4 +137,15 @@ void fragment() {
 		ROUGHNESS = urban ? mix(.66,.32,wet) : .87;
 		SPECULAR = .17;
 	}
+	// Burn through paint, stone and wet reflections alike. World-space noise
+	// breaks up the outline without a separate transparent decal over curbs.
+	vec2 mark_uv = (road - mask_uv.xy) * mask_uv.zw;
+	float depth = texture(damage_mask,mark_uv).r;
+	float ash = noise_at(road * 3.5) * 0.6 + grain * 0.3 + gravel * 0.1;
+	float charred = smoothstep(0.08,0.66,depth + (ash-0.5)*min(0.72,depth*2.0));
+	vec3 soot = mix(vec3(0.057,0.026,0.019),vec3(0.004,0.003,0.006),depth);
+	ALBEDO = mix(ALBEDO,soot*(0.6+ash),charred);
+	ROUGHNESS = mix(ROUGHNESS,0.93,charred);
+	SPECULAR *= 1.0 - charred*0.88;
+	EMISSION *= 1.0 - charred;
 }

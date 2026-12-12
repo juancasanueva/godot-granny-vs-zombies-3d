@@ -12,6 +12,7 @@ const RADIUS = 12.0
 const BLOCK_INSET = 5.65
 const EDGE = 5.18
 var traffic = preload("res://traffic.gd").new()
+var marks = preload("res://damage_marks.gd").new()
 var index: int
 var road_layout: int
 var city
@@ -40,6 +41,7 @@ func build_level(parent, selected):
 		carnival = preload("res://carnival.gd").new()
 	extent = spec.half
 	center = Vector2(0,-extent.y)
+	marks.setup(center,extent + Vector2.ONE*(EDGE+1))
 	avenues = spec.roads
 	street = group(parent)
 	street.name = "District"
@@ -184,6 +186,7 @@ func _surface():
 	road.position.z = center.y
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://asphalt.gdshader")
+	marks.bind_surface(mat)
 	mat.set_shader_parameter("half_size",extent)
 	mat.set_shader_parameter("radius",RADIUS)
 	mat.set_shader_parameter("streets",Vector2(avenues[0],avenues[-1]))
@@ -321,6 +324,7 @@ func _pave_lot(mid: Vector2, size: Vector2):
 	paving.mesh = surface.commit()
 	var asphalt := ShaderMaterial.new()
 	asphalt.shader = preload("res://asphalt.gdshader")
+	marks.bind_surface(asphalt)
 	asphalt.set_shader_parameter("parking",true)
 	paving.material_override = asphalt
 	street.add_child(paving)
@@ -349,7 +353,8 @@ func _lot(mid: Vector2, size: Vector2):
 		if i == bays or i%3 == 1:
 			continue
 		var pos = at+Vector3(x+1.675,0,2.72)
-		_place("Van" if i%3 else "Coupe",pos.x,pos.z,0.14,PI/2 if i%2 else -PI/2)
+		var car = _place("Van" if i%3 else "Coupe",pos.x,pos.z,0.14,PI/2 if i%2 else -PI/2)
+		traffic.vehicles.register(car)
 		shade(street,pos+Vector3.UP*0.02,1.98,3.52)
 		# Close the non-walkable sliver between adjacent pairs of parked cars.
 		if i%3 == 2 and i+1 < bays:

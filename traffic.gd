@@ -8,6 +8,7 @@ var gates := []
 var work_sites := []
 var props = preload("res://props.gd").new()
 var oil = preload("res://oil_barrels.gd").new()
+var vehicles = preload("res://vehicles.gd").new()
 var city
 var carnival
 
@@ -77,8 +78,10 @@ func _car(map, at, yaw, model := ""):
 		return
 	map.light(car,Vector3(2.63,0.68,0),"ffdfa1",0.86,2.62)
 	map.light(car,Vector3(-2.39,0.71,0),"ff4826",0.49,1.74)
+	vehicles.register(car)
 
 func reset(map):
+	vehicles.reset()
 	if city:
 		city.reset(map)
 	props.reset()
@@ -129,6 +132,7 @@ func _gate(map, at, sideways, signed):
 	gates.append({node=node,rect=rect,lamp=lamp,hp=3,wobble=0.,phase=at.x+at.y})
 
 func step(game, dt, motion):
+	vehicles.step(game,dt)
 	if city:
 		city.step(game.clock)
 	if carnival:
@@ -184,6 +188,7 @@ func first_hit(start, end):
 		if point != null and start.distance_squared_to(point)<distance:
 			distance = start.distance_squared_to(point)
 			closest = {gate=gate,point=point}
+	closest = vehicles.first_hit(start,end,closest)
 	if carnival:
 		return carnival.first_hit(start,end,closest)
 	return city.first_hit(start,end,closest) if city else closest
@@ -192,6 +197,7 @@ func projectile_hit(start, end):
 	return oil.projectile_hit(start,end,first_hit(start,end))
 
 func blast(game,center,radius):
+	vehicles.blast(game,center,radius)
 	if city:
 		city.blast(game,center,radius)
 	if carnival:
@@ -203,6 +209,9 @@ func blast(game,center,radius):
 	oil.ignite_nearby(game,center,radius)
 
 func hit(game,gate,amount):
+	if gate.has("vehicle"):
+		vehicles.hit(game,gate,amount)
+		return
 	if gate.has("attraction"):
 		carnival.hit(game,gate,amount)
 		return

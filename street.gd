@@ -283,6 +283,8 @@ func clear_round():
 	loot.clear()
 	collection_time = 0.0
 	footsteps.clear()
+	if district:
+		district.marks.clear()
 	effects.clear()
 	kick = 0.0
 	for n in cast_show:
@@ -542,6 +544,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	update_shots(dt)
 	update_enemies(dt)
 	footsteps.step(self,dt)
+	district.marks.flush()
 	update_sparks(dt)
 	effects.step(dt)
 	if health <= 0:

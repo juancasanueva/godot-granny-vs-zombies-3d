@@ -163,6 +163,7 @@ func fault_line(parent, direction: Vector3, span: float, width: float):
 	return mark
 
 func split_asphalt(mark, span):
+	get_parent().district.marks.fracture(mark.global_transform,span)
 	for i in floori(span):
 		var pos = mark.to_global(Vector3(rng.randf_range(-0.2,0.2),0,i+0.5))
 		var slab = art.box(self,pos,Vector3(0.37,0.18,0.52),"675970" if i%2 else "443d54")
@@ -310,6 +311,8 @@ func _blood_step(bit, age: float):
 		bit.paths.clear()
 
 func detonate(pos: Vector3, radius: float):
+	if get_parent().district:
+		get_parent().district.marks.burn(pos,radius)
 	var blast = art.group(self, pos + Vector3.UP*0.19)
 	blast.name = "Blast"
 	var light = art.light(blast, Vector3.UP*1.13, "ff982f", 15.0, radius*2.5)
