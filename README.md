@@ -27,6 +27,12 @@ Granny has a jar of jam, a helicopter on standby, and five waves of zombies betw
       <strong>Hollow Hill</strong> · Last stand in the graveyard
     </td>
   </tr>
+  <tr>
+    <td colspan="2">
+      <a href=".github/images/downtown.png"><img src=".github/images/downtown.png" alt="The Foreman raises his fists as three glowing orange cracks fan out toward Granny outside Night Mart"></a>
+      <strong>Downtown</strong> · The Foreman’s ground slam outside Night Mart
+    </td>
+  </tr>
 </table>
 
 ## Play v1.1.0
