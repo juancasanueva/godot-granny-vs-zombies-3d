@@ -1,0 +1,80 @@
+# Granny vs Zombies 3D
+
+Granny has a jar of jam, a helicopter on standby, and five waves of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
+
+![Granny vs Zombies 3D title screen showing Granny and three zombies on a rainy street](.github/images/title.png)
+
+## Play v1.0.0
+
+Use **Godot 4.7** with the **Forward+** renderer. The game was tested with Godot 4.7.2. The 3D models are included, so you don't need Blender to play.
+
+1. Download or clone this repository.
+2. In Godot's Project Manager, import [project.godot](project.godot) and wait for the assets to finish importing.
+3. Press **F5** to run the game, then **Enter** to visit the depot.
+
+If `godot` is on your path, you can also start from a terminal:
+
+```sh
+git clone https://github.com/juancasanueva/godot-granny-vs-zombies-3d.git
+cd godot-granny-vs-zombies-3d
+godot --headless --editor --path . --import
+godot --path .
+```
+
+### Your first run
+
+Start with **Willow Park** (Normal). Use **Q / R** at the depot to switch to **Motor Row** (Hard) or **Hollow Hill** (Nightmare). Each district has five waves.
+
+- **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
+- **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
+- **Enter** puts Granny in the blue boarding ring. Stay inside for three seconds to launch, or step out to cancel.
+
+### Street controls
+
+**Granny moves relative to where she's facing.** Point the mouse at a zombie and hold **S** to back away without turning around.
+
+| Input | Action |
+| --- | --- |
+| Mouse | Face and aim |
+| W / S | Move forward / backward |
+| A / D | Strafe left / right |
+| Arrow keys | Move relative to the screen |
+| Left mouse button | Hold to attack |
+| Space | Hold to auto-attack the nearest surfaced zombie |
+| 1–4 | Switch loadout slots |
+| E | Open a nearby crate, or use Jam Burst if no crate is in reach |
+| Right mouse button | Use Jam Burst |
+| Mouse wheel | Scroll down to zoom out, up to return to the original view |
+| Esc / P | Pause or resume |
+| Q while paused | Return to the title |
+| M | Toggle sound |
+
+### Make the most of each wave
+
+- **Walk over drops.** Cash, medkits, ammo, and jam disappear after 20 seconds. Switch slots before grabbing ammo to refill the weapon you want.
+- **Watch the barrels.** Red drums with yellow warning triangles explode when hit. The open barrels with flames are just scenery.
+- **Save Jam Burst for a crowd.** It sends a ring of shots in every direction without spending ammo. A jam pickup clears its cooldown.
+
+The game saves cash, owned weapons, ammo, loadout, and perk upgrades in `user://armory.cfg`.
+
+## Development
+
+[street.tscn](street.tscn) is the main scene. [street.gd](street.gd) runs the game loop, [district.gd](district.gd) builds the maps, and [hud.gd](hud.gd) draws the menus and HUD. The [art](art/) directory contains the Blender scripts for the exported [models](models/).
+
+After importing the project, run the five-wave playthrough from the repository root:
+
+```sh
+godot --headless --path . -s tests/play.gd
+```
+
+Run all [test scripts](tests/) in a POSIX shell:
+
+```sh
+for test in tests/*.gd; do
+    godot --headless --path . -s "$test" || exit 1
+done
+```
+
+## Credits and license
+
+Created by **Juan Casanueva** with [Godot Engine](https://godotengine.org/) and [Blender](https://www.blender.org/). Licensed under the [MIT License](https://opensource.org/license/mit).
