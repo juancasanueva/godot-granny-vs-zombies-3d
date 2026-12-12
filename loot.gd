@@ -170,7 +170,7 @@ func step(game, dt):
 		note.age += dt
 	while not receipts.is_empty() and receipts.front().age >= 0.85:
 		receipts.pop_front()
-	var reach = game.armory.perk_value("magnet")
+	var reach = game.armory.perk_value("magnet") + game.stations.vending.magnet_bonus()
 	for i in range(items.size()-1,-1,-1):
 		var item = items[i]
 		item.age += dt

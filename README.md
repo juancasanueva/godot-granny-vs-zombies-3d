@@ -74,6 +74,55 @@ Choose **Play** for five waves per district. Start with **Willow Park** (Normal)
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
 - **Enter** puts Granny in the blue boarding ring. Stay inside for three seconds to launch, or step out to cancel.
 
+### Around the depot (run from source)
+
+Click a station or its label, use its shortcut, or walk up and press **Space**. Use the arrow keys to browse, **Enter** to confirm, and **Esc** to go back.
+
+| Key | Station | What you can do |
+| --- | --- | --- |
+| **G** | Wardrobe | Try on any outfit. Unlock Sunflower at 10 kills, Night Shift at level 2, and District Queen by winning a district. Your choice is cosmetic and saved locally. |
+| **V** | Soda Pop | Spend $30 on one drink for your next run. Its 45 seconds start on landing and freeze during pause. |
+| **B** | Mission board | Pick a contract or skip missions. Endless runs have no contracts. |
+| **T** | Trophy cabinet | Check all eight achievement goals. Each unlocked achievement replaces a padlock with a gold cup. |
+
+**Lime Dash** adds 25% movement speed, **Berry Rush** halves the Jam Burst cooldown, and **Peach Pull** extends pickup range by 1.5 m. Drinks work alongside permanent perks. An unused drink stays queued between sessions, but leftover time doesn't carry over to another run.
+
+### Armory upgrades (run from source)
+
+Open the Armory with **E**, select an item you own, then press **U** or click **Upgrade**. You can upgrade all nine items without changing your loadout. The stars on each card and the colored bands on Granny's gear show its tier.
+
+| Finish | Price for this tier | Attack speed vs. base | Extra capacity vs. base |
+| --- | ---: | ---: | ---: |
+| Mint | $150 | +10% | 1 pack |
+| Grape | $300 | +20% | 2 packs |
+| Gold | $500 | +30% | 3 packs |
+
+Upgrades carry over between runs. They increase how much ammo or fuel you can carry, but don't refill it. Press **R** to buy a refill.
+
+### Optional missions (run from source)
+
+In **Play**, press **Tab** or click the mission card at the depot to cycle through five missions or select **No mission**. All five districts offer the same choices. Follow the mint arrow and minimap marker to the glowing ring. You can keep moving and attacking inside it.
+
+| Mission | Objective | Bonus |
+| --- | --- | ---: |
+| Rescue Crew | Stay near each of two survivors for 2 uninterrupted seconds. | $150 |
+| Hold the Fort | Defend the marked building for 60 seconds. Time outside the ring doesn't count. | $300 |
+| Medical Run | Collect three marked medical bags in order. | $200 |
+| Lights On | Stay by the generator for 1.5 seconds during a blackout to restore streetlights. | $125 |
+| Extraction | Reach the helipad within 22 seconds of starting the run. | $175 |
+
+Completing a mission pays once and recharges Jam Burst. You still need to survive all five waves, even if you reach the helipad. Missing a mission doesn't stop the run. **Endless** has no missions.
+
+### Career and achievements (run from source)
+
+Press **C** or click **Career** on the title screen to see your level, lifetime stats, eight achievements, and best star rating for each district.
+
+Both modes earn XP. Each zombie is worth **5 XP** (a boss is worth **50 XP** instead). Clear a wave for **25 XP**, complete a mission for **50 XP**, and win a district for another **50 XP**. Every **500 XP** earns a level and **$100** to spend at the depot.
+
+In **Play**, win a district for one star. Earn one extra star for completing the mission and another for finishing with at least half your max health. For all three, do both in the same winning run. Only your best rating counts.
+
+Career tracking starts with this build. Progress saves locally in `user://career.cfg` at wave checkpoints and when you leave a run. Your existing gear and Endless records stay separate.
+
 ### Downtown
 
 From Willow Park, press **R** three times at the depot to select **Downtown** (Chaos) in either mode. Look for the police cruiser outside Night Mart. Two hits from the Preserver break a storefront pane, opening a way into the display area for Granny **and** the horde. Explosions can take out several panes at once. Starting a new run restores the glass.

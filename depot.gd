@@ -16,7 +16,7 @@ var beacon: OmniLight3D
 var pulse: MeshInstance3D
 var vendor: MeshInstance3D
 var perk_vendor: MeshInstance3D
-var barrel = preload("res://fire_barrel.gd").new(art,Vector3(-7.35,0,1.56))
+var barrel = preload("res://fire_barrel.gd").new(art,Vector3(-8.7,0,-0.75))
 
 
 func build():
@@ -62,12 +62,12 @@ func _lot():
 			_place("Cone", Vector3(side*(7.58-i*.82), 0, 5.67), i*.4)
 		_place("Barrier", Vector3(side*4.85, 0, 6.43), PI/2)
 		_place("Grate", Vector3(side*2.35, 0, 5.84))
-		_place("Lamp", Vector3(-8.96 if side < 0 else 8.15, 0, 0.64), PI if side > 0 else 0.0)
+		_place("Lamp", Vector3(side*9.12, 0, -0.5), PI if side > 0 else 0.0)
 		art.light(self, Vector3(side*7.04, 4, .64), "ffdcb4", 5.0, 8.5)
 		_place("Coupe" if side == 1 else "Van", Vector3(side*6.58, 0, 9.42), PI)
 	for at in [Vector3(-8.65, 0, -2), Vector3(-8.67, 0, -3.4), Vector3(-8.65, 1.16, -2),
 			Vector3(8.48, 0, -1.67), Vector3(8.5, 0, -3.08), Vector3(8.48, 1.16, -1.67),
-			Vector3(8.42, 0, 3.78), Vector3(-8.42, 0, 3.0)]:
+			Vector3(8.97, 0, 5.2), Vector3(-8.97, 0, 5.2)]:
 		_place("Crate", at, sin(at.z*2+at.y)*.29)
 		art.shade(self, at+Vector3.UP*.012, 1.28, 1.16)
 

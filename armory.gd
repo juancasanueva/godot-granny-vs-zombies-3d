@@ -21,6 +21,12 @@ const PACK = {1:60, 2:48, 3:24, 4:90, 5:18, 6:36, 7:72, MELON:10, FIZZ:8}
 const PACK_COST = 30
 
 const PRICES = [150,300,500]
+const FINISHES = [
+	{title="Mint", tint="48f4cf", cost=150},
+	{title="Grape", tint="d396ff", cost=300},
+	{title="Gold", tint="ffca42", cost=500},
+]
+const SPEED_STEP = 10
 const PERKS = {
 	"heart": {title="Iron Heart", tint="ff657b", detail="Maximum health", base=100, step=15, unit=" HP"},
 	"shoes": {title="Quick Feet", tint="62dfff", detail="Street speed bonus", step=8, unit="%"},
@@ -31,7 +37,9 @@ const PERKS = {
 }
 
 var ranks := {}
+var gear_tiers := {}
 var cash := 200
+var queued_drink := -1
 var owned := [1]
 var slots := [1]
 var active := 0
@@ -43,7 +51,25 @@ func starter_ammo(id: int) -> int:
 	return PACK[id]*2
 
 func capacity(id: int) -> int:
-	return PACK[id]*6
+	return PACK[id]*(6+tier(id))
+
+func tier(id: int) -> int:
+	return gear_tiers.get(id,0)
+
+func interval(id: int) -> float:
+	return GEAR[id].interval / (1.0 + tier(id)*SPEED_STEP/100.0)
+
+func buy_upgrade(id: int) -> bool:
+	var current_tier = tier(id)
+	if id not in owned or not GEAR.has(id) or current_tier >= FINISHES.size():
+		return false
+	var price = FINISHES[current_tier].cost
+	if cash < price:
+		return false
+	cash -= price
+	gear_tiers[id] = current_tier+1
+	save()
+	return true
 
 func ammo_left(id: int) -> int:
 	return stock.get(id,starter_ammo(id)) if id in owned else 0
@@ -126,6 +152,7 @@ func choose(id: int) -> bool:
 
 func open(path: String):
 	save_path = path
+	queued_drink = -1
 	var file := ConfigFile.new()
 	if file.load(path) != OK:
 		return
@@ -138,14 +165,22 @@ func open(path: String):
 	var balance = file.get_value("shop", "cash", 200)
 	if balance is int:
 		cash = maxi(0, balance)
+	var drink = file.get_value("shop", "drink", -1)
+	if drink is int:
+		queued_drink = drink
 	owned = [1]
 	var items = file.get_value("shop", "owned", [])
 	if items is Array:
 		for id in items:
 			if id is int and GEAR.has(id) and id not in owned:
 				owned.append(id)
+	# Restore capacity before clamping stock, including ammo above the old limit.
+	gear_tiers.clear()
 	stock.clear()
 	for id in owned:
+		var level = file.get_value("upgrades",str(id),0)
+		if level is int and level > 0 and level <= FINISHES.size():
+			gear_tiers[id] = level
 		var count = file.get_value("ammo",str(id),starter_ammo(id))
 		if count is int:
 			stock[id] = clampi(count,0,capacity(id))
@@ -167,11 +202,15 @@ func save():
 		return
 	var file := ConfigFile.new()
 	file.set_value("shop", "cash", cash)
+	if queued_drink >= 0:
+		file.set_value("shop", "drink", queued_drink)
 	file.set_value("shop", "owned", owned)
 	file.set_value("shop", "slots", slots)
 	file.set_value("shop", "active", active)
 	for id in owned:
 		file.set_value("ammo",str(id),ammo_left(id))
+		if tier(id) > 0:
+			file.set_value("upgrades",str(id),tier(id))
 	if not ranks.is_empty():
 		file.set_value("shop", "perks", ranks)
 	save_error = file.save(save_path) != OK

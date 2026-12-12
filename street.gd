@@ -12,6 +12,8 @@ var level := 0
 var district
 var WAVES = WAVE_SETS[0]
 var endless = preload("res://endless.gd").new()
+var career = preload("res://career.gd").new()
+var mission = preload("res://missions.gd").new()
 var weather = preload("res://weather.gd").new()
 var mix = preload("res://game_audio.gd").new()
 const GARDENER = 4
@@ -95,10 +97,11 @@ var muted := false
 var closing := false
 var armory = preload("res://armory.gd").new()
 var depot = preload("res://depot.gd").new()
+var stations = preload("res://stations.gd").new()
 var selection := 1
 var boarding := 3.0
-const LOT_RIGHT = Vector3(19,0,-5)/sqrt(386.0)
-const LOT_NEAR = Vector3(5,0,19)/sqrt(386.0)
+const LOT_RIGHT = Vector3(19,0,-2)/sqrt(365.0)
+const LOT_NEAR = Vector3(2,0,19)/sqrt(365.0)
 
 func _ready():
 	if get_parent() == get_tree().root:
@@ -126,9 +129,14 @@ func _ready():
 	depot.position = Vector3(100,0,0)
 	add_child(depot)
 	depot.build()
+	stations.build(depot)
 	if DisplayServer.get_name() != "headless":
 		armory.open("user://armory.cfg")
+		for id in armory.gear_tiers:
+			apply_finish(id)
 		endless.open("user://endless.cfg")
+		career.open("user://career.cfg")
+		stations.wardrobe.open("user://wardrobe.cfg",career,hero)
 		weather.setup_audio(self)
 		mix.setup(self)
 	_audio()
@@ -172,7 +180,7 @@ func fit_camera():
 	if mode == "title":
 		frame_camera(TITLE_CENTER+Vector3.UP*1.26,NEAR,27.0,5.92,16.0/9.0)
 	else:
-		frame_camera(depot.position+Vector3.UP*0.85,LOT_NEAR,35.0,11.6,1.66)
+		frame_camera(depot.position+Vector3.UP*0.85,LOT_NEAR,35.0,12.6,1.74)
 
 func visit_depot():
 	if mode == "won":
@@ -182,6 +190,7 @@ func visit_depot():
 		district.street.hide()
 	mode = "depot"
 	depot.visible = true
+	stations.refresh(self)
 	boarding = 3.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hero.position = depot.position + Vector3(-2.5,0,1.4)
@@ -197,9 +206,23 @@ func equip():
 	art.equip(hero,armory.current())
 	hud.prepare_icons()
 
+func apply_finish(id):
+	var prop = hero.get_node("Body/Chest/Grip").get_node(NodePath(art.PROPS[id-1]))
+	var bounds = prop.mesh.get_aabb()
+	var finish = ShaderMaterial.new()
+	finish.shader = preload("res://finish.gdshader")
+	finish.set_shader_parameter("enamel",Color(armory.FINISHES[armory.tier(id)-1].tint))
+	finish.set_shader_parameter("tier",armory.tier(id))
+	finish.set_shader_parameter("span",Vector2(bounds.position.z,bounds.size.z))
+	prop.material_overlay = finish
+	hud.refresh_finish(id,finish)
+
 func depot_step(dt, movement, arrows := Vector2.ZERO):
 	clock += dt
 	depot.animate(clock)
+	if stations.current >= 0:
+		stations.focus(self)
+		return
 	fit_camera()
 	var motion := Vector3.ZERO
 	if mode == "depot":
@@ -231,10 +254,15 @@ func depot_input(code, click, point):
 	if mode == "depot":
 		if boarding < 3.0:
 			return
+		if stations.interact(self,code,click,point):
+			return
 		if code == KEY_Q or (click and hud.level_arrow(-1).has_point(point)):
 			level = posmod(level-1,District.LEVELS.size())
 		elif code == KEY_R or (click and hud.level_arrow(1).has_point(point)):
 			level = (level+1)%District.LEVELS.size()
+		elif not endless.active and (code == KEY_TAB or (click and hud.mission_button().has_point(point))):
+			stations.displays.select_mission((mission.choice+1)%mission.TITLES.size(),mission,career,false)
+			sound("ready")
 		elif code == KEY_F or (click and hud.perks_hit(point)):
 			mode = "perks"
 			selection = 1
@@ -250,6 +278,12 @@ func depot_input(code, click, point):
 		mode = "depot"
 	elif not perks and (code == KEY_R or action == "refill"):
 		sound("Ammo" if armory.buy_ammo(selection) else "hurt")
+	elif not perks and (code == KEY_U or action == "upgrade"):
+		if armory.buy_upgrade(selection):
+			apply_finish(selection)
+			sound("ready")
+		else:
+			sound("hurt")
 	elif code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or action == "choose":
 		if perks:
 			var id = armory.PERKS.keys()[selection-1]
@@ -277,6 +311,9 @@ func use_slot(index):
 		armory.save()
 
 func clear_round():
+	stations.close(self)
+	stations.vending.clear()
+	mission.clear()
 	weather.reset(district)
 	mix.reset()
 	depot.visible = false
@@ -336,6 +373,9 @@ func start():
 	cooldown = 0
 	hero.position = Vector3.ZERO
 	loot.place_crates(self)
+	career.begin()
+	stations.vending.begin(armory)
+	mission.begin(self)
 	aim = NEAR
 	hero.rotation.y = STREET_YAW
 	for pos in [Vector3(-5,0,-1),Vector3(-3.46,0,-3.96),Vector3(5,0,-2.53)]:
@@ -356,6 +396,18 @@ func _unhandled_input(event):
 			for player in sounds.values():
 				player.stop()
 	var code = event.keycode if key else KEY_NONE
+	if mode == "depot" and stations.current >= 0:
+		if key or click:
+			stations.handle(self,code,click,event.position if click else Vector2.ZERO)
+		return
+	if mode == "title" and not hud.about_open and not hud.book.is_open:
+		if hud.career_open:
+			if code in [KEY_ESCAPE,KEY_C,KEY_ENTER,KEY_KP_ENTER] or (click and hud.career_back().has_point(event.position)):
+				hud.career_open = false
+			return
+		if code == KEY_C or (click and hud.career_button().has_point(event.position)):
+			hud.career_open = true
+			return
 	if mode == "title" and not hud.about_open and hud.book.handle(hud,event,code,click):
 		return
 	if mode == "title" and (key or click) and hud.about_input(code,click,event.position if click else Vector2.ZERO):
@@ -496,6 +548,8 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 		step_fall(dt)
 		return
 	weather.step(dt,district,muted)
+	career.tick(dt)
+	stations.vending.tick(dt)
 	regen_elapsed += dt
 	if regen_elapsed >= 5.0:
 		regen_elapsed -= 5.0
@@ -506,7 +560,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	var shoot_now = firing and cooldown <= 0 and armory.spend_charge()
 	var aim_distance = face_target(dt,auto,shoot_now)
 	var motion = walking_direction(movement, RIGHT*arrows.x + NEAR*arrows.y)
-	var travel = motion*dt*walk_speed
+	var travel = motion*dt*walk_speed*stations.vending.speed_factor()
 	for e in enemies:
 		if e.kind == MIME and e.wall.active:
 			travel = e.wall.constrain(hero.position,hero.position+travel)-hero.position
@@ -540,7 +594,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 				for side in [-1,1]:
 					fire(aim.rotated(Vector3.UP,side*0.22))
 			sound("whoosh" if gear == armory.FIZZ else "pop")
-		cooldown = item.interval * (1.3 if auto else 1.0)
+		cooldown = armory.interval(gear) * (1.3 if auto else 1.0)
 	update_shots(dt)
 	update_enemies(dt)
 	footsteps.step(self,dt)
@@ -552,6 +606,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 			shot.node.queue_free()
 		shots.clear()
 		return
+	mission.step(self,dt)
 	delay -= dt
 	if remaining > 0 and delay <= 0:
 		approach()
@@ -565,6 +620,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 			if collection_time <= 0 or not loot.cash_left():
 				finish("won")
 		else:
+			career.wave_done(self)
 			wave += 1
 			mix.say("wave")
 			checkpoint()
@@ -1140,7 +1196,7 @@ func burst():
 	if jam > 0:
 		return
 	mix.say("jam")
-	jam = jam_delay
+	jam = jam_delay * stations.vending.jam_factor()
 	shake = 0.156
 	effects.wave(hero.position)
 	sound("boom")
@@ -1198,6 +1254,7 @@ func damage(e, direction, amount, gear):
 	var reward = 5 if e.kind == CLOWN and e.small else BOUNTY[e.kind]
 	loot.drop(self,e.node.position,reward,e.kind == GOLDEN)
 	score += reward*10
+	career.defeat(self,e.kind in BOSSES)
 	if health > 0:
 		mix.say("kill")
 	spray(e.node.position+Vector3.UP,"+ff993e",12)
@@ -1365,10 +1422,13 @@ func step_fall(dt):
 
 func checkpoint():
 	armory.save()
+	career.save()
 	if endless.active:
 		endless.checkpoint(level,score,wave)
 
 func finish(result):
+	if result == "won" and mode == "play":
+		career.wave_done(self,true)
 	weather.reset(district)
 	mix.reset()
 	checkpoint()
