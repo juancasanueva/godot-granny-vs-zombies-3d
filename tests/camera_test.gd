@@ -21,19 +21,28 @@ func scroll(view, button, amount = 1.0):
 
 func check_zoom(view, game):
 	var cam = game.camera
-	var origin = cam.position
+	var wide = cam.position
 	var at = game.hero.position
-	var normal = height(cam,at)
+	var initial = height(cam,at)
+	var front = at + game.NEAR*4
+	var back = at - game.NEAR*4
+	check(height(cam,front)>height(cam,back),"The wide view preserves perspective")
 	scroll(view,MOUSE_BUTTON_WHEEL_DOWN)
+	game.step(0.15,Vector2.ZERO,false,false)
+	check(cam.position.is_equal_approx(wide),"Gameplay starts at maximum zoom out")
+	scroll(view,MOUSE_BUTTON_WHEEL_UP)
 	game.step(1.0/60,Vector2.ZERO,false,false)
 	var first = height(cam,at)
 	game.step(0.15,Vector2.ZERO,false,false)
-	check(normal>first and first>height(cam,at),"A wheel notch smoothly pulls back")
-	check(absf(normal/height(cam,at)-1.05)<0.01,"Only wheel presses count")
+	check(initial<first and first<height(cam,at),"Wheel up smoothly moves closer")
+	check(absf(height(cam,at)/initial-1.25/1.2)<0.01,"Only wheel presses count")
+	scroll(view,MOUSE_BUTTON_WHEEL_UP,12.0)
+	game.step(0.5,Vector2.ZERO,false,false)
+	check(absf(height(cam,at)/initial-1.25)<0.02,"Zoom in stops at the close view")
+	check(height(cam,front)>height(cam,back)*1.2, "Near characters appear larger than distant ones at close zoom")
 	scroll(view,MOUSE_BUTTON_WHEEL_DOWN,12.0)
 	game.step(0.5,Vector2.ZERO,false,false)
-	var wide = cam.position
-	check(absf(normal/height(cam,at)-1.25)<0.02,"Zoom out stops at a wider view")
+	check(cam.position.is_equal_approx(wide),"Wheel down returns to the widest view and stops")
 	var top_ray = cam.project_ray_normal(Vector2(view.size.x*0.5,0))
 	var top_ground = Plane(Vector3.UP,0).intersects_ray(cam.position,top_ray)
 	check((cam.position-top_ground).dot(cam.basis.z)<cam.far,"The ground reaches the top of the wider view")
@@ -47,10 +56,6 @@ func check_zoom(view, game):
 	game.mode = "play"
 	game.step(0.15,Vector2.ZERO,false,false)
 	check(cam.position.is_equal_approx(wide),"Scrolling while paused does not change zoom")
-	for i in 6:
-		scroll(view,MOUSE_BUTTON_WHEEL_UP)
-	game.step(0.5,Vector2.ZERO,false,false)
-	check(cam.position.is_equal_approx(origin),"Wheel up returns to the original view and stops")
 
 func run():
 	var view := SubViewport.new()
@@ -96,9 +101,6 @@ func run():
 		game.start()
 		check(cam.fov >= 30 and cam.fov <= 35, "Use a moderate vertical field of view")
 		var at = game.hero.position
-		var front = at + game.NEAR*4
-		var back = at - game.NEAR*4
-		check(height(cam,front)>height(cam,back)*1.2, "Near characters appear larger than distant ones")
 		var normal = cam.position.distance_to(at)
 		check_zoom(view,game)
 		game.health = 0

@@ -225,7 +225,7 @@ These are the defaults. Remaps apply during runs; depot and menu shortcuts stay 
 | 1–4 | Switch loadout slots |
 | E | Open a nearby crate, or use Jam Burst if no crate is in reach |
 | Right mouse button | Use Jam Burst |
-| Mouse wheel | Scroll down to zoom out, up to return to the original view |
+| Mouse wheel | Gameplay starts at the widest view. Scroll up to zoom in, down to zoom out. |
 | Esc / P | Pause or resume |
 | Q while paused | Return to the title |
 | M | Toggle sound |

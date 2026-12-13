@@ -71,8 +71,8 @@ var effects = preload("res://street_fx.gd").new()
 var footsteps = preload("res://footsteps.gd").new()
 var kick := 0.0
 var camera := Camera3D.new()
-var view_scale := 1.0
-var target_view_scale := 1.0
+var view_scale := MAX_ZOOM_OUT
+var target_view_scale := MAX_ZOOM_OUT
 var hud = preload("res://hud.gd").new()
 var hero: Node3D
 var follow: Node3D
