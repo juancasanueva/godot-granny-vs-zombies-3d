@@ -20,6 +20,7 @@ var district
 var WAVES = WAVE_SETS[0]
 var endless = preload("res://endless.gd").new()
 var career = preload("res://career.gd").new()
+var progress_store = preload("res://progress.gd").new()
 var mission = preload("res://missions.gd").new()
 var weather = preload("res://weather.gd").new()
 var mix = preload("res://game_audio.gd").new()
@@ -139,12 +140,7 @@ func _ready():
 	depot.build()
 	stations.build(depot)
 	if DisplayServer.get_name() != "headless":
-		armory.open("user://armory.cfg")
-		for id in armory.gear_tiers:
-			apply_finish(id)
-		endless.open("user://endless.cfg")
-		career.open("user://career.cfg")
-		stations.wardrobe.open("user://wardrobe.cfg",career,hero)
+		progress_store.open(self,"user://")
 		weather.setup_audio(self)
 		mix.setup(self)
 	_audio()
@@ -489,6 +485,8 @@ func _unhandled_input(event):
 func _notification(what):
 	if closing:
 		return
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		hud.menu.data.stop()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and get_parent() == get_tree().root:
 		_shutdown()
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and mode == "play":

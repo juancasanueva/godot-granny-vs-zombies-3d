@@ -1,7 +1,7 @@
 extends RefCounted
 
-enum { AUDIO, GRAPHICS, CONTROLS, ACCESS }
-const TABS = ["Audio","Graphics","Controls","Accessibility"]
+enum { AUDIO, GRAPHICS, CONTROLS, ACCESS, DATA }
+const TABS = ["Audio","Graphics","Controls","Accessibility","Game Data"]
 const COUNTS = [5,3,14,4]
 const CHANNELS = ["Master","Music","Effects","Voices","Ambience"]
 const PRESETS = ["LOW","MEDIUM","HIGH"]
@@ -18,8 +18,10 @@ const RESET = Rect2(36,542,180,46)
 const PANEL = Color("251d39")
 const ROW = Color("342a4a")
 const MUTED = Color("c2b9d7")
-const ACCENTS = [Color("ffce46"),Color("7fe3ff"),Color("beef55"),Color("d4a3ff")]
+const ACCENTS = [Color("ffce46"),Color("7fe3ff"),Color("beef55"),Color("d4a3ff"),Color("ff687b")]
 
+var data = preload("res://game_data.gd").new()
+var pages := TABS.size()
 var is_open := false
 var tab := AUDIO
 var selected := 0
@@ -32,7 +34,8 @@ func origin(size: Vector2):
 	return ((size-FRAME)/2).round()
 
 func tab_rect(index):
-	return Rect2(36+index*219,92,211,50)
+	var stride = 876.0/pages
+	return Rect2(36+index*stride,92,stride-8,50)
 
 func row(page, index):
 	match page:
@@ -45,9 +48,10 @@ func track(size, index):
 	return Rect2(origin(size)+Vector2(280,row(AUDIO,index).get_center().y-14),Vector2(507,28))
 
 func _select(page, options):
-	tab = wrapi(page,0,TABS.size())
+	tab = wrapi(page,0,pages)
 	selected = options.values.quality if tab == GRAPHICS else 0
 	message = ""
+	data.message = ""
 	dragging = false
 
 func _close(game):
@@ -101,9 +105,13 @@ func handle(game,event,code,click):
 		if code != KEY_F1 and not (click and hud.settings_button().has_point(event.position)):
 			return false
 		is_open = true
+		pages = TABS.size() if game.mode == "title" else DATA
 		_select(AUDIO,options)
 		return true
 	# All input is modal, including key releases and clicks over the hidden title buttons.
+	if data.confirming:
+		data.handle(hud,event,code,click)
+		return true
 	if capture:
 		if code == KEY_ESCAPE:
 			capture = false
@@ -140,13 +148,17 @@ func _mouse(game,point):
 	if DONE.has_point(local):
 		_close(game)
 		return
-	if RESET.has_point(local):
+	if tab != DATA and RESET.has_point(local):
 		confirming = true
 		return
-	for i in TABS.size():
+	for i in pages:
 		if tab_rect(i).has_point(local):
 			_select(i,game.settings)
 			return
+	if tab == DATA:
+		if data.RESET.has_point(local):
+			data.prompt()
+		return
 	for i in COUNTS[tab]:
 		if not row(tab,i).has_point(local):
 			continue
@@ -166,6 +178,9 @@ func _key(game,code,shift):
 		_close(game)
 	elif code == KEY_TAB:
 		_select(tab+(-1 if shift else 1),options)
+	elif tab == DATA:
+		if code in [KEY_ENTER,KEY_KP_ENTER]:
+			data.prompt()
 	elif code == KEY_R:
 		confirming = true
 	elif code in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:
@@ -212,9 +227,11 @@ func draw(h):
 	var hint = "Changes save on close" if not options.save_error else "Could not save settings"
 	if tab == CONTROLS and not options.save_error:
 		hint = "In-run controls   •   Duplicates swap"
+	elif tab == DATA:
+		hint = "Local progress"
 	var hint_width = h.font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
 	h.label(hint,Vector2(900-hint_width/2,46),18,MUTED if not options.save_error else h.RED,0)
-	for i in TABS.size():
+	for i in pages:
 		var rect = tab_rect(i)
 		h.pill(rect,tint if tab == i else (Color("534165") if rect.has_point(mouse) else h.INK),15)
 		h.label(TABS[i],rect.get_center(),22,h.INK if tab == i else h.PAPER,0)
@@ -223,6 +240,10 @@ func draw(h):
 		GRAPHICS: _graphics(h,options,mouse)
 		CONTROLS: _controls(h,options,mouse)
 		ACCESS: _access(h,options,mouse)
+		DATA:
+			data.draw(h,mouse)
+			h.draw_set_transform(Vector2.ZERO)
+			return
 	h.draw_line(Vector2(36,523),Vector2(904,523),Color("564669"),2)
 	var prompt = ["← / →   Volume","← / →   Quality","Enter   Rebind","Enter   Toggle"][tab]
 	if not message.is_empty():

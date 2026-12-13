@@ -200,8 +200,13 @@ Click **Settings** or press **F1** on the title or pause screen. Changes take ef
 | Graphics | Choose Low for performance, Medium for shorter shadows and glow, or High for the original lighting and full detail. |
 | Controls | Select an action, then press a key or mouse button. Assigning an occupied input swaps the two actions. Esc cancels capture. |
 | Accessibility | Disable camera shake or lightning flashes, toggle Granny’s captions, or make the crosshair larger and brighter. |
+| Game Data (title screen only) | View cash, career level and achievements, or start over. |
 
-Use **Tab** or **Shift+Tab** to change tabs, the **arrow keys** to move or adjust values, and **Enter** to select. Press **R** and confirm to reset just the current tab. Settings are stored in `user://settings.cfg`, separately from progress.
+Use **Tab** or **Shift+Tab** to change tabs, the **arrow keys** to move or adjust values, and **Enter** to select. **R** restores defaults for the current settings tab after confirmation. It never resets game progress.
+
+**Reset all progress (source build):** From the title screen, open **Settings → Game Data → Reset All Progress**. Hold the red button or **Enter** for three seconds to confirm. Release early to stop the hold, or press **Esc** to cancel.
+
+This permanently clears your local career, stars, achievements, Endless records, gear, ammo, upgrades, perks, drinks and outfits. You start with **$200** and the **Preserver**. Audio, graphics, accessibility and control bindings stay in `user://settings.cfg`.
 
 ### Street controls
 

@@ -112,6 +112,8 @@ func _ready():
 
 func _process(dt):
 	time += dt
+	if menu.data.confirming:
+		menu.data.step(game,dt)
 	if book.is_open:
 		book.animate(self,dt)
 	focus = move_toward(focus,1 if over_button() else 0,dt*7)
