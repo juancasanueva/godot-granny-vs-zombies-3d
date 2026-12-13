@@ -6,6 +6,8 @@ Granny has a jar of jam, a helicopter on standby, and a horde of zombies between
 
 ![Granny vs Zombies 3D main menu with Play, Endless, Career, Settings, Zombiepedia and About buttons](.github/images/title.png)
 
+**New in the source build:** [Deadwater Beach](#deadwater-beach) brings the campaign to seven districts and 56 waves. [Run from source](#run-from-source) to play it. The v1.3.0 downloads end at Central Station.
+
 ## Play v1.3.0
 
 **The last train is still running.** In [Central Station](#central-station), listen for the horn, lead the horde onto the tracks and slip into an underpass. Face **The Conductor** on wave ten. The campaign now spans **six districts and 45 waves**, from five in Willow Park to ten at the station.
@@ -120,6 +122,7 @@ Choose **Play** and use **Q / R** at the depot to select a district. Each distri
 | Downtown | Chaos | 8 | The Foreman |
 | Abandoned Carnival | Mayhem | 9 | The Ringmaster |
 | [Central Station](#central-station) | Last Stop | 10 | The Conductor |
+| [Deadwater Beach](#deadwater-beach) (source only) | High Tide | 11 | The Captain |
 
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
@@ -224,11 +227,21 @@ Listen for *Last Ride at Midnight*, a music-box waltz that builds as the crowd c
 
 ### Central Station
 
-Press **Q** once from Willow Park to reach **Central Station**. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
+From Willow Park, press **Q** twice in the source build or once in v1.3.0 to reach **Central Station**. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
 
 When you hear the station announcement, look for arrows along the rails. The horn sounds one second before the express enters. Lead the horde onto the marked track: trains take out ordinary zombies, but spare Granny, bosses and anyone underground.
 
 On **wave 10**, **The Conductor** calls a train and summons three passengers. At half health he calls another train and four more passengers. Sidestep his charge, then strike while he recovers.
+
+### Deadwater Beach
+
+In the source build, press **Q** once from Willow Park to reach **Deadwater Beach** in Play or Endless. Look for the beachfront hotels and abandoned seafood restaurants.
+
+Watch the minimap. When **TIDE RISING!** appears, the shortcuts turn gold. Move to the road before the water rises. Blue crossings are closed to Granny and the horde until the tide goes out.
+
+- **Wave 1 · Surfer** — Step sideways once the board lines up with you.
+- **Wave 2 · Lifeguard** — The whistle speeds up nearby zombies. Look for the red visor.
+- **Wave 11 · The Captain** — Leave the turquoise ring before the surf hits. Keep a way out when the tide is high.
 
 ### Endless Mode
 

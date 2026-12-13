@@ -44,6 +44,9 @@ func check_power(game, powered):
 	if game.district.station:
 		for kind in ["ClockHall","TicketBooth","WaitingRoom","VendingMachine"]:
 			check(models.erase(game.district.station.models[kind]),kind+" is wired to station power")
+	if game.district.beach:
+		for kind in ["Hotel","TidePost"]:
+			check(models.erase(game.district.models[kind]),kind+" is wired to beach power")
 	check(models.size() == 2, "Both lanterns and overhead fixtures are wired")
 	check_porches(game.district, powered)
 	for light in game.follow.get_children():

@@ -8,7 +8,9 @@ const LEVELS = [
 	{title="Downtown", rating="CHAOS", half=Vector2(49,25), roads=[-16,16], blocks=["site","shops","fuel","fuel","market","site"], layout=2},
 	{title="Abandoned Carnival", rating="MAYHEM", half=Vector2(52,26), roads=[-16,16], blocks=["midway","haunted","sideshow","circus","wheel","dodgems"], layout=2},
 	{title="Central Station", rating="LAST STOP", half=Vector2(56,28), roads=[-16,16], blocks=["platform","platform","platform","platform","platform","platform"], layout=2},
+	{title="Deadwater Beach", rating="HIGH TIDE", half=Vector2(60,30), roads=[-16,16], blocks=["restaurant","beach","hotel","beach","hotel","restaurant"], layout=2},
 ]
+const BEACH = 6
 const RADIUS = 12.0
 const BLOCK_INSET = 5.65
 const EDGE = 5.18
@@ -21,6 +23,7 @@ var city
 var carnival
 var station
 var railway
+var beach
 var extent: Vector2
 var center: Vector2
 var avenues: Array
@@ -43,6 +46,9 @@ func build_level(parent, selected):
 	elif spec.blocks.has("platform"):
 		station = preload("res://station_scenery.gd").new()
 		railway = preload("res://railway.gd").new()
+	elif index == BEACH:
+		beach = preload("res://beach.gd").new()
+		beach.load_models(self)
 	extent = spec.half
 	center = Vector2(0,-extent.y)
 	marks.setup(center,extent + Vector2.ONE*(EDGE+1))
@@ -65,6 +71,9 @@ func build_level(parent, selected):
 			if carnival:
 				stops.append(carnival.build_block(self,kind,mid))
 				continue
+			if beach:
+				stops.append(beach.build_block(self,kind,mid))
+				continue
 			stops.append(mid+Vector2(0,2.4) if kind=="park" else mid)
 			match kind:
 				"park": _park(mid,bounds.size)
@@ -78,6 +87,8 @@ func build_level(parent, selected):
 		city.perimeter(self)
 	elif carnival:
 		carnival.perimeter(self)
+	elif beach:
+		beach.perimeter(self)
 	elif not station:
 		_perimeter()
 	interiors.build(self)
@@ -233,6 +244,8 @@ func set_power(powered: bool):
 		city.set_power(powered)
 	if carnival:
 		carnival.set_power(powered)
+	if beach:
+		beach.set_power(powered)
 	super.set_power(powered)
 
 func _lamp(p: Vector2, tint := "ffd195"):

@@ -13,12 +13,14 @@ var city
 var interiors
 var carnival
 var station
+var beach
 
 func build(map):
 	city = map.city
 	interiors = map.interiors
 	carnival = map.carnival
 	station = map.station
+	beach = map.beach
 	var kit = KIT.instantiate()
 	for part in kit.find_children("*","MeshInstance3D",true,false):
 		map.models[part.name] = part.mesh
@@ -56,6 +58,9 @@ func build(map):
 	if station:
 		_work(map,Vector2(25,2.1),Vector2.RIGHT)
 		_work(map,Vector2(-28,z-2.1),Vector2.LEFT)
+		return
+	if beach:
+		# The tide closes the avenues; keep the outer detour open.
 		return
 	_work(map,Vector2([16.0,10.5,9.3][map.road_layout],1.85),Vector2.RIGHT if map.road_layout == 2 else Vector2.LEFT)
 	_work(map,Vector2(-w_offset,-13.6),Vector2.DOWN)
@@ -104,6 +109,8 @@ func reset(map):
 	if station:
 		station.reset(map)
 		map.railway.reset()
+	if beach:
+		beach.reset(map)
 	for side in [-1,1]:
 		_gate(map,Vector2(-7.48,side*1.72),true,side<0)
 		_gate(map,Vector2(map.avenues[-1]+side*1.72,-16 if station else -8.6),false,side>0)
@@ -151,6 +158,8 @@ func step(game, dt, motion):
 	if station:
 		station.step(game.clock,dt,game.settings.values.flashes)
 		game.district.railway.step(game,dt)
+	if beach:
+		beach.advance(game,dt)
 	props.step(game,dt,motion)
 	for gate in gates:
 		gate.lamp.light_energy = 0.25+1.92*pow(maxf(0,sin(game.clock*5.2+gate.phase)),4)
@@ -173,6 +182,8 @@ func _push(game,gate,shift):
 	var target = Rect2(gate.rect.position+shift,gate.rect.size)
 	# Don't push into the scenery, a crate, another barrier or a live actor.
 	if map.ring(target.get_center())>3.18:
+		return
+	if beach and beach.channels.any(func(r): return r.grow(0.65).intersects(target)):
 		return
 	for rect in map.obstacles:
 		if rect != gate.rect and rect.intersects(target.grow(0.23)):
@@ -207,6 +218,8 @@ func first_hit(start, end):
 		return station.first_hit(start,end,closest)
 	if carnival:
 		return carnival.first_hit(start,end,closest)
+	if beach:
+		return beach.first_hit(start,end,closest)
 	return interiors.first_hit(start,end,closest)
 
 func projectile_hit(start, end):

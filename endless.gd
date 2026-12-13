@@ -73,4 +73,8 @@ func pick(game):
 		pool.append_array([game.FIREFIGHTER,game.THIEF])
 	if game.wave >= 4:
 		pool.append_array([game.MAGICIAN,game.NECROMANCER])
+	if game.level == game.District.BEACH:
+		pool.append(game.SURFER)
+		if game.wave >= 2:
+			pool.append(game.LIFEGUARD)
 	return pool[rng.randi_range(0,pool.size()-1)]

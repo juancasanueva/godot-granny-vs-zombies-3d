@@ -280,6 +280,9 @@ func boss_bar(boss):
 	elif ringmaster:
 		title = "THE RINGMASTER"
 		warning = "SIDESTEP!" if boss.dash > 0 else "SEND IN THE CLOWNS!"
+	elif boss.kind == game.CAPTAIN:
+		title = "THE CAPTAIN"
+		warning = "LEAVE THE RING!"
 	elif conductor:
 		title = "THE CONDUCTOR"
 		warning = "SIDESTEP!" if boss.dash > 0 else "ALL ABOARD!"
@@ -294,7 +297,10 @@ func boss_bar(boss):
 	var center = Vector2(-165,17)
 	if not joe:
 		draw_line(Vector2(11,25),Vector2(11,43),INK,4)
-	if conductor:
+	if boss.kind == game.CAPTAIN:
+		for i in 8:
+			draw_arc(center,20,i*PI/4,(i+1)*PI/4,8,PAPER if i%2 else RED,8,true)
+	elif conductor:
 		draw_circle(center,23,MINT)
 		for i in 12:
 			var radial = Vector2.RIGHT.rotated(i*TAU/12)
@@ -815,7 +821,8 @@ func draw_map():
 	draw_set_transform(origin,game.STREET_YAW,Vector2.ONE*scale_factor)
 	const COLORS = {"park":"496c45","grave":"644c76","lot":"495c73","market":"297976","shops":"924572",
 		"site":"926639","fuel":"435788","midway":"a1634a","haunted":"5b417e","sideshow":"257570",
-		"circus":"ac4163","wheel":"a47b3c","dodgems":"434f8a","platform":"356776"}
+		"circus":"ac4163","wheel":"a47b3c","dodgems":"434f8a","platform":"356776",
+		"hotel":"bd7862","restaurant":"a85461","beach":"c99d5f"}
 	for block in map.blocks:
 		draw_rect(Rect2(block.rect.position-map.center,block.rect.size),Color(COLORS[block.kind]))
 	var loop = PackedVector2Array()
@@ -834,6 +841,11 @@ func draw_map():
 		draw_rect(footprint,INK)
 		draw_rect(footprint.grow(-0.65),Color("477e81"))
 		draw_line(room.at-map.center-Vector2(1.5,0),room.at-map.center+Vector2(1.5,0),MINT,1.9)
+	if map.beach:
+		var shore = map.beach
+		for channel in shore.channels:
+			var area = Rect2(channel.position-map.center,channel.size)
+			draw_rect(area,BLUE if shore.high else GOLD if shore.warning else Color("e4c384"))
 	if map.railway:
 		var rail = map.railway
 		for i in rail.LINES.size():
@@ -870,6 +882,10 @@ func draw_map():
 	draw_circle(player,4.4/scale_factor,BLUE)
 	draw_line(player,player+Vector2(game.aim.x,game.aim.z)*9/scale_factor,PAPER,2/scale_factor,true)
 	draw_set_transform(Vector2.ZERO)
+	if map.beach and (map.beach.warning or map.beach.high):
+		var at = origin-Vector2(0,91)
+		pill(Rect2(at-Vector2(78,13),Vector2(156,26)),INK,10)
+		label("TIDE RISING!" if map.beach.warning else "HIGH TIDE",at,16,GOLD if map.beach.warning else BLUE,0,heavy)
 	var nameplate = game.District.LEVELS[game.level].title.to_upper()
 	label("%02d   %s" % [game.level+1,nameplate],origin+Vector2(0,75),12 if nameplate.length() > 14 else 15,PAPER,2)
 
@@ -898,7 +914,7 @@ func draw_depot():
 	game.companions.draw_button(self)
 	var selector = depot_panel(-1)
 	var spec = game.District.LEVELS[game.level]
-	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT,BLUE][game.level]
+	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT,BLUE,Color("ffb07a")][game.level]
 	var at = selector.get_center()
 	pill(selector,INK,14)
 	pill(selector.grow(-2),Color("19142a"),12)

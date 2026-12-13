@@ -27,7 +27,7 @@ func run():
 	game = load("res://street.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
-	if game.BOSSES.size() != 6:
+	if game.BOSSES.size() < 6 or game.BOSSES[5] != 20:
 		push_error("Missing sixth boss")
 		game.free()
 		quit(1)

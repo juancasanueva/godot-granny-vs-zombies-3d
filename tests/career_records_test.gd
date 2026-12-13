@@ -74,7 +74,7 @@ func run():
 	g.add_enemy(Vector3(5,0,0),1)
 	g.enemies.back().revived = true
 	g.damage(g.enemies.back(),Vector3.RIGHT,100,1)
-	check(r.defeated[1] == 1 and r.best_kills == 25 and career.stats.kills == 66,"No repeat credit for revived zombies")
+	check(r.defeated[1] == 1 and r.best_kills == g.hud.book.ENTRIES.size() and career.stats.kills == 41+g.hud.book.ENTRIES.size(),"No repeat credit for revived zombies")
 	g.clear_round()
 	g.remaining = 0
 	play(0.5)
@@ -101,7 +101,7 @@ func run():
 	var copy = career.get_script().new()
 	copy.open(path)
 	check(copy.completion(0,5) == 100 and copy.records.scores[0] == score,"Victory completes district without lowering high score")
-	check(copy.records.playtime == 3.0 and copy.records.longest == 2.5 and copy.records.best_kills == 25,"Time and kill records survive reload")
+	check(copy.records.playtime == 3.0 and copy.records.longest == 2.5 and copy.records.best_kills == g.hud.book.ENTRIES.size(),"Time and kill records survive reload")
 	check(copy.records.defeated == r.defeated and copy.records.favorite() == 3,"Breakdowns reload")
 	file.load(path)
 	file.set_value("records","defeated",{1:-7})

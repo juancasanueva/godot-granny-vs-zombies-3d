@@ -60,7 +60,8 @@ func probe():
 		for i in 78:
 			game.step(0.02,Vector2.ZERO,false,false)
 		check(not is_instance_valid(victim),"Body cleanup")
-		check(game.health == 100 and game.score == 300 and game.enemies.size() == 1, "Wave rewards and enemy timing")
+		var arrivals = 2 if level == game.District.BEACH else 1
+		check(game.health == 100 and game.score == 300 and game.enemies.size() == arrivals, "Wave rewards and enemy timing")
 		check(game.footsteps.prints.is_empty(),"Wet steps fade")
 		check(game.district.marks.used and vehicles.fleet.front().hp == 0,"Damage persists")
 		var first = weather.lightning.rotation

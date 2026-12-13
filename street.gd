@@ -16,6 +16,7 @@ const WAVE_SETS = [
 	[14,20,26,32,35,38,41,22],
 	[16,22,29,35,38,41,44,47,25],
 	[18,25,31,37,41,45,48,51,54,28],
+	[20,27,34,40,44,48,51,54,57,60,31],
 ]
 var level := 0
 var neighborhood = preload("res://block.gd").new()
@@ -51,6 +52,10 @@ const SPIDER = Cast.SPIDER
 const MAGICIAN = Cast.MAGICIAN
 const THIEF = Cast.THIEF
 const NECROMANCER = Cast.NECROMANCER
+const SURFER = Cast.SURFER
+const LIFEGUARD = Cast.LIFEGUARD
+const CAPTAIN = Cast.CAPTAIN
+var beach_crew = preload("res://beach_crew.gd").new()
 # Keyed by remaining slots, including the longer campaigns' extra spawns.
 const NIGHT_SLOTS = {
 	2: {5: SPIDER},
@@ -64,12 +69,12 @@ var troupe = preload("res://troupe.gd").new()
 const CRACK_WIDTH = 1.16
 const BLAST_RADIUS = 2.85
 const GOLD_TIME = 14.0
-const BOSSES = [GARDENER,BIG_JOE,UNDERTAKER,FOREMAN,RINGMASTER,CONDUCTOR]
-const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98, 1.54, 1.03, 1.12, 0.97, 1.09, 1.16, 1.2, 1.01, 3.55, 1.34, 2.52, 0.88]
-const LIFE = [0, 3, 2, 7, 33, 41, 51, 3, 3, 3, 3, 2, 3, 61, 3, 3, 4, 4, 3, 73, 85, 5, 2, 3, 3, 4]
-const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41, 0.82, 0.84, 0.87, 0.84, 0.84, 1.38, 1.42, 0.94, 0.85, 0.84, 0.9, 0.9]
-const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38, 12, 12, 18, 12, 14, 40, 42, 18, 11, 14, 0, 14]
-const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300, 20, 25, 30, 30, 25, 350, 400, 30, 15, 30, 20, 35]
+const BOSSES = [GARDENER,BIG_JOE,UNDERTAKER,FOREMAN,RINGMASTER,CONDUCTOR,CAPTAIN]
+const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98, 1.54, 1.03, 1.12, 0.97, 1.09, 1.16, 1.2, 1.01, 3.55, 1.34, 2.52, 0.88, 2.25, 1.3, 1.12]
+const LIFE = [0, 3, 2, 7, 33, 41, 51, 3, 3, 3, 3, 2, 3, 61, 3, 3, 4, 4, 3, 73, 85, 5, 2, 3, 3, 4, 4, 6, 98]
+const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41, 0.82, 0.84, 0.87, 0.84, 0.84, 1.38, 1.42, 0.94, 0.85, 0.84, 0.9, 0.9, 0.9, 0.94, 1.46]
+const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38, 12, 12, 18, 12, 14, 40, 42, 18, 11, 14, 0, 14, 14, 19, 42]
+const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300, 20, 25, 30, 30, 25, 350, 400, 30, 15, 30, 20, 35, 25, 35, 450]
 const SPIT_RADIUS = 1.08
 const SPIT_WINDUP = 0.44
 const SPIT_FLIGHT = 0.72
@@ -797,6 +802,11 @@ func approach():
 			kind = MEDIC
 		elif stage == 4 and remaining == 16:
 			kind = MIME
+		elif level == District.BEACH:
+			if remaining in [10,17,22,32]:
+				kind = SURFER
+			elif wave >= 2 and remaining in [11,23,37]:
+				kind = LIFEGUARD
 		if kind == GOLDEN:
 			spot = summon_spot(RIGHT.rotated(Vector3.UP,angle),5.2)
 		spawn(spot,kind)
@@ -818,7 +828,11 @@ func track(dt):
 	var knockout = smoothstep(0,0.88,down_time)
 	focus += (hit_direction*1.35 - Vector3.UP*0.48)*knockout
 	var span = 11.3*lerpf(view_scale,0.6,knockout)
-	if district.station:
+	if district.beach:
+		var reveal = 1.0-smoothstep(0.65,3.3,clock)
+		focus += Vector3(-2,1,-5)*reveal
+		span += 10.0*reveal
+	elif district.station:
 		var reveal = 1.0-smoothstep(0.65,3.3,clock)
 		focus.z -= 6.5*reveal
 		focus.y += 0.6*follow.position.y
@@ -834,6 +848,8 @@ func track(dt):
 		district.city.sight_lines(hero.position,camera.position)
 	elif district.carnival:
 		district.carnival.sight_lines(hero.position,camera.position)
+	elif district.beach:
+		district.beach.sight_lines(hero.position,camera.position)
 	elif district.station:
 		district.station.sight_lines(hero.position,camera.position)
 		district.railway.sight_lines(hero.position,camera.position)
@@ -877,6 +893,8 @@ func add_enemy(pos, kind):
 		enemies.back().merge({escape=GOLD_TIME, glint=0.0})
 	elif kind == MIME:
 		enemies.back().wall = MimeWall.new()
+	elif kind in [SURFER,LIFEGUARD,CAPTAIN]:
+		beach_crew.setup(self,enemies.back())
 	elif kind >= FIREFIGHTER:
 		night.setup(self,enemies.back())
 	elif kind >= CLOWN:
@@ -1223,6 +1241,8 @@ func update_enemies(dt):
 		e.hit = maxf(0,e.hit-dt)
 		z.get_node("Body").scale = Vector3(1+e.hit,1-e.hit,1+e.hit)
 		e.chill = maxf(0,e.chill-dt)
+		if e.kind in [SURFER,LIFEGUARD,CAPTAIN] and beach_crew.step(self,e,d,dt):
+			continue
 		if e.kind == RINGMASTER and troupe.call_due(self,e):
 			clowns = troupe.call_clowns(self,e,d,dt)
 			continue
@@ -1439,6 +1459,8 @@ func damage(e, direction, amount, gear, blast := false):
 		clear_marks(e)
 	elif e.kind == SPITTER:
 		e.spit.hide()
+	elif e.kind == CAPTAIN:
+		e.mark.hide()
 	elif e.kind == MIME:
 		e.wall.clear()
 	if e.kind == 3 or e.kind in BOSSES:

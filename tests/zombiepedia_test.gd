@@ -51,6 +51,7 @@ func run():
 			17: ["Medic",4], 18: ["Mime",4], 19: ["The Ringmaster",9], 20: ["The Conductor",10],
 			21: ["Firefighter",3], 22: ["Spider Zombie",2], 23: ["Magician",4],
 			24: ["Thief",3], 25: ["Necromancer",4],
+			26: ["Surfer",1], 27: ["Lifeguard",2], 28: ["The Captain",11],
 		}
 		var advice = {
 			21: ["explosions","75%","direct"],
@@ -58,6 +59,7 @@ func run():
 			23: ["teleports","short","purple"],
 			24: ["$25","runs","10 seconds"],
 			25: ["nearby","fallen","once"],
+			26: ["board","sideways"], 27: ["whistle","faster"], 28: ["ring","surf"],
 		}
 		var seen = []
 		for i in book.ENTRIES.size():
@@ -91,12 +93,13 @@ func run():
 			book.animate(hud,0.12)
 		for missing in arrivals.values():
 			check(false,"Missing profile for %s" % missing[0])
-		var ringmaster = book.ENTRIES[-2]
+		var ringmaster = book.ENTRIES[-3]
 		check(ringmaster.kind == 19 and "Clowns" in ringmaster.behavior and "charge" in ringmaster.behavior
 			and "sideways" in ringmaster.tip,"Explain the Ringmaster's summons, charge and dodge")
-		var last = book.ENTRIES.back()
-		check(last.kind == 20 and last.kind == game.BOSSES.back() and
-			game.District.LEVELS.back().title == "Central Station","End with the station boss")
+		var last = book.ENTRIES[-2]
+		check(last.kind == 20 and last.kind == game.BOSSES[5] and
+			game.District.LEVELS[5].title == "Central Station","Keep the station boss")
+		check(book.ENTRIES.back().kind == 28 and game.BOSSES.back() == 28,"End with the Captain")
 		check("passengers" in last.behavior and "charge" in last.behavior and "trains" in last.behavior
 			and "sideways" in last.tip,"Explain the Conductor's calls, charge and dodge")
 		key(view,KEY_RIGHT)
