@@ -37,7 +37,7 @@ func run():
 		push_error("The title needs an About button")
 		quit(1)
 		return
-	check(ProjectSettings.get_setting("application/config/version")=="1.2.0","Show release v1.2.0")
+	check(ProjectSettings.get_setting("application/config/version")=="1.3.0","Show release v1.3.0")
 	for size in [Vector2i(1280,720),Vector2i(1261,1386)]:
 		view.size = size
 		await process_frame

@@ -2,9 +2,63 @@
 
 Granny has a jar of jam, a helicopter on standby, and a horde of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
 
+**[Download v1.3.0](#prebuilt-downloads)** · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source)
+
 ![Granny vs Zombies 3D title screen showing Granny and three zombies on a rainy street](.github/images/title.png)
 
+## Play v1.3.0
+
+**The last train is still running.** In [Central Station](#central-station), listen for the horn, lead the horde onto the tracks and slip into an underpass. Face **The Conductor** on wave ten. The campaign now spans **six districts and 45 waves**, from five in Willow Park to ten at the station.
+
+- **Bring a [companion](#companions).** Take the Dog, Cat, Drone or Medic into either mode. Each has a different job, three upgrade tiers and a choice of colors.
+- **Meet [five new zombies](#new-enemies).** The Spider crawls under the crowd, the Thief runs off with your cash, and the Necromancer brings fallen enemies back. Watch for the Firefighter and the teleporting Magician, too.
+- **Take two [missions](#optional-missions) at once.** Escort survivors to safety, earn a daily bonus and use overtime to finish a contract after the last wave.
+- **[Go inside](#exploring-buildings).** Open garage doors, break windows, search cupboards and move furniture to uncover hidden supplies. Zombies can follow you in.
+- **Beat your [personal bests](#career-and-achievements).** Track survival time, favorite equipment, district completion and defeats by zombie type.
+
+Storms now bend the grass, blow leaves across wet streets and light up rooftops. The camera starts at its widest view. Scroll in for a closer look.
+
+### Prebuilt downloads
+
+Each download includes all six campaign districts and Endless Mode. You don't need Godot or Blender to play.
+
+- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.3.0/Granny-vs-Zombies-3D-v1.3.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
+- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.3.0/Granny-vs-Zombies-3D-v1.3.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
+- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.3.0/Granny-vs-Zombies-3D-v1.3.0-macos-arm64.zip)** — The ZIP contains `Granny vs Zombies 3D.app`. This build is **ad hoc signed, not notarized by Apple**. Gatekeeper may block it. For a notarized build, use [v1.2.0](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.2.0), which does not include the new features.
+
+[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.3.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.3.0/SHA256SUMS.txt)
+
 ## Gameplay
+
+<a href=".github/images/central-station.png"><img src=".github/images/central-station.png" alt="The express passes the clock hall as a Necromancer, a Spider Zombie and a Firefighter close in on Granny beside a blue-lit underpass"></a>
+
+**Central Station** · The express arrives on wave four. Follow the blue lights to cross under the tracks.
+
+<table>
+  <tr>
+    <td width="50%">
+      <a href=".github/images/conductor.png"><img src=".github/images/conductor.png" alt="The Conductor and three undead passengers face Granny in front of the train on wave ten"></a>
+      <strong>Wave 10</strong> · The Conductor calls in passengers
+    </td>
+    <td width="50%">
+      <a href=".github/images/new-zombies.png"><img src=".github/images/new-zombies.png" alt="The Zombiepedia shows the hooded Necromancer, its revival ability and Granny’s tip"></a>
+      <strong>Zombiepedia</strong> · Meet the Necromancer
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <a href=".github/images/companions.png"><img src=".github/images/companions.png" alt="The depot roster shows the Dog, Cat, Drone and Medic with the Dog’s color and upgrade options"></a>
+      <strong>Companions</strong> · Choose your sidekick at the depot
+    </td>
+    <td width="50%">
+      <a href=".github/images/inside.png"><img src=".github/images/inside.png" alt="The roof cuts away as Granny searches a cabinet beside a fridge and bookcase in Willow Park"></a>
+      <strong>Willow Park</strong> · Searching a house for supplies
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>More screenshots from the other districts</summary>
 
 <table>
   <tr>
@@ -41,19 +95,7 @@ Granny has a jar of jam, a helicopter on standby, and a horde of zombies between
   </tr>
 </table>
 
-## Play v1.2.0
-
-**New in v1.2.0:** Ride out five waves at the [Abandoned Carnival](#abandoned-carnival) and face the Ringmaster. Back at the depot, take on [missions](#optional-missions), upgrade your gear, and unlock outfits. Press **F1** on the title or pause screen to [customize controls, audio, graphics, and accessibility](#settings).
-
-### Prebuilt downloads
-
-All three downloads include the five campaign districts and Endless Mode. You don't need Godot or Blender to play.
-
-- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.2.0/Granny-vs-Zombies-3D-v1.2.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
-- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.2.0/Granny-vs-Zombies-3D-v1.2.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
-- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.2.0/Granny-vs-Zombies-3D-v1.2.0-macos-arm64.zip)** — The ZIP contains `Granny vs Zombies 3D.app`. This build is signed with a Developer ID and **notarized by Apple**, so it opens without Gatekeeper warnings.
-
-[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.2.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.2.0/SHA256SUMS.txt)
+</details>
 
 ### Run from source
 
@@ -76,7 +118,7 @@ godot --path .
 
 On the title screen, select **Zombiepedia** or press **Z** to meet the enemies and bosses. Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
 
-Choose **Play** and use **Q / R** at the depot to select a district. In the current source, each district adds one wave. The **v1.2.0 downloads** have five districts with five waves each and do not include Central Station.
+Choose **Play** and use **Q / R** at the depot to select a district. Each district adds one wave. You can start in any district.
 
 | District | Difficulty | Waves | Final boss |
 | --- | --- | ---: | --- |
@@ -106,7 +148,7 @@ Click a station or its label, use its shortcut, or walk up and press **Space**. 
 
 **Lime Dash** adds 25% movement speed, **Berry Rush** halves the Jam Burst cooldown, and **Peach Pull** extends pickup range by 1.5 m. Drinks work alongside permanent perks. An unused drink stays queued between sessions, but leftover time doesn't carry over to another run.
 
-### Companions (source build)
+### Companions
 
 In the depot, press **C** or click **Companions**. Choose a card with the mouse, **1–4** or the arrow keys. Press **Enter** to equip one companion for Play and Endless, or confirm the equipped card to go solo. **Esc** closes the roster without changing who comes along.
 
@@ -131,7 +173,7 @@ Upgrades carry over between runs. They increase how much ammo or fuel you can ca
 
 ### Optional missions
 
-In the source build, press **B** at the depot to open the mission board. Browse with the arrows or click a row. **Enter** sets your primary contract (mint). **Space** adds or replaces a second contract (gold); select it again and press **Space** to remove it. Choose **No mission** and press **Enter** to clear both. **Tab** or a click on the depot card still cycles the primary.
+Press **B** at the depot to open the mission board. Browse with the arrows or click a row. **Enter** sets your primary contract (mint). **Space** adds or replaces a second contract (gold); select it again and press **Space** to remove it. Choose **No mission** and press **Enter** to clear both. **Tab** or a click on the depot card still cycles the primary.
 
 **Daily challenge:** The board highlights one contract worth an extra **$250**. Finish it in either slot for the bonus, once per day per profile. The featured mission rotates at midnight UTC. A run keeps the challenge it started with.
 
@@ -162,9 +204,9 @@ Both modes earn XP. Each zombie is worth **5 XP** (a boss is worth **50 XP** ins
 
 In **Play**, win a district for one star. Earn one extra star for completing at least one mission and another for finishing with at least half your max health. For all three, do both in the same winning run. Only your best rating counts.
 
-Career tracking starts in v1.2.0. Progress saves locally in `user://career.cfg` at wave checkpoints and when you leave a run. Your existing gear and Endless records stay separate.
+Career progress saves locally in `user://career.cfg` at wave checkpoints and when you leave a run. Your existing gear and Endless records stay separate.
 
-### Exploring buildings (source build)
+### Exploring buildings
 
 Look for the teal house with a red garage northeast of the **Willow Park** fountain or east of the fountain in **Motor Row**’s northern park. Walk through the open front door. The roof cuts away, but the wave keeps going and zombies can follow you inside.
 
@@ -190,7 +232,7 @@ Listen for *Last Ride at Midnight*, a music-box waltz that builds as the crowd c
 
 ### Central Station
 
-Press **Q** once from Willow Park to reach **Central Station** in the source build. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
+Press **Q** once from Willow Park to reach **Central Station**. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
 
 When you hear the station announcement, look for arrows along the rails. The horn sounds one second before the express enters. Lead the horde onto the marked track: trains take out ordinary zombies, but spare Granny, bosses and anyone underground.
 
@@ -220,7 +262,7 @@ The theme picks up a driving rhythm as zombies close in, adds a third layer for 
 
 ### New enemies
 
-These enemies join the campaign and enter the Endless spawn pool in the same waves.
+The **Spider Zombie**, **Firefighter**, **Thief**, **Magician** and **Necromancer** join the roster in v1.3.0. The table shows when each specialist can first appear in Play and Endless.
 
 | First wave | Enemy | What to watch for |
 | --- | --- | --- |
@@ -251,7 +293,7 @@ Click **Settings** or press **F1** on the title or pause screen. Changes take ef
 
 Use **Tab** or **Shift+Tab** to change tabs, the **arrow keys** to move or adjust values, and **Enter** to select. **R** restores defaults for the current settings tab after confirmation. It never resets game progress.
 
-**Reset all progress (source build):** From the title screen, open **Settings → Game Data → Reset All Progress**. Hold the red button or **Enter** for three seconds to confirm. Release early to stop the hold, or press **Esc** to cancel.
+**Reset all progress:** From the title screen, open **Settings → Game Data → Reset All Progress**. Hold the red button or **Enter** for three seconds to confirm. Release early to stop the hold, or press **Esc** to cancel.
 
 This permanently clears your local career, stars, achievements, Endless records, gear, ammo, upgrades, perks, drinks, outfits and companion progress. You start solo with **$200** and the **Preserver**. Audio, graphics, accessibility and control bindings stay in `user://settings.cfg`.
 
@@ -311,7 +353,7 @@ Godot signs macOS exports ad hoc, and Gatekeeper blocks those. [scripts/release-
 2. Run the script:
 
    ```sh
-   VERSION=1.2.0 \
+   VERSION=1.3.0 \
    ASC_KEY_PATH=~/.private_keys/AuthKey_XXXXXXXXXX.p8 ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=<issuer-uuid> \
    scripts/release-macos.sh path/to/export
    ```
