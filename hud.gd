@@ -1,5 +1,6 @@
 extends Control
 
+const TITLE_LOGO = preload("res://art/title.webp")
 const INK = Color("1b112b")
 const PAPER = Color("fff3d4")
 const GOLD = Color("ffce46")
@@ -178,41 +179,9 @@ func skull(at, tint):
 		draw_line(at+Vector2(s*2,8),at+Vector2(s*2,12),INK,1.2)
 	draw_circle(at+Vector2(0,5),1.22,INK)
 
-func logo(center, k):
-	# A two-pass outline ties the individual tilted letters together.
-	for pass_id in 2:
-		for row in 2:
-			var word = ["GRANNY","ZOMBIES"][row]
-			var px = [97,84][row]
-			var total = 0.0
-			for c in word:
-				total += heavy.get_string_size(c,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x-2
-			var x = -total/2
-			for i in word.length():
-				var c = word[i]
-				var w = heavy.get_string_size(c,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x-2
-				var offset = x+w*0.5
-				var p = center + Vector2(offset,(-59 if row==0 else 50)+0.00032*offset*offset-0.085*offset)*k
-				draw_set_transform(p,-0.085+sin(i*4.8+row)*0.064,Vector2(k,k*1.14))
-				if pass_id == 0:
-					label(c,Vector2(0,9),px,INK,12,heavy)
-					label(c,Vector2.ZERO,px,INK,10,heavy)
-				else:
-					label(c,Vector2(0,6),px,Color("d56827" if row == 0 else "488844"),0,heavy)
-					label(c,Vector2.ZERO,px,GOLD if row == 0 else LIME,0,heavy)
-				x += w
-	draw_set_transform(center,-0.084,Vector2.ONE*k)
-	star(Vector2(0,2),44,INK,10)
-	star(Vector2(0,2),36,RED,10)
-	label("VS",Vector2(0,1),30,Color.WHITE,3,heavy)
-	for point in [Vector2(-216,-83),Vector2(202,-107),Vector2(229,21),Vector2(-211,105)]:
-		star(point,14+2*sin(time*3+point.x),PAPER)
-	draw_set_transform(center+Vector2(172,116)*k,-0.16,Vector2(k,k*1.14))
-	label("3D",Vector2(0,7),68,INK,10,heavy)
-	label("3D",Vector2.ZERO,68,INK,9,heavy)
-	label("3D",Vector2(0,5),68,Color("d56827"),0,heavy)
-	label("3D",Vector2.ZERO,68,GOLD,0,heavy)
-	draw_set_transform(Vector2.ZERO)
+func logo(center: Vector2, height: float):
+	var extent := TITLE_LOGO.get_size() * (height / TITLE_LOGO.get_height())
+	draw_texture_rect(TITLE_LOGO,Rect2((center-extent/2).round(),extent),false)
 
 func action(at, text, show_arrow := true):
 	button = Rect2(at-Vector2(149,36),Vector2(298,72))
@@ -605,7 +574,7 @@ func draw_about():
 	pill(panel.grow(8),INK,37)
 	pill(panel.grow(3),Color("795475"),32)
 	pill(panel,Color("241d34"),29)
-	logo(c+Vector2(0,-184),0.56)
+	logo(c+Vector2(0,-184),148)
 	pill(centered(Rect2(-54,-101,108,32)),INK,15)
 	label("v"+ProjectSettings.get_setting("application/config/version"),c+Vector2(0,-85),18,LIME,0)
 	label("CREATED BY",c+Vector2(0,-35),15,GOLD,0)
@@ -651,10 +620,14 @@ func _draw():
 		draw_about_button()
 		draw_settings_button()
 		career_view.button(self)
-		var tall = size.y > 982
 		var play = play_center()
-		var k = 1.07 if tall else 1.0
-		logo(Vector2(play.x,center.y-(size.y*0.313 if tall else 89)),k)
+		if size.y > 982:
+			# Keep the centered logo below the menu row and above the characters.
+			var top = settings_button().end.y + 20
+			var height := minf(320,roundf(size.y*0.21))
+			logo(Vector2(play.x,top+height/2),height)
+		else:
+			logo(Vector2(play.x,center.y-89),300)
 		action(play,"PLAY",false)
 		chip(endless_button(),"ENDLESS",BLUE)
 		controls()
