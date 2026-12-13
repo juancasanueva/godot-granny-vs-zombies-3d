@@ -21,8 +21,14 @@ const CAST := [
 	preload("res://models/cast/medic.glb"),
 	preload("res://models/cast/mime.glb"),
 	preload("res://models/cast/ringmaster.glb"),
+	preload("res://models/cast/conductor.glb"),
 ]
 const DOG = 11
+const CONDUCTOR = 20
+const PASSENGER_KIT = {
+	"PassengerHat": "Body/Chest/Head",
+	"Suitcase": "Body/Chest/SleeveR/HandR",
+}
 const FLINCH_TIME = 0.42
 const LAND_TIME = 0.59
 const DOWN_TIME = 1.48
@@ -32,7 +38,7 @@ const PROPS = [&"Preserver", &"Sherbet", &"Honeycomb", &"Blueberry", &"Pepper", 
 func actor(parent, kind: int) -> Node3D:
 	var root: Node3D = group(parent)
 	root.scale *= [1.0, 0.96, 0.80, 1.22, 1.75, 1.82, 1.65, 0.92, 0.99, 1.03, 1.09, 0.81, 0.92, 1.8,
-		0.94, 0.93, 0.89, 0.97, 0.96, 1.86][kind]
+		0.94, 0.93, 0.89, 0.97, 0.96, 1.86, 1.9][kind]
 	var shadow = shade(root, Vector3(0,0.038,0), 1.055, 0.88)
 	shadow.name = "FootShadow"
 	if kind == DOG:
@@ -40,6 +46,9 @@ func actor(parent, kind: int) -> Node3D:
 	if kind == 0:
 		hoop(root, Vector3(0,0.043,0), 0.69, 0.018, "+ffbb48").name = "FootRing"
 	var body: Node3D = CAST[kind].instantiate()
+	if kind == CONDUCTOR:
+		for item in PASSENGER_KIT:
+			body.get_node(item).free()
 	body.name = "Body"
 	root.add_child(body)
 	root.set_meta("kind", kind)
@@ -62,6 +71,20 @@ func actor(parent, kind: int) -> Node3D:
 		equip(root, 1)
 	pose(root, 0.0, 0.0, 0.0, 0.0)
 	return root
+
+# The kit shares the boss GLB, but each accessory follows a Walker joint.
+func dress_passenger(node: Node3D):
+	node.set_meta("passenger",true)
+	var costume = CAST[CONDUCTOR].instantiate()
+	for item in PASSENGER_KIT:
+		var part = costume.get_node(item)
+		part.owner = null
+		costume.remove_child(part)
+		node.get_node(PASSENGER_KIT[item]).add_child(part)
+		var dye = part.mesh.surface_get_material(0)
+		dye.vertex_color_use_as_albedo = true
+		dye.vertex_color_is_srgb = false
+	costume.free()
 
 func equip(actor: Node3D, slot: int) -> MeshInstance3D:
 	var grip = actor.get_node("Body/Chest/Grip")
@@ -105,7 +128,7 @@ func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: flo
 		chest.get_node("HindR").rotation.x = -0.74*swing-0.35*passing
 		return
 	var reach := [0.47, 0.37, 0.61, 0.32, 0.36, 0.44, 0.34, 0.38, 0.51, 0.35, 0.3, 0.0, 0.55, 0.34,
-		0.55, 0.38, 0.45, 0.42, 0.35, 0.41][kind] as float
+		0.55, 0.38, 0.45, 0.42, 0.35, 0.41, 0.43][kind] as float
 	# Lift the trailing heel just before the knee comes through.
 	_step(body.get_node("Left"), body.get_node("Left/BootL"), swing, passing, reach)
 	_step(body.get_node("Right"), body.get_node("Right/BootR"), -swing, -passing, reach)
@@ -125,6 +148,9 @@ func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: flo
 	head.get_node("Jaw").rotation.x = 0.103 * breath + 0.27 * attack
 	_reach(chest.get_node("SleeveL"), chest.get_node("SleeveL/HandL"), swing, passing, attack)
 	_reach(chest.get_node("SleeveR"), chest.get_node("SleeveR/HandR"), -swing, -passing, attack)
+	if kind == CONDUCTOR:
+		var lantern = chest.get_node("SleeveL/HandL/Lantern")
+		lantern.rotation.x = -0.33*passing + 0.18*breath
 	var bell = chest.get_node_or_null("SleeveL/HandL/Bell")
 	if bell:
 		bell.rotation.x = -0.18*passing

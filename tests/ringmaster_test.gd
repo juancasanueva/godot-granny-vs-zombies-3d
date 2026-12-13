@@ -33,7 +33,7 @@ func run():
 	game.endless = game.endless.get_script().new()
 	if "career" in game:
 		game.career = game.career.get_script().new()
-	if game.District.LEVELS.size() != 5 or game.BOSSES.size() != 5:
+	if game.District.LEVELS.size() < 5 or game.BOSSES.size() < 5:
 		push_error("Missing Abandoned Carnival and its boss")
 		quit(1)
 		return
@@ -87,7 +87,7 @@ func run():
 	game.damage(boss,Vector3.RIGHT,boss.hp,1)
 	game.loot.clear()
 	game.step(0.02,Vector2.ZERO,false,true)
-	check(not boss.lane.visible and game.mode == "won","Defeat clears the lane and finishes the campaign")
+	check(not boss.lane.visible and game.mode == "won","Defeat clears the lane and finishes the carnival")
 	if "career" in game:
 		check(game.career.stars[4] > 0,"Carnival awards district stars")
 	game.free()
