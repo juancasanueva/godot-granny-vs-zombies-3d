@@ -33,6 +33,12 @@ Granny has a jar of jam, a helicopter on standby, and five waves of zombies betw
       <strong>Downtown</strong> · The Foreman’s ground slam outside Night Mart
     </td>
   </tr>
+  <tr>
+    <td colspan="2">
+      <a href=".github/images/abandoned-carnival.png"><img src=".github/images/abandoned-carnival.png" alt="Granny fires at approaching zombies beneath the glowing Ferris wheel, with a ticket booth and a popcorn truck nearby"></a>
+      <strong>Abandoned Carnival</strong> · First wave under the Ferris wheel
+    </td>
+  </tr>
 </table>
 
 ## Play v1.2.0
