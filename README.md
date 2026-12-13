@@ -35,17 +35,19 @@ Granny has a jar of jam, a helicopter on standby, and five waves of zombies betw
   </tr>
 </table>
 
-## Play v1.1.0
+## Play v1.2.0
+
+**New in v1.2.0:** Ride out five waves at the [Abandoned Carnival](#abandoned-carnival) and face the Ringmaster. Back at the depot, take on [missions](#optional-missions), upgrade your gear, and unlock outfits. Press **F1** on the title or pause screen to [customize controls, audio, graphics, and accessibility](#settings).
 
 ### Prebuilt downloads
 
-Download the game for your system. All three builds include Downtown, all four bosses, and Endless Mode. You don't need Godot or Blender to play.
+All three downloads include the five campaign districts and Endless Mode. You don't need Godot or Blender to play.
 
-- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.1.0/Granny-vs-Zombies-3D-v1.1.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
-- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.1.0/Granny-vs-Zombies-3D-v1.1.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
-- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.1.0/Granny-vs-Zombies-3D-v1.1.0-macos-arm64.zip)** — Unzip and open `Granny vs Zombies 3D.app`. The app is signed with a Developer ID and notarized by Apple.
+- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.2.0/Granny-vs-Zombies-3D-v1.2.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
+- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.2.0/Granny-vs-Zombies-3D-v1.2.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
+- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.2.0/Granny-vs-Zombies-3D-v1.2.0-macos-arm64.zip)** — The ZIP contains `Granny vs Zombies 3D.app`. This build is ad-hoc signed, **not notarized**. macOS may block it from opening.
 
-[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.1.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.1.0/SHA256SUMS.txt)
+[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.2.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.2.0/SHA256SUMS.txt)
 
 ### Run from source
 
@@ -66,15 +68,15 @@ godot --path .
 
 ### Your first run
 
-On the title screen, select **Zombiepedia** or press **Z** to meet the cast (13 enemies in v1.1.0, 19 when running from source). Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
+On the title screen, select **Zombiepedia** or press **Z** to meet all 19 enemies and bosses. Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
 
-Choose **Play** for five waves per district. Start with **Willow Park** (Normal). Use **Q / R** at the depot to cycle through districts. After Willow Park come **Motor Row** (Hard), **Hollow Hill** (Nightmare) and **Downtown** (Chaos). The source build adds **Abandoned Carnival** (Mayhem).
+Choose **Play** for five waves per district. Start with **Willow Park** (Normal). Use **Q / R** at the depot to cycle through districts. After Willow Park come **Motor Row** (Hard), **Hollow Hill** (Nightmare), **Downtown** (Chaos), and **Abandoned Carnival** (Mayhem).
 
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
 - **Enter** puts Granny in the blue boarding ring. Stay inside for three seconds to launch, or step out to cancel.
 
-### Around the depot (run from source)
+### Around the depot
 
 Click a station or its label, use its shortcut, or walk up and press **Space**. Use the arrow keys to browse, **Enter** to confirm, and **Esc** to go back.
 
@@ -87,7 +89,7 @@ Click a station or its label, use its shortcut, or walk up and press **Space**. 
 
 **Lime Dash** adds 25% movement speed, **Berry Rush** halves the Jam Burst cooldown, and **Peach Pull** extends pickup range by 1.5 m. Drinks work alongside permanent perks. An unused drink stays queued between sessions, but leftover time doesn't carry over to another run.
 
-### Armory upgrades (run from source)
+### Armory upgrades
 
 Open the Armory with **E**, select an item you own, then press **U** or click **Upgrade**. You can upgrade all nine items without changing your loadout. The stars on each card and the colored bands on Granny's gear show its tier.
 
@@ -99,7 +101,7 @@ Open the Armory with **E**, select an item you own, then press **U** or click **
 
 Upgrades carry over between runs. They increase how much ammo or fuel you can carry, but don't refill it. Press **R** to buy a refill.
 
-### Optional missions (run from source)
+### Optional missions
 
 In **Play**, press **Tab** or click the mission card at the depot to cycle through five missions or select **No mission**. All five districts offer the same choices. Follow the mint arrow and minimap marker to the glowing ring. You can keep moving and attacking inside it.
 
@@ -113,7 +115,7 @@ In **Play**, press **Tab** or click the mission card at the depot to cycle throu
 
 Completing a mission pays once and recharges Jam Burst. You still need to survive all five waves, even if you reach the helipad. Missing a mission doesn't stop the run. **Endless** has no missions.
 
-### Career and achievements (run from source)
+### Career and achievements
 
 Press **C** or click **Career** on the title screen to see your level, lifetime stats, eight achievements, and best star rating for each district.
 
@@ -121,7 +123,7 @@ Both modes earn XP. Each zombie is worth **5 XP** (a boss is worth **50 XP** ins
 
 In **Play**, win a district for one star. Earn one extra star for completing the mission and another for finishing with at least half your max health. For all three, do both in the same winning run. Only your best rating counts.
 
-Career tracking starts with this build. Progress saves locally in `user://career.cfg` at wave checkpoints and when you leave a run. Your existing gear and Endless records stay separate.
+Career tracking starts in v1.2.0. Progress saves locally in `user://career.cfg` at wave checkpoints and when you leave a run. Your existing gear and Endless records stay separate.
 
 ### Downtown
 
@@ -131,7 +133,7 @@ The other blocks have boarded-up shops, gas stations, and construction sites. Wh
 
 **The Foreman** closes wave five. When he lifts his fists, step between the orange lanes before the pavement erupts. At half health he marks five lanes instead of three. Back away to give yourself more room.
 
-### Abandoned Carnival (run from source)
+### Abandoned Carnival
 
 Press **Q** once from Willow Park to board for **Abandoned Carnival** (Mayhem). The Ferris wheel turns above the entrance. Follow the flickering lights to the haunted house, bumper cars, food trucks and ticket booths. Breaking an attraction opens a shortcut for Granny **and** the horde. The rides return on the next run.
 
@@ -149,7 +151,7 @@ The depot shows your best score and highest wave reached for each district. Thes
 
 In both modes, rain builds into downpours. Lightning flashes before the thunder rolls in. A nearby strike can knock out the streetlights for a few seconds. Granny’s light, traffic signals, and fires stay on until power returns.
 
-### Streets that change during a run (run from source)
+### Streets that change during a run
 
 Lightning throws long shadows from different directions. Granny and nearby zombies leave wet footprints, and their steps kick up more spray in a downpour. Defeated zombies recoil and tumble in the direction of the hit. Dogs roll onto their sides, while the biggest zombies take longer to fall.
 
@@ -159,7 +161,7 @@ Cars on the road and in parking lots start smoking when hit and explode on the e
 
 The theme picks up a driving rhythm as zombies close in, adds a third layer for bosses, then settles back down when the street clears. Listen for the helicopter at the depot and nighttime sounds in town. Each enemy type has a distinct call.
 
-### New enemies (run from source)
+### New enemies
 
 These five join the campaign and enter the Endless spawn pool in the same waves.
 
@@ -173,7 +175,7 @@ These five join the campaign and enter the Endless spawn pool in the same waves.
 
 Granny’s synthesized one-liners have on-screen captions. Press **M** to mute or restore all audio. Music, voices, and ambience are bundled with the game and play offline.
 
-### Settings (run from source)
+### Settings
 
 Click **Settings** or press **F1** on the title or pause screen. Changes take effect immediately. Choose **Done** or press **Esc** to save and return. A paused run stays paused.
 
@@ -242,7 +244,7 @@ Godot signs macOS exports ad hoc, and Gatekeeper blocks those. [scripts/release-
 2. Run the script:
 
    ```sh
-   VERSION=1.1.0 \
+   VERSION=1.2.0 \
    ASC_KEY_PATH=~/.private_keys/AuthKey_XXXXXXXXXX.p8 ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=<issuer-uuid> \
    scripts/release-macos.sh path/to/export
    ```
