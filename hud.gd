@@ -213,16 +213,17 @@ func logo(center, k):
 	label("3D",Vector2.ZERO,68,GOLD,0,heavy)
 	draw_set_transform(Vector2.ZERO)
 
-func action(at, text):
+func action(at, text, show_arrow := true):
 	button = Rect2(at-Vector2(149,36),Vector2(298,72))
 	var rect = button.grow(3*focus)
 	pill(rect.grow(5),INK,24)
 	pill(Rect2(rect.position+Vector2(0,5),rect.size),Color("b45621"),19)
 	pill(rect,GOLD.lerp(PAPER,focus*0.38),18)
 	pill(Rect2(rect.position+Vector2(6,4),Vector2(rect.size.x-12,7)),Color("ffea89"),6)
-	var tri = PackedVector2Array([at+Vector2(106,-11),at+Vector2(106,12),at+Vector2(123,1)])
-	draw_colored_polygon(tri,INK)
-	label(text,at-Vector2(10,0),30,INK,0,heavy)
+	if show_arrow:
+		var tri = PackedVector2Array([at+Vector2(106,-11),at+Vector2(106,12),at+Vector2(123,1)])
+		draw_colored_polygon(tri,INK)
+	label(text,at-Vector2(10,0) if show_arrow else at,30,INK,0,heavy)
 
 func play_center():
 	if size.y > 982:
@@ -619,9 +620,8 @@ func _draw():
 		var play = play_center()
 		var k = 1.07 if tall else 1.0
 		logo(Vector2(play.x,center.y-(size.y*0.313 if tall else 89)),k)
-		action(play,"PLAY")
+		action(play,"PLAY",false)
 		chip(endless_button(),"ENDLESS",BLUE)
-		label("Enter   Play     •     E   Endless",play+Vector2(0,136),18,PAPER,3)
 		controls()
 		return
 	if game.mode in ["depot","shop","perks"]:
