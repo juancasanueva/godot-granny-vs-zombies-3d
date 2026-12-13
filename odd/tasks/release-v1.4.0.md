@@ -9,10 +9,10 @@ S3. “Also release binaries for linux, windows and  mac, like we did for the pr
 S4. “I will sign and notarize in my mac.” — Leave Developer ID signing and notarization to the user. Do not claim Apple notarization before verification.
 
 ## Tasks
-T1 S1 inline, verified: version and About regression; commit pending.
-T2 S2 S4 inline README, delegated external capture, verified; commit pending.
-T3 S3 S4 delegated long suite and package builds, suite run, exports and independent item 5 verification passed for local artifacts.
-T4 S1–S4 inline, active: publish reviewed commit, annotated tag and checked release assets only after remote authorization.
+T1 S1 inline, verified: version and About regression; commit e4d13a9.
+T2 S2 S4 inline README, delegated external capture, verified; commit e4d13a9.
+T3 S3 S4 delegated long suite and package builds, suite run, exports and independent item 5 verification passed for the local artifacts of e4d13a9.
+T4 S1–S4 inline, verified: published e4d13a9 as v1.4.0 and verified all four GitHub downloads.
 
 ## Log
 L1. lets release v1.4.0. Update the version to v1.4.0, Update the README with the new features, and an image of the new level. Also release binaries for linux, windows and  mac, like we did for the previous versions.
@@ -23,3 +23,6 @@ L5. 2026-12-13. Added a 1600×900 Godot capture of the Surfer and Lifeguard at D
 L6. 2026-12-13. “yes” authorized official Godot export template download and configured GitHub SSH and CLI for publishing v1.4.0 on juancasanueva/godot-granny-vs-zombies-3d with the three archives and SHA-256 checksums. The user will replace macOS after signing and notarization. Origin main matches e329599. No v1.4.0 tag, branch or existing release found on GitHub.
 L7. Verified SHA-512 of the official Godot 4.7.2 template download. Scratch import and desktop exports passed after enabling mobile texture import and selecting the arm64 slice of the Mac template in scratch only. All three builds include v1.4.0, 339 resources, Controls.md, game and Godot notices. Parent reran sha256sum -c SHA256SUMS.txt: 3/3 OK. Extracted Linux x86_64 executable --headless --quit-after 5 exited 0. Windows x64 unsigned and macOS 13+ arm64 ad-hoc signed, not notarized; neither tested natively. Pre-publication rollback boundary: version, About test, README, image and this log together; leave prior releases untouched.
 L8. Independent local verification passed S1–S4 including packaged versions, arch, permissions, notices, PCK contents, resource hashes, screenshot, README, release notes, checksum and Linux smoke checks. Parent rechecked About, README and 3/3 hashes. Pending commit, release review and GitHub publication.
+L9. Release candidate e4d13a9, 74 authored line changes. Risk item 5: high_risk review due for release. Awaiting native review decision before GitHub publication.
+L10. 2026-12-13. “1” granted review of e4d13a9. Risk, readability and reliability returned no findings; approval acknowledged. Pushed the reviewed commit to main and the annotated tag v1.4.0 together.
+L11. 2026-12-13. Verified the four draft digests and release notes before publishing https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.4.0 as latest (480653847). Confirmed the tagged screenshot, downloaded all published assets and rechecked SHA256SUMS.txt against all three archives. The user will handle Mac signing and notarization; when replacing that ZIP, update its checksum and the signing notes.
