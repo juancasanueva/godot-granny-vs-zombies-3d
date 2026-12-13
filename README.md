@@ -91,6 +91,7 @@ Choose **Play** and use **Q / R** at the depot to select a district. In the curr
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
 - **Enter** puts Granny in the blue boarding ring. Stay inside for three seconds to launch, or step out to cancel.
 - Press **Esc** or click **BACK ESC** in the top-right corner of the depot to return to the title screen.
+- On **Game Over**, **District Saved**, or **Town Saved**, click **BACK TO TITLE** or press **Esc** to return to the title screen. **TO DEPOT** takes you back to gear up.
 
 ### Around the depot
 
@@ -273,7 +274,7 @@ These are the defaults. Remaps apply during runs; depot and menu shortcuts stay 
 | Right mouse button | Use Jam Burst |
 | Mouse wheel | Gameplay starts at the widest view. Scroll up to zoom in, down to zoom out. |
 | Esc / P | Pause or resume |
-| Q while paused | Return to the title |
+| Q or **BACK TO TITLE** while paused | Save progress and return to the title screen |
 | M | Toggle sound |
 
 ### Make the most of each wave

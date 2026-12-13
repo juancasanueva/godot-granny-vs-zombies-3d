@@ -49,6 +49,21 @@ func run():
 			game.step(1./60,Vector2.ZERO,false,false)
 			await process_frame
 		check(game.mode == "won" and game.wave == total, "%s ends on wave %d" % [name,total])
+		if level == 0 or level == totals.size()-1:
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.position = game.hud.back_to_title_button().get_center()
+			game._unhandled_input(click)
+			check(game.mode == "won","Mouse release keeps the victory screen open")
+			click.pressed = true
+			game._unhandled_input(click)
+			check(game.mode == "title","Back to Title leaves the victory screen for %s" % name)
+		elif level in [1,2]:
+			var key := InputEventKey.new()
+			key.pressed = true
+			key.keycode = KEY_ESCAPE if level == 1 else KEY_ENTER
+			game._unhandled_input(key)
+			check(game.mode == ("title" if level == 1 else "depot"),"Victory shortcuts still work for %s" % name)
 	game.queue_free()
 	await process_frame
 	print("Campaign waves: ", "FAILED" if failed else "OK")

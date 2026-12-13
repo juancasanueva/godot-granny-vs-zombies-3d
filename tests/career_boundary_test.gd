@@ -64,6 +64,21 @@ func run():
 	check(g.hud.career_view.page == 2 and g.hud.book.ENTRIES.size() == 25,"Zombies page and wraparound")
 	key(KEY_ESCAPE)
 	check(not g.hud.career_open and g.hud.career_view.page == 0,"Back resets page")
+	g.start()
+	g.score = 950
+	key(KEY_ESCAPE)
+	check(not g.hud.back_to_title_button().grow(6).intersects(g.hud.settings_button().grow(3)),
+		"Hover outlines leave space between Back to Title and Settings")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = g.hud.size/2 + Vector2(0,146)
+	g._unhandled_input(click)
+	check(g.mode == "pause","Releasing the mouse does not quit a paused run")
+	click.pressed = true
+	g._unhandled_input(click)
+	check(g.mode == "title","Back to Title leaves the pause screen")
+	g.progress_store.open(g,path)
+	check(g.career.records.scores.get(0) == 950,"Pause button saves the run before returning to title")
 	for file in g.progress_store.FILES:
 		if FileAccess.file_exists(path.path_join(file)):
 			DirAccess.remove_absolute(path.path_join(file))

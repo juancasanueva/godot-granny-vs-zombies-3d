@@ -440,10 +440,13 @@ func _unhandled_input(event):
 	if hud.menu.handle(self,event,code,click):
 		return
 	# Menu shortcuts take precedence over gameplay remaps.
-	if mode == "pause" and code == KEY_Q:
-		checkpoint()
-		title()
-		return
+	if mode in ["pause","lost","won"]:
+		var back_clicked = click and hud.back_to_title_button().has_point(event.position)
+		if back_clicked or (mode == "pause" and code == KEY_Q):
+			if mode == "pause":
+				checkpoint()
+			title()
+			return
 	var binds = settings.bindings
 	var toggle_sound = binds.matches("mute",event) if mode == "play" else code == KEY_M
 	if toggle_sound:

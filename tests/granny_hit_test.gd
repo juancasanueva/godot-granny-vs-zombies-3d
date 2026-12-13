@@ -31,6 +31,8 @@ func run():
 	game = load("res://street.tscn").instantiate()
 	root.add_child(game)
 	game.armory = preload("res://armory.gd").new()
+	game.career = game.career.get_script().new()
+	game.endless = game.endless.get_script().new()
 	game.set_physics_process(false)
 	body = game.hero.get_node("Body")
 	var lids = body.get_node("Chest/Head/ClosedEyes")
@@ -75,5 +77,20 @@ func run():
 	check(game.mode == "depot" and not lids.visible and game.hero.get_node("FootRing").visible and body.rotation.is_zero_approx() and body.position.length() < 0.1, "Depot restores standing pose")
 	game.start()
 	check(game.health == 100 and game.hero.visible and body.scale.is_equal_approx(Vector3.ONE), "New run resets reactions")
+	game.finish("lost")
+	key(KEY_ESCAPE)
+	check(game.mode == "title","Escape still leaves Game Over")
+	for endless in [false,true]:
+		game.endless.active = endless
+		game.start()
+		game.finish("lost")
+		var click = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = game.hud.size/2 + Vector2(0,146)
+		game._unhandled_input(click)
+		check(game.mode == "lost","Mouse release does not leave Game Over")
+		click.pressed = true
+		game._unhandled_input(click)
+		check(game.mode == "title" and not game.endless.active,"Back to Title leaves Game Over in both modes")
 	print("Granny reactions: ", "FAILED" if failed else "passed")
 	quit(1 if failed else 0)

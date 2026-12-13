@@ -234,6 +234,9 @@ func play_center():
 func endless_button():
 	return Rect2(play_center()+Vector2(-149,54),Vector2(298,56))
 
+func back_to_title_button():
+	return Rect2(size/2+Vector2(-149,118),Vector2(298,56))
+
 func controls():
 	var binds = game.settings.bindings
 	var movement = []
@@ -524,7 +527,7 @@ func career_button():
 	return Rect2(30,26,242,48)
 
 func settings_button():
-	var at = size/2+Vector2(-107,175) if game.mode == "pause" else Vector2(286,26)
+	var at = size/2+Vector2(-107,192) if game.mode == "pause" else Vector2(286,26)
 	return Rect2(at,Vector2(214,48))
 
 func draw_settings_button():
@@ -701,7 +704,7 @@ func _draw():
 			summaries.append("%s: %s" % [m.TITLES[m.choice],result])
 		label("     •     ".join(summaries),center,18,MINT)
 	action(center+Vector2(0,64),"RESUME" if game.mode == "pause" else "TO DEPOT")
-	label("Q   Back to title" if game.mode == "pause" else "Esc   Back to title",center+Vector2(0,146),20)
+	chip(back_to_title_button(),"BACK TO TITLE",BLUE)
 	if game.mode == "pause":
 		draw_settings_button()
 	if not game.endless.active:
