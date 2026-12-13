@@ -1,0 +1,57 @@
+extends RefCounted
+
+const AUDIO = ["master","music","effects","voices","ambience"]
+const ACCESS = ["shake","flashes","captions","reticle"]
+const DEFAULTS = {
+	"master":100, "music":100, "effects":100, "voices":100, "ambience":100,
+	"quality":2, "shake":true, "flashes":true, "captions":true, "reticle":false
+}
+
+var values := DEFAULTS.duplicate()
+var bindings = preload("res://bindings.gd").new()
+var audio = preload("res://audio_levels.gd").new()
+var video = preload("res://video_settings.gd").new()
+var save_path := ""
+var save_error := false
+
+func setup(game):
+	audio.setup(game)
+	video.setup(game)
+	load_file("" if DisplayServer.get_name() == "headless" else "user://settings.cfg")
+
+func load_file(path: String):
+	save_path = path
+	save_error = false
+	var file := ConfigFile.new()
+	if not path.is_empty():
+		var error = file.load(path)
+		save_error = error != OK and error != ERR_FILE_NOT_FOUND
+	values = DEFAULTS.duplicate()
+	for id in values:
+		var value = file.get_value("options",id,DEFAULTS[id])
+		if typeof(value) != typeof(DEFAULTS[id]):
+			continue
+		if value is int and (value < 0 or value > (2 if id == "quality" else 100)):
+			continue
+		values[id] = value
+	var mapping = file.get_value("controls","keys",{})
+	bindings.restore(mapping if mapping is Dictionary else {})
+	apply()
+
+func save():
+	if save_path.is_empty():
+		return
+	var file := ConfigFile.new()
+	for id in values:
+		file.set_value("options",id,values[id])
+	file.set_value("controls","keys",bindings.keys)
+	save_error = file.save(save_path) != OK
+
+func reset():
+	values = DEFAULTS.duplicate()
+	bindings.reset()
+	apply()
+
+func apply():
+	audio.apply(values)
+	video.apply(values.quality,values.flashes)

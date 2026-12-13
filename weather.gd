@@ -7,6 +7,8 @@ var lightning: DirectionalLight3D
 var moon_energy: float
 var intensity := 0.0
 var flash := 0.0
+var flashes_enabled := true
+var _bolt := 0.0
 var elapsed := 0.0
 var duration := 0.0
 var strike_at := 0.0
@@ -33,10 +35,8 @@ func reset(district):
 		district.set_power(true)
 	power_cut = false
 	intensity = 0.0
-	flash = 0.0
-	moon.light_energy = moon_energy
-	lightning.visible = false
-	lightning.light_energy = 0.0
+	_bolt = 0.0
+	_update_light()
 	thunder_in = 0.0
 	silence()
 	_schedule(rng.randf_range(5.0,8.0))
@@ -63,14 +63,11 @@ func step(dt: float, district, muted: bool):
 	# One nearby strike trips the grid. A second, more distant one lights the recovery.
 	var age = elapsed - strike_at
 	var distant = elapsed - (duration-4.1)
-	flash = _pulse(age) + 0.55*_pulse(distant)
-	# Keep the moon as soft fill. A lower, fixed bearing per bolt throws long
-	# shadows without sweeping them across the street as the light fades.
-	moon.light_energy = moon_energy*(1.0-0.18*intensity) + flash*0.4
-	lightning.visible = flash > 0.0
-	lightning.light_energy = flash*1.95
-	if lightning.visible:
+	_bolt = _pulse(age) + 0.55*_pulse(distant)
+	# A fixed bearing per bolt keeps its shadows still as the light fades.
+	if _bolt > 0.0:
 		lightning.rotation_degrees = Vector3(-32,-64,0) if distant < 0 else Vector3(-39,158,0)
+	_update_light()
 	if age >= 0.0 and age < dt:
 		thunder_in = rng.randf_range(0.55,1.05)
 	elif distant >= 0.0 and distant < dt:
@@ -87,6 +84,17 @@ func step(dt: float, district, muted: bool):
 		district.set_power(not outage)
 	if elapsed >= duration:
 		_schedule(rng.randf_range(9.0,16.0))
+
+func set_flashes(enabled: bool):
+	flashes_enabled = enabled
+	# A paused strike must change immediately without advancing simulation time.
+	_update_light()
+
+func _update_light():
+	flash = _bolt if flashes_enabled else 0.0
+	moon.light_energy = moon_energy*(1.0-0.18*intensity) + flash*0.4
+	lightning.visible = flash > 0.0
+	lightning.light_energy = flash*1.95
 
 func _pulse(age: float):
 	# A brief blue-white wash of the actual scenery, not a full-screen overlay.

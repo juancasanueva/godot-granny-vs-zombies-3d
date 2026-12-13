@@ -33,6 +33,7 @@ var about_open := false
 var career_open := false
 var career_view = preload("res://career_view.gd").new()
 var book = preload("res://zombiepedia.gd").new()
+var menu = preload("res://settings_menu.gd").new()
 var link_error := false
 
 func prepare_icons():
@@ -230,17 +231,30 @@ func endless_button():
 	return Rect2(play_center()+Vector2(-149,54),Vector2(298,56))
 
 func controls():
-	var at = Vector2(size.x/2, size.y-47)
-	pill(Rect2(at-Vector2(589,26),Vector2(1178,52)),Color("dc120e24"),21)
-	var x = at.x-558
-	for item in [["WASD","Walk / strafe"],["LMB","Attack"],["SPACE","Auto-attack"],["E","Crate / burst"],["WHEEL","Zoom"],["ESC","Pause"],["M","Sound"]]:
+	var binds = game.settings.bindings
+	var movement = []
+	for id in ["forward","left","back","right"]:
+		movement.append(binds.label(id))
+	var items = [[" / ".join(movement),"Move"],[binds.label("attack"),"Attack"],
+		[binds.label("auto"),"Auto-attack"],[binds.label("interact"),"Crate / burst"],
+		["Wheel","Zoom"],["Esc","Pause"],[binds.label("mute"),"Sound"]]
+	var width = 32.0
+	for item in items:
+		width += font.get_string_size(item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+44
+		width += font.get_string_size(item[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+	var k = minf(1.0,(size.x-52)/width)
+	draw_set_transform(Vector2((size.x-width*k)/2,size.y-47),0,Vector2.ONE*k)
+	pill(Rect2(0,-26,width,52),Color("120e24dc"),21)
+	var x = 24
+	for item in items:
 		var w = font.get_string_size(item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+18
-		pill(Rect2(Vector2(x,at.y-15),Vector2(w,30)),PAPER,7)
-		label(item[0],Vector2(x+w/2,at.y),16,INK,0)
+		pill(Rect2(x,-15,w,30),PAPER,7)
+		label(item[0],Vector2(x+w/2,0),16,INK,0)
 		x += w+9
 		w = font.get_string_size(item[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
-		label(item[1],Vector2(x+w/2,at.y),18,PAPER,0)
+		label(item[1],Vector2(x+w/2,0),18,PAPER,0)
 		x += w+17
+	draw_set_transform(Vector2.ZERO)
 
 func boss_bar(boss):
 	var joe = boss.kind == game.BIG_JOE
@@ -353,7 +367,8 @@ func status():
 	var unit = "FUEL" if shop.GEAR[id].has("reach") else "AMMO"
 	pill(Rect2(active+Vector2(-55,18),Vector2(110,31)),INK,10)
 	label("%d %s" % [count,unit] if count else "EMPTY",active+Vector2(0,33),17,color,0,heavy)
-	label("%d   %s" % [shop.active+1,shop.GEAR[id].title],active+Vector2(0,62),16)
+	var binds = game.settings.bindings
+	label("%s   %s" % [binds.label("slot%d" % (shop.active+1)),shop.GEAR[id].title],active+Vector2(0,62),16)
 	var side_slot = 0
 	for i in shop.slots.size():
 		if i == shop.active:
@@ -362,7 +377,7 @@ func status():
 		side_slot += 1
 		draw_circle(point,29,Color("cd13101f"))
 		icon(shop.slots[i],point,70)
-		label(str(i+1),point+Vector2(-23,-21),15)
+		label(binds.label("slot%d" % (i+1)),point+Vector2(-23,-21),15)
 		var reserve = shop.ammo_left(shop.slots[i])
 		label(str(reserve),point+Vector2(0,25),16,BLUE if reserve else RED)
 	label("$%d" % shop.cash,Vector2(100,109),21,LIME)
@@ -380,7 +395,7 @@ func status():
 		draw_circle(pos,36,Color("ba161125"))
 		label(str(ceili(game.jam)),pos,30)
 	var nearby = game.loot.nearby_crate(game.hero.position,true)
-	label("RMB" if nearby else "E",pos+Vector2(0,48),21)
+	label(binds.label("burst" if nearby else "interact"),pos+Vector2(0,48),21)
 	draw_set_transform(Vector2.ZERO)
 	if game.mode == "play":
 		crate_feedback(nearby)
@@ -393,6 +408,10 @@ func status():
 		label("MUTED",Vector2(103,size.y-206),17)
 	if game.mode == "play":
 		var pointer = get_local_mouse_position()
+		if game.settings.values.reticle:
+			draw_arc(pointer,20,0,TAU,48,INK,8,true)
+			draw_arc(pointer,20,0,TAU,48,LIME,4,true)
+			draw_circle(pointer,6,INK)
 		draw_circle(pointer,3,PAPER)
 		for i in 4:
 			var d = Vector2.RIGHT.rotated(i*PI/2)
@@ -419,18 +438,21 @@ func crate_feedback(nearby):
 			var center = at-Vector2(0,45+sin(crate.age*4)*3)
 			var above = game.camera.unproject_position(game.hero.position+Vector3.UP*2.9)
 			center.y = minf(center.y,above.y-18)
-			pill(Rect2(center-Vector2(92,25),Vector2(184,50)),GOLD,14)
-			pill(Rect2(center-Vector2(89,22),Vector2(178,44)),INK,12)
-			pill(Rect2(center-Vector2(80,15),Vector2(32,30)),GOLD,7)
-			label("E",center-Vector2(64,0),19,INK,0,heavy)
-			label("OPEN CRATE",center+Vector2(18,0),17,PAPER,0,heavy)
+			var key = game.settings.bindings.label("interact")
+			var w = heavy.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+20
+			var panel = Rect2(center-Vector2(76+w/2,25),Vector2(152+w,50))
+			pill(panel,GOLD,14)
+			pill(panel.grow(-3),INK,12)
+			pill(Rect2(center-Vector2(64+w/2,15),Vector2(w,30)),GOLD,7)
+			label(key,center-Vector2(64,0),19,INK,0,heavy)
+			label("OPEN CRATE",center+Vector2(w/2+2,0),17,PAPER,0,heavy)
 			draw_colored_polygon(PackedVector2Array([center+Vector2(-9,24),center+Vector2(9,24),center+Vector2(0,34)]),GOLD)
 		else:
 			star(at+Vector2(0,4*sin(crate.age*4)),8+2*sin(crate.age*6),GOLD)
 			star(at+Vector2(10,-6),3,PAPER)
 
 func pickup_feedback():
-	if not game.mix.caption.is_empty():
+	if game.settings.values.captions and not game.mix.caption.is_empty():
 		var at = Vector2(size.x/2,size.y-54)
 		var width = font.get_string_size(game.mix.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+52
 		pill(Rect2(at-Vector2(width/2,23),Vector2(width,46)),Color("19142ae6"),20)
@@ -469,6 +491,21 @@ func book_button():
 
 func career_button():
 	return Rect2(30,26,242,48)
+
+func settings_button():
+	var at = size/2+Vector2(-107,175) if game.mode == "pause" else Vector2(286,26)
+	return Rect2(at,Vector2(214,48))
+
+func draw_settings_button():
+	var rect = settings_button()
+	var at = rect.get_center()
+	var tint = PAPER if rect.has_point(get_local_mouse_position()) else GOLD
+	pill(rect.grow(3),INK,20)
+	pill(rect,Color("282038"),17)
+	menu.gear(self,at-Vector2(80,0),15,tint)
+	label("SETTINGS",at-Vector2(9,0),20,tint,0)
+	pill(Rect2(at+Vector2(58,-14),Vector2(36,28)),tint,8)
+	label("F1",at+Vector2(76,0),16,INK,0)
 
 func career_back():
 	return career_view.back(size)
@@ -556,6 +593,9 @@ func _draw():
 	if not game:
 		return
 	weather()
+	if menu.is_open:
+		menu.draw(self)
+		return
 	var center = size/2
 	if game.mode == "title":
 		if career_open:
@@ -569,6 +609,7 @@ func _draw():
 			return
 		draw_book_button()
 		draw_about_button()
+		draw_settings_button()
 		career_view.button(self)
 		var tall = size.y > 982
 		var play = play_center()
@@ -626,6 +667,8 @@ func _draw():
 			label("%s   •   %s" % [m.TITLES[m.choice],result],center,19,MINT)
 	action(center+Vector2(0,64),"RESUME" if game.mode == "pause" else "TO DEPOT")
 	label("Q   Back to title" if game.mode == "pause" else "Esc   Back to title",center+Vector2(0,146),20)
+	if game.mode == "pause":
+		draw_settings_button()
 	if not game.endless.active:
 		controls()
 

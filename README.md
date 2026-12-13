@@ -173,7 +173,22 @@ These five join the campaign and enter the Endless spawn pool in the same waves.
 
 Granny’s synthesized one-liners have on-screen captions. Press **M** to mute or restore all audio. Music, voices, and ambience are bundled with the game and play offline.
 
+### Settings (run from source)
+
+Click **Settings** or press **F1** on the title or pause screen. Changes take effect immediately. Choose **Done** or press **Esc** to save and return. A paused run stays paused.
+
+| Tab | What you can change |
+| --- | --- |
+| Audio | Drag the master, music, effects, voices and ambience sliders independently. Set a slider to 0 to silence that group. |
+| Graphics | Choose Low for performance, Medium for shorter shadows and glow, or High for the original lighting and full detail. |
+| Controls | Select an action, then press a key or mouse button. Assigning an occupied input swaps the two actions. Esc cancels capture. |
+| Accessibility | Disable camera shake or lightning flashes, toggle Granny’s captions, or make the crosshair larger and brighter. |
+
+Use **Tab** or **Shift+Tab** to change tabs, the **arrow keys** to move or adjust values, and **Enter** to select. Press **R** and confirm to reset just the current tab. Settings are stored in `user://settings.cfg`, separately from progress.
+
 ### Street controls
+
+These are the defaults. Remaps apply during runs; depot and menu shortcuts stay fixed. The arrow keys, mouse wheel and Esc remain available for screen-relative movement, zoom and pause.
 
 **Granny moves relative to where she's facing.** Point the mouse at a zombie and hold **S** to back away without turning around.
 

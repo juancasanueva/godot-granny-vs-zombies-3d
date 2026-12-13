@@ -1,0 +1,303 @@
+extends RefCounted
+
+enum { AUDIO, GRAPHICS, CONTROLS, ACCESS }
+const TABS = ["Audio","Graphics","Controls","Accessibility"]
+const COUNTS = [5,3,14,4]
+const CHANNELS = ["Master","Music","Effects","Voices","Ambience"]
+const PRESETS = ["LOW","MEDIUM","HIGH"]
+const OPTIONS = ["Camera shake","Lightning flashes","Dialogue captions","Bold crosshair"]
+const HELP = ["Camera movement on hits and explosions",
+	"Storm lighting and bright flashes on raindrops",
+	"Show Granny’s one-liners on screen",
+	"Use a larger, high-contrast aiming marker"]
+const ACTIONS = ["Forward","Back","Strafe left","Strafe right","Attack","Auto-attack","Crate / burst",
+	"Jam Burst","Slot 1","Slot 2","Slot 3","Slot 4","Pause","Mute"]
+const FRAME = Vector2(940,616)
+const DONE = Rect2(706,538,198,54)
+const RESET = Rect2(36,542,180,46)
+const PANEL = Color("251d39")
+const ROW = Color("342a4a")
+const MUTED = Color("c2b9d7")
+const ACCENTS = [Color("ffce46"),Color("7fe3ff"),Color("beef55"),Color("d4a3ff")]
+
+var is_open := false
+var tab := AUDIO
+var selected := 0
+var dragging := false
+var capture := false
+var confirming := false
+var message := ""
+
+func origin(size: Vector2):
+	return ((size-FRAME)/2).round()
+
+func tab_rect(index):
+	return Rect2(36+index*219,92,211,50)
+
+func row(page, index):
+	match page:
+		AUDIO: return Rect2(36,169+69*index,868,58)
+		GRAPHICS: return Rect2(36+293*index,184,282,296)
+		CONTROLS: return Rect2(36+441*floori(index/7.0),162+50*(index%7),427,44)
+	return Rect2(36,169+86*index,868,76)
+
+func track(size, index):
+	return Rect2(origin(size)+Vector2(280,row(AUDIO,index).get_center().y-14),Vector2(507,28))
+
+func _select(page, options):
+	tab = wrapi(page,0,TABS.size())
+	selected = options.values.quality if tab == GRAPHICS else 0
+	message = ""
+	dragging = false
+
+func _close(game):
+	game.settings.save()
+	dragging = false
+	is_open = false
+
+func _reset(options):
+	if tab == CONTROLS:
+		options.bindings.reset()
+	else:
+		var group = [options.AUDIO,["quality"],[],options.ACCESS][tab]
+		for id in group:
+			options.values[id] = options.DEFAULTS[id]
+		options.apply()
+	confirming = false
+	_select(tab,options)
+	message = "Defaults restored"
+
+func _volume(options, size, point):
+	var bar = track(size,selected)
+	var ratio = clampf((point.x-bar.position.x)/bar.size.x,0,1)
+	options.values[options.AUDIO[selected]] = roundi(100*ratio)
+	options.audio.apply(options.values)
+
+func _activate(game):
+	var options = game.settings
+	match tab:
+		GRAPHICS:
+			options.values.quality = selected
+			options.video.apply(selected,options.values.flashes)
+		CONTROLS:
+			capture = true
+		ACCESS:
+			var id = options.ACCESS[selected]
+			options.values[id] = not options.values[id]
+			if id == "flashes":
+				options.video.apply(options.values.quality,options.values.flashes)
+			if id == "shake" and not options.values.shake:
+				game.camera.h_offset = 0
+				game.camera.v_offset = 0
+
+func handle(game,event,code,click):
+	var hud = game.hud
+	var options = game.settings
+	var mouse = event is InputEventMouseButton
+	var size = hud.size
+	if not is_open:
+		if game.mode != "pause" and (game.mode != "title" or hud.book.is_open or hud.about_open or hud.career_open):
+			return false
+		if code != KEY_F1 and not (click and hud.settings_button().has_point(event.position)):
+			return false
+		is_open = true
+		_select(AUDIO,options)
+		return true
+	# All input is modal, including key releases and clicks over the hidden title buttons.
+	if capture:
+		if code == KEY_ESCAPE:
+			capture = false
+			message = ""
+		elif (event is InputEventKey and event.pressed and not event.echo) or (mouse and event.pressed):
+			var action = options.bindings.DEFAULTS.keys()[selected]
+			message = options.bindings.assign(action,event)
+			capture = not message.is_empty()
+		return true
+	if confirming:
+		if code in [KEY_ENTER,KEY_KP_ENTER] or (click and DONE.has_point(event.position-origin(size))):
+			_reset(options)
+		elif code == KEY_ESCAPE or click:
+			confirming = false
+		return true
+	if dragging:
+		if mouse and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = false
+		elif event is InputEventMouseMotion:
+			dragging = (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
+			if dragging:
+				_volume(options,size,event.position)
+			return true
+	if click:
+		_mouse(game,event.position)
+	elif code != KEY_NONE:
+		_key(game,code,event.shift_pressed)
+	return true
+
+func _mouse(game,point):
+	var size = game.hud.size
+	var local = point-origin(size)
+	message = ""
+	if DONE.has_point(local):
+		_close(game)
+		return
+	if RESET.has_point(local):
+		confirming = true
+		return
+	for i in TABS.size():
+		if tab_rect(i).has_point(local):
+			_select(i,game.settings)
+			return
+	for i in COUNTS[tab]:
+		if not row(tab,i).has_point(local):
+			continue
+		selected = i
+		if tab == AUDIO:
+			if track(size,i).grow(12).has_point(point):
+				dragging = true
+				_volume(game.settings,size,point)
+		else:
+			_activate(game)
+		return
+
+func _key(game,code,shift):
+	var options = game.settings
+	message = ""
+	if code in [KEY_ESCAPE,KEY_F1]:
+		_close(game)
+	elif code == KEY_TAB:
+		_select(tab+(-1 if shift else 1),options)
+	elif code == KEY_R:
+		confirming = true
+	elif code in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:
+		var delta = -1 if code in [KEY_UP,KEY_LEFT] else 1
+		var across = code in [KEY_LEFT,KEY_RIGHT]
+		if tab == GRAPHICS:
+			selected = clampi(selected+delta,0,2)
+			_activate(game)
+		elif tab == AUDIO and across:
+			var id = options.AUDIO[selected]
+			options.values[id] = clampi(options.values[id]+5*delta,0,100)
+			options.audio.apply(options.values)
+		elif tab == ACCESS and across:
+			if options.values[options.ACCESS[selected]] != (delta > 0):
+				_activate(game)
+		else:
+			selected = wrapi(selected+delta*(7 if across else 1),0,COUNTS[tab])
+	elif code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
+		_activate(game)
+
+func gear(h,at,r,tint):
+	for i in 8:
+		var d = Vector2.RIGHT.rotated(i*PI/4)
+		h.draw_line(at+d*r*0.61,at+d*r,tint,r*0.36,true)
+	h.draw_arc(at,r*0.56,0,TAU,36,tint,r*0.42,true)
+
+func _left(h,text,at,px,tint):
+	var w = h.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	h.label(text,at+Vector2(w/2,0),px,tint,0)
+
+func draw(h):
+	var options = h.game.settings
+	var start = origin(h.size)
+	var mouse = h.get_local_mouse_position()-start
+	var tint = ACCENTS[tab]
+	h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("0d081bc2"))
+	h.draw_set_transform(start)
+	var box = Rect2(Vector2.ZERO,FRAME)
+	h.pill(Rect2(0,8,FRAME.x,FRAME.y).grow(5),h.INK,34)
+	h.pill(box.grow(4),Color("655181"),33)
+	h.pill(box,PANEL,30)
+	gear(h,Vector2(57,46),21,tint)
+	h.label("SETTINGS",Vector2(196,45),38,h.PAPER,3,h.heavy)
+	var hint = "Changes save on close" if not options.save_error else "Could not save settings"
+	if tab == CONTROLS and not options.save_error:
+		hint = "In-run controls   •   Duplicates swap"
+	var hint_width = h.font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+	h.label(hint,Vector2(900-hint_width/2,46),18,MUTED if not options.save_error else h.RED,0)
+	for i in TABS.size():
+		var rect = tab_rect(i)
+		h.pill(rect,tint if tab == i else (Color("534165") if rect.has_point(mouse) else h.INK),15)
+		h.label(TABS[i],rect.get_center(),22,h.INK if tab == i else h.PAPER,0)
+	match tab:
+		AUDIO: _audio(h,options,mouse)
+		GRAPHICS: _graphics(h,options,mouse)
+		CONTROLS: _controls(h,options,mouse)
+		ACCESS: _access(h,options,mouse)
+	h.draw_line(Vector2(36,523),Vector2(904,523),Color("564669"),2)
+	var prompt = ["← / →   Volume","← / →   Quality","Enter   Rebind","Enter   Toggle"][tab]
+	if not message.is_empty():
+		prompt = message
+	elif capture:
+		prompt = "Press a key or mouse button   •   Esc cancels"
+	elif confirming:
+		prompt = "Reset "+TABS[tab]+"?   Enter to confirm"
+	else:
+		prompt = "Tab   Switch     •     "+prompt
+	h.label(prompt,Vector2(462,565),17,tint if confirming or capture else MUTED,0)
+	h.pill(RESET,ROW.lightened(0.1) if RESET.has_point(mouse) else ROW,14)
+	h.label("Cancel" if confirming else "R   Reset tab",RESET.get_center(),18,h.PAPER,0)
+	h.pill(DONE, h.PAPER if DONE.has_point(mouse) else h.GOLD,16)
+	h.label("RESET" if confirming else ("LISTENING" if capture else "DONE"),DONE.get_center(),23,h.INK,0,h.heavy)
+	h.draw_set_transform(Vector2.ZERO)
+
+func _background(h,rect,i,mouse):
+	if selected == i:
+		h.pill(rect.grow(2),ACCENTS[tab],14)
+	h.pill(rect,Color("483a61") if rect.has_point(mouse) or selected == i else ROW,12)
+
+func _audio(h,options,mouse):
+	for i in CHANNELS.size():
+		var rect = row(AUDIO,i)
+		_background(h,rect,i,mouse)
+		var y = rect.get_center().y
+		var value = options.values[options.AUDIO[i]]
+		var tint = h.GOLD if selected == i else h.MINT
+		_left(h,CHANNELS[i],Vector2(62,y),22,h.PAPER)
+		var bar = track(h.size,i)
+		var from = bar.position.x-origin(h.size).x
+		var x = from+bar.size.x*value/100.0
+		h.pill(Rect2(from,y-6,bar.size.x,12),h.INK,6)
+		if value:
+			h.pill(Rect2(from,y-6,x-from,12),tint,6)
+		h.draw_circle(Vector2(x,y),15,h.INK)
+		h.draw_circle(Vector2(x,y),11,h.PAPER)
+		h.draw_circle(Vector2(x,y),5,tint)
+		h.label("%d%%" % value,Vector2(847,y),21,tint,0)
+
+func _graphics(h,options,mouse):
+	for i in PRESETS.size():
+		var rect = row(GRAPHICS,i)
+		var at = rect.get_center()
+		_background(h,rect,i,mouse)
+		var tint = h.BLUE if i == options.values.quality else MUTED
+		for bar in 3:
+			var height = 22+bar*18
+			h.pill(Rect2(at.x-41+bar*31,at.y-53-height,21,height),tint if bar <= i else h.INK,5)
+		h.label(PRESETS[i],at-Vector2(0,12),30,tint,0,h.heavy)
+		h.label(["Fastest","Balanced","Most detail"][i],at+Vector2(0,32),21,h.PAPER,0)
+		h.label(["No shadows or glow","Short shadows + glow","Full shadows + glow"][i],at+Vector2(0,76),17,MUTED,0)
+		h.label(["No anti-aliasing","2× anti-aliasing","4× AA + ambient shading"][i],at+Vector2(0,100),17,MUTED,0)
+
+func _controls(h,options,mouse):
+	var actions = options.bindings.DEFAULTS.keys()
+	for i in actions.size():
+		var rect = row(CONTROLS,i)
+		var y = rect.get_center().y
+		_background(h,rect,i,mouse)
+		_left(h,ACTIONS[i],Vector2(rect.position.x+20,y),19,h.PAPER)
+		var waiting = capture and selected == i
+		var key = "Press key…" if waiting else options.bindings.label(actions[i])
+		h.pill(Rect2(rect.end.x-158,y-16,146,32),h.GOLD if waiting else h.INK,9)
+		h.label(key,Vector2(rect.end.x-85,y),17,h.INK if waiting else h.LIME,0)
+
+func _access(h,options,mouse):
+	for i in OPTIONS.size():
+		var rect = row(ACCESS,i)
+		_background(h,rect,i,mouse)
+		var y = rect.get_center().y
+		_left(h,OPTIONS[i],Vector2(60,y-13),22,h.PAPER)
+		_left(h,HELP[i],Vector2(60,y+14),17,MUTED)
+		var enabled = options.values[options.ACCESS[i]]
+		h.label("ON" if enabled else "OFF",Vector2(754,y),18,h.MINT if enabled else MUTED,0)
+		h.pill(Rect2(799,y-17,74,34),h.MINT if enabled else h.INK,17)
+		h.draw_circle(Vector2(855 if enabled else 817,y),12,h.INK if enabled else MUTED)

@@ -26,8 +26,7 @@ func run():
 	var game = load("res://street.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
-	var levels = script.new()
-	levels.setup(game)
+	var levels = game.settings.audio
 	# Headless skips all players, including the synthesized effects.
 	game.weather.setup_audio(game)
 	var mix = game.mix

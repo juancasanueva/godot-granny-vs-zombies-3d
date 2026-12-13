@@ -16,6 +16,7 @@ var career = preload("res://career.gd").new()
 var mission = preload("res://missions.gd").new()
 var weather = preload("res://weather.gd").new()
 var mix = preload("res://game_audio.gd").new()
+var settings = preload("res://settings.gd").new()
 const GARDENER = 4
 const BIG_JOE = 5
 const UNDERTAKER = 6
@@ -140,6 +141,7 @@ func _ready():
 		weather.setup_audio(self)
 		mix.setup(self)
 	_audio()
+	settings.setup(self)
 	title()
 
 func title():
@@ -388,14 +390,26 @@ func start():
 func _unhandled_input(event):
 	var key = event is InputEventKey and event.pressed and not event.echo
 	var click = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	if key and event.keycode == KEY_M:
+	var code = event.keycode if key else KEY_NONE
+	if hud.menu.handle(self,event,code,click):
+		return
+	# Menu shortcuts take precedence over gameplay remaps.
+	if mode == "pause" and code == KEY_Q:
+		checkpoint()
+		title()
+		return
+	var binds = settings.bindings
+	var toggle_sound = binds.matches("mute",event) if mode == "play" else code == KEY_M
+	if toggle_sound:
 		muted = not muted
 		mix.mute(muted,mode == "pause")
 		if muted:
 			weather.silence()
 			for player in sounds.values():
 				player.stop()
-	var code = event.keycode if key else KEY_NONE
+		return
+	var in_run = mode in ["play","pause"]
+	var pause = code == KEY_ESCAPE or (binds.matches("pause",event) if in_run else code == KEY_P)
 	if mode == "depot" and stations.current >= 0:
 		if key or click:
 			stations.handle(self,code,click,event.position if click else Vector2.ZERO)
@@ -419,7 +433,7 @@ func _unhandled_input(event):
 	if mode == "play" and collection_time > 0 and code in [KEY_ENTER,KEY_KP_ENTER]:
 		finish("won")
 		return
-	if mode == "play" and health <= 0 and code not in [KEY_ESCAPE,KEY_P]:
+	if mode == "play" and health <= 0 and not pause:
 		return
 	if mode == "play" and event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
@@ -427,14 +441,19 @@ func _unhandled_input(event):
 			var amount = absf(event.factor) if event.factor != 0 else 1.0
 			target_view_scale = clampf(target_view_scale + direction*amount*ZOOM_STEP,1.0,MAX_ZOOM_OUT)
 			return
-	if mode in ["shop","depot","play"] and code >= KEY_1 and code <= KEY_4:
+	if mode == "play" and (key or event is InputEventMouseButton):
+		for i in 4:
+			if binds.matches("slot%d" % (i+1),event):
+				use_slot(i)
+				return
+	if mode in ["shop","depot"] and code >= KEY_1 and code <= KEY_4:
 		use_slot(code-KEY_1)
 		return
 	if mode in ["shop","perks"] or (mode == "depot" and code != KEY_ESCAPE):
 		if key or click:
 			depot_input(code,click,event.position if click else Vector2.ZERO)
 		return
-	if key and event.keycode in [KEY_ESCAPE,KEY_P]:
+	if pause:
 		if mode in ["play","pause"]:
 			mode = "pause" if mode == "play" else "play"
 			weather.pause(mode == "pause")
@@ -443,10 +462,7 @@ func _unhandled_input(event):
 		elif mode != "title":
 			title()
 		return
-	if key and event.keycode == KEY_Q and mode == "pause":
-		checkpoint()
-		title()
-	elif mode != "play" and ((key and event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]) or (click and hud.over_button())):
+	if mode != "play" and ((key and event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]) or (click and hud.over_button())):
 		if mode == "pause":
 			mode = "play"
 			weather.pause(false)
@@ -454,10 +470,10 @@ func _unhandled_input(event):
 			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		else:
 			visit_depot()
-	elif mode == "play" and code == KEY_E:
+	elif mode == "play" and binds.matches("interact",event):
 		if not loot.open_nearby(self):
 			burst()
-	elif mode == "play" and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+	elif mode == "play" and binds.matches("burst",event):
 		burst()
 
 func _notification(what):
@@ -473,6 +489,8 @@ func _notification(what):
 
 func _shutdown():
 	closing = true
+	if hud.menu.is_open:
+		settings.save()
 	set_physics_process(false)
 	set_process_unhandled_input(false)
 	if mode in ["play","pause"]:
@@ -496,14 +514,15 @@ func _physics_process(dt):
 			art.pose(cast_show[i],clock*2.46+i*2,0.51,0,0)
 		fit_camera()
 		return
-	var moving = Vector2(
+	var binds = settings.bindings
+	var moving = binds.movement() if mode == "play" else Vector2(
 		int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
 		int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W)))
 	var arrows = Vector2(
 		int(Input.is_key_pressed(KEY_RIGHT)) - int(Input.is_key_pressed(KEY_LEFT)),
 		int(Input.is_key_pressed(KEY_DOWN)) - int(Input.is_key_pressed(KEY_UP)))
-	var auto = Input.is_key_pressed(KEY_SPACE)
-	step(dt,moving,auto or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT),auto,arrows)
+	var auto = binds.held("auto")
+	step(dt,moving,auto or binds.held("attack"),auto,arrows)
 
 func face_target(dt: float, auto: bool, shoot_now: bool):
 	var direction = Vector3.ZERO
@@ -729,8 +748,9 @@ func track(dt):
 		district.carnival.sight_lines(hero.position,camera.position)
 	# At this pitch the top of the frame sees ground over twice as far as the focus.
 	camera.far = maxf(52.0,2.4*camera.position.distance_to(focus))
-	camera.h_offset = sin(clock*83)*shake*0.52
-	camera.v_offset = cos(clock*63)*shake*0.32
+	var amount = shake if settings.values.shake else 0.0
+	camera.h_offset = sin(clock*83)*amount*0.52
+	camera.v_offset = cos(clock*63)*amount*0.32
 
 func spawn(pos, kind):
 	remaining -= 1
