@@ -16,17 +16,81 @@ func key(game, code):
 	event.pressed = true
 	game._unhandled_input(event)
 
+func check_porches(block, powered):
+	var cottages = block.street.find_children("Cottage*", "MeshInstance3D", false, false)
+	var wired = 0
+	for fixture in block.streetlights:
+		if not cottages.has(fixture.mesh):
+			continue
+		wired += 1
+		check(fixture.light.visible == powered, "Doorway light follows the grid")
+	for house in cottages:
+		for i in house.mesh.get_surface_count():
+			var glowing = house.get_active_material(i).emission_enabled
+			match house.mesh.surface_get_material(i).resource_name:
+				"Lantern": check(glowing == powered, "Porch glass follows the grid")
+				"Window": check(glowing, "Indoor lights stay on")
+	check(wired == cottages.size(), "Every cottage has a wired porch light")
+
 func check_power(game, powered):
 	var models = {}
 	for fixture in game.district.streetlights:
 		var mesh = fixture.mesh
-		models[mesh.mesh] = true
+		if not mesh.name.begins_with("Cottage"):
+			models[mesh.mesh] = true
 		check(fixture.light.visible == powered, "Street light switches with the grid")
 		check(mesh.visible and mesh.get_active_material(fixture.surface).emission_enabled == powered,
 			"Bulbs switch off without hiding posts")
 	check(models.size() == 2, "Both lanterns and overhead fixtures are wired")
+	check_porches(game.district, powered)
 	for light in game.follow.get_children():
 		check(light.visible, "Granny's light stays on")
+
+func check_title_storm(game, lamp):
+	var storm = game.weather
+	var lightning_at = -1
+	var thunder_at = -1
+	var blackout_at = -1
+	var restored_at = -1
+	for tick in 160:
+		game._physics_process(0.1)
+		if storm.lightning.visible and lightning_at < 0:
+			lightning_at = tick
+		if storm.thunder.playing and thunder_at < 0:
+			thunder_at = tick
+		if not lamp.get_active_material(1).emission_enabled:
+			if blackout_at < 0:
+				blackout_at = tick
+				check_porches(game.neighborhood, false)
+				for fixture in game.neighborhood.streetlights:
+					check(not fixture.light.visible, "All title streetlights lose power")
+				for light in game.follow.get_children():
+					check(light.visible, "Granny stays lit on the title screen")
+		elif blackout_at >= 0:
+			restored_at = tick
+			break
+	check(lightning_at > 0 and thunder_at > lightning_at, "Title lightning precedes thunder")
+	check(blackout_at > lightning_at and restored_at > blackout_at, "Title lamps go dark and recover")
+	check_porches(game.neighborhood, true)
+	for fixture in game.neighborhood.streetlights:
+		check(fixture.light.visible, "Title streetlights come back on")
+	check(game.mode == "title", "Weather doesn't start the game")
+
+	game.title()
+	storm.set_flashes(false)
+	key(game,KEY_M)
+	for tick in 60:
+		game._physics_process(0.1)
+		check(not storm.lightning.visible and not storm.thunder.playing and not storm.rain_sound.playing,
+			"Title respects flash and audio settings")
+	check(storm.power_cut and not lamp.get_active_material(1).emission_enabled, "Muted title still loses power")
+	key(game,KEY_ENTER)
+	check(game.mode == "depot" and not storm.power_cut and lamp.get_active_material(1).emission_enabled,
+		"Leaving the title during a blackout restores the neighborhood")
+	check(storm.intensity == 0.0 and storm.thunder_in == 0.0, "No storm carries into the depot")
+	key(game,KEY_M)
+	storm.set_flashes(true)
+	game.title()
 
 func run():
 	var game = load("res://street.tscn").instantiate()
@@ -47,10 +111,11 @@ func run():
 		push_error("A separate lightning source must cast directional shadows")
 		quit(1)
 		return
-	check(not lightning.visible, "No extra shadow pass on the title screen")
+	check(not lightning.visible, "Title starts between lightning strikes")
 	var drops = game.hud.rain_count()
 	var title_lamp = game.get_node("Neighborhood/Lantern")
-	check(drops == 250 and not storm.thunder.playing, "Quiet title with ordinary rain")
+	check(drops == 250 and not storm.thunder.playing, "Title opens with ordinary rain")
+	check_title_storm(game,title_lamp)
 	for district in game.District.LEVELS.size():
 		game.level = district
 		game.endless.active = district == 1
@@ -125,6 +190,23 @@ func run():
 		key(game,KEY_M)
 		await process_frame
 		game.title()
+	# After a run, the hidden district must not receive the title's outages.
+	var cuts = 0
+	var cooled_down = false
+	for tick in 500:
+		var was_dark = storm.power_cut
+		game._physics_process(0.1)
+		if cuts == 1 and storm.elapsed < 0 and not storm.lightning.visible:
+			cooled_down = true
+		if storm.power_cut and not was_dark:
+			cuts += 1
+			check_power(game,true)
+			if cuts == 2:
+				break
+	check(cuts == 2 and cooled_down, "Title storms repeat after a calm interval")
+	key(game,KEY_E)
+	check(game.mode == "depot" and game.endless.active and not storm.power_cut and not lightning.visible
+		and not storm.thunder.playing and storm.thunder_in == 0.0, "Endless entry cancels the next rumble")
 	check(storm.thunder.stream.get_length() > 2.0,"Thunder includes a rolling tail")
 	game.queue_free()
 	await process_frame

@@ -136,6 +136,15 @@ func growl(kind, distance, is_boss):
 	monster.play()
 	groan_delay = rng.randf_range(1.85,3.3)
 
+func title_groan(kinds):
+	if not monster or quiet or groan_delay > 0.0 or monster.playing:
+		return
+	var index = rng.randi_range(0,kinds.size()-1)
+	if VOICES[kinds[index]-1] == monster.stream:
+		index = (index+1)%kinds.size()
+	growl(kinds[index],rng.randf_range(8.0,12.0),false)
+	groan_delay = rng.randf_range(5.5,9.0)
+
 func update(game, dt):
 	if not music or game.mode == "pause":
 		return

@@ -4,6 +4,7 @@ const STREET_YAW = deg_to_rad(40.0)
 const RIGHT = Vector3(cos(STREET_YAW),0,-sin(STREET_YAW))
 const NEAR = Vector3(sin(STREET_YAW),0,cos(STREET_YAW))
 const TITLE_CENTER = Vector3(0,0,-2.36)
+const TITLE_CAST = [1,3,2]
 const ZOOM_STEP = 0.05
 const MAX_ZOOM_OUT = 1.25
 const District = preload("res://district.gd")
@@ -16,6 +17,7 @@ const WAVE_SETS = [
 	[16,22,29,35,38,41,44,47,25],
 ]
 var level := 0
+var neighborhood = preload("res://block.gd").new()
 var district
 var WAVES = WAVE_SETS[0]
 var endless = preload("res://endless.gd").new()
@@ -115,7 +117,7 @@ const LOT_NEAR = Vector3(2,0,19)/sqrt(365.0)
 func _ready():
 	if get_parent() == get_tree().root:
 		get_tree().auto_accept_quit = false
-	preload("res://block.gd").new().build(self)
+	neighborhood.build(self)
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.fov = 34.5
 	camera.current = true
@@ -155,14 +157,17 @@ func title():
 		district.street.hide()
 	art.equip(hero,armory.current())
 	mode = "title"
+	# Start the rain build-up immediately instead of waiting for a gameplay lull.
+	weather.elapsed = 0.0
+	mix.groan_delay = 1.6
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var center = TITLE_CENTER
 	hero.position = center + RIGHT*1.17 + NEAR*1.03
 	hero.rotation.y = 0.24
 	hero.scale = Vector3.ONE*1.13
 	follow.position = hero.position
-	for i in 3:
-		var zombie = art.actor(self,[1,3,2][i])
+	for i in TITLE_CAST.size():
+		var zombie = art.actor(self,TITLE_CAST[i])
 		zombie.position = center + RIGHT*[3.37,2.32,-0.01][i] - NEAR*[0.1,1.71,1.84][i]
 		zombie.position.y = ground(zombie.position)
 		zombie.rotation.y = [0.013,0.266,0.98][i]
@@ -322,7 +327,7 @@ func clear_round():
 	stations.close(self)
 	stations.vending.clear()
 	mission.clear()
-	weather.reset(district)
+	weather.reset(neighborhood if mode == "title" else district)
 	mix.reset()
 	depot.visible = false
 	loot.clear()
@@ -515,7 +520,10 @@ func _shutdown():
 
 func _physics_process(dt):
 	if mode == "title":
+		weather.step(dt,neighborhood,muted)
 		mix.update(self,dt)
+		if not weather.thunder or not weather.thunder.playing:
+			mix.title_groan(TITLE_CAST)
 		clock += dt
 		art.pose(hero,clock*2.35,0.12,0,0)
 		for i in cast_show.size():

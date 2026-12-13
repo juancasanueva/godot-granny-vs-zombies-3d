@@ -125,7 +125,7 @@ In **Play**, press **Tab** or click the mission card at the depot to cycle throu
 | Rescue Crew | Stay near each of two survivors for 2 uninterrupted seconds. | $150 |
 | Hold the Fort | Defend the marked building for 60 seconds. Time outside the ring doesn't count. | $300 |
 | Medical Run | Collect three marked medical bags in order. | $200 |
-| Lights On | Stay by the generator for 1.5 seconds during a blackout to restore streetlights. | $125 |
+| Lights On | Stay by the generator for 1.5 seconds during a blackout to restore streetlights and porch lights. | $125 |
 | Extraction | Reach the helipad within 22 seconds of starting the run. | $175 |
 
 Completing a mission pays once and recharges Jam Burst. You still need to survive every wave, even if you reach the helipad. Missing a mission doesn't stop the run. **Endless** has no missions.
@@ -164,7 +164,7 @@ The depot shows your best score and highest wave reached for each district. Thes
 
 ### Storms
 
-In both modes, rain builds into downpours. Lightning flashes before the thunder rolls in. A nearby strike can knock out the streetlights for a few seconds. Granny’s light, traffic signals, and fires stay on until power returns.
+On the main menu and in both game modes, rain builds into downpours. Lightning flashes before the thunder rolls in. A nearby strike can knock out streetlights and porch lights for a few seconds. Granny’s light, traffic signals, and fires stay on. On the main menu, the three zombies take turns moaning between thunderclaps.
 
 ### Streets that change during a run
 

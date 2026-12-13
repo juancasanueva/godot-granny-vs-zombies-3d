@@ -7,6 +7,8 @@ const FACADE := -8.73
 
 var street: Node3D
 var models := {}
+var streetlights := []
+var unlit_glass := StandardMaterial3D.new()
 
 
 func build(parent):
@@ -22,6 +24,7 @@ func build(parent):
 
 
 func _load_models():
+	unlit_glass.albedo_color = Color("566077")
 	# One Blender mesh per reusable assembly, not one node per board or leaf.
 	var kit := KIT.instantiate()
 	for part: MeshInstance3D in kit.find_children("*", "MeshInstance3D", true, false):
@@ -84,12 +87,32 @@ func _road():
 		_place("Barrier", side * 16.65, 0.0)
 
 
+func wire_lamp(mesh: MeshInstance3D, bulb: OmniLight3D):
+	for surface in mesh.mesh.get_surface_count():
+		if mesh.get_active_material(surface).emission_enabled:
+			streetlights.append({mesh=mesh, light=bulb, surface=surface})
+			return
+
+
+func set_power(powered: bool):
+	for fixture in streetlights:
+		fixture.light.visible = powered
+		# The mesh is shared across scenes; darken only this instance's glass.
+		fixture.mesh.set_surface_override_material(fixture.surface,null if powered else unlit_glass)
+
+
+func _wire_porch(house: MeshInstance3D, bulb: OmniLight3D):
+	# CottageOak has an emissive window before the porch glass.
+	var glass = house.mesh.surface_find_by_name("Lantern")
+	streetlights.append({mesh=house, light=bulb, surface=glass})
+
+
 func _yard(x: float, variety: int):
 	var door := x + (-1.57 if variety == 0 else 1.57)
-	_place(COTTAGES[variety], x, FACADE)
+	var house := _place(COTTAGES[variety], x, FACADE)
 	_place("Walk", door, FACADE + 1.48)
 	shade(street, Vector3(x, -0.023, FACADE), 5.2, 1.97)
-	light(street, Vector3(door - 0.95, 1.92, FACADE + 0.66), "ff9e4c", 1.76, 2.67)
+	_wire_porch(house, light(street, Vector3(door - 0.95, 1.92, FACADE + 0.66), "ff9e4c", 1.76, 2.67))
 	for i in 3:
 		var tree := _place("Fir", x - 3.1 + i * 3.0, -14.89, 0, i)
 		tree.scale *= 1.28 + i * 0.13
@@ -104,10 +127,11 @@ func _yard(x: float, variety: int):
 			_place("Hedge", door + s * 1.09, -6.31)
 			shade(street, Vector3(door + s * 1.09, -0.022, -6.31), 0.79, 1.66)
 	var lamp_x := x - 3.58 if variety == 0 else x - 1.49
-	_place("Lantern", lamp_x, -5.57)
+	var lantern := _place("Lantern", lamp_x, -5.57)
 	shade(street, Vector3(lamp_x, -0.021, -5.57), 0.64, 0.45)
 	var lamp = light(street, Vector3(lamp_x, 3.63, -5.14), "ffce8b", 4.25, 8.31)
 	lamp.omni_attenuation = 1.64
+	wire_lamp(lantern, lamp)
 	match variety:
 		0:
 			_place("DropBox", x + 0.58, -5.73, 0, 0.37)

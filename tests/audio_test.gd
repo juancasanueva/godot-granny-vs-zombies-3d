@@ -34,7 +34,25 @@ func run():
 	for layer in mix.layers:
 		check(layer.playing and layer.stream.loop and length > 25 and absf(length-layer.stream.get_length()) < 0.001,"Synchronized seamless score")
 	check(mix.layers[1].volume_db < -40 and mix.layers[2].volume_db < -40,"Title leaves fight layers out")
+	check(not mix.monster.playing, "The title opens quietly")
+	for i in 25:
+		game._physics_process(0.1)
+	var first_moan = mix.monster.stream
+	check(mix.monster.playing and first_moan in [mix.VOICES[0],mix.VOICES[1],mix.VOICES[2]],
+		"A zombie in the title scene moans")
+	mix.monster.stop()
+	for i in 30:
+		game._physics_process(0.1)
+	check(not mix.monster.playing, "Menu moans leave breathing room")
+	key(game,KEY_M)
+	for i in 100:
+		game._physics_process(0.1)
+	check(not mix.monster.playing, "Mute silences the title zombies")
+	key(game,KEY_M)
+	game._physics_process(0.1)
+	check(mix.monster.playing and mix.monster.stream != first_moan, "A different zombie calls next")
 	key(game,KEY_ENTER)
+	check(not mix.monster.playing, "Menu moans stop on depot entry")
 	game.step(0.1,Vector2.ZERO,false,false)
 	check(mix.rotor.playing and mix.rotor.stream.loop,"Depot helicopter")
 	key(game,KEY_E)

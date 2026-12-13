@@ -26,11 +26,8 @@ var obstacles: Array[Rect2] = []
 const GRID_SCALE = 2
 var grid := AStarGrid2D.new()
 var tall: Array[Node3D] = []
-var streetlights := []
-var unlit_glass := StandardMaterial3D.new()
 
 func build_level(parent, selected):
-	unlit_glass.albedo_color = Color("566077")
 	index = selected
 	var spec = LEVELS[index]
 	road_layout = spec.get("layout",index)
@@ -202,21 +199,12 @@ func _surface():
 	road.material_override = mat
 	street.add_child(road)
 
-func wire_lamp(mesh: MeshInstance3D, bulb: OmniLight3D):
-	for surface in mesh.mesh.get_surface_count():
-		if mesh.get_active_material(surface).emission_enabled:
-			streetlights.append({mesh=mesh, light=bulb, surface=surface})
-			return
-
 func set_power(powered: bool):
 	if city:
 		city.set_power(powered)
 	if carnival:
 		carnival.set_power(powered)
-	for fixture in streetlights:
-		fixture.light.visible = powered
-		# The imported mesh is shared with the title scene; darken only this bulb.
-		fixture.mesh.set_surface_override_material(fixture.surface,null if powered else unlit_glass)
+	super.set_power(powered)
 
 func _lamp(p: Vector2, tint := "ffd195"):
 	var lantern = _place("Lantern",p.x,p.y,0.12)
@@ -229,10 +217,10 @@ func _perimeter():
 		var x = i*LOT
 		var z = -extent.y*2
 		var choice = posmod(i+index,3)
-		_place(COTTAGES[choice],x,z-8.73,0.12)
+		var house = _place(COTTAGES[choice],x,z-8.73,0.12)
 		var door = x+(-1.57 if choice == 0 else 1.57)
 		_place("Walk",door,z-7.25,0.12)
-		light(street,Vector3(door-0.95,2,z-8.07),"ff9953",1.94,3.2)
+		_wire_porch(house,light(street,Vector3(door-0.95,2,z-8.07),"ff9953",1.94,3.2))
 		_place("Postbox" if i%2 else "Mower",x+3.45,z-6.3,0.12)
 		_place("Pickets",x+4.32,z-7.5,0.12)
 		_lamp(Vector2(x-3.1,z-5.8))
