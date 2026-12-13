@@ -15,6 +15,10 @@ const CARNIVAL_SCORE = [
 ]
 const NIGHT = preload("res://audio/ambience/night.ogg")
 const ROTOR = preload("res://audio/ambience/rotor.ogg")
+const ANNOUNCEMENTS = [
+	[preload("res://audio/station/stand_clear.ogg"),"Stand clear!"],
+	[preload("res://audio/station/mind_the_gap.ogg"),"Mind the gap!"],
+]
 # Keep all of the calls in the exported scene's resource dependencies.
 const VOICES = [
 	preload("res://audio/undead/1.ogg"), preload("res://audio/undead/2.ogg"),
@@ -26,7 +30,7 @@ const VOICES = [
 	preload("res://audio/undead/13.ogg"), preload("res://audio/undead/14.ogg"),
 	preload("res://audio/undead/15.ogg"), preload("res://audio/undead/16.ogg"),
 	preload("res://audio/undead/17.ogg"), preload("res://audio/undead/18.ogg"),
-	preload("res://audio/undead/19.ogg"),
+	preload("res://audio/undead/19.ogg"), preload("res://audio/undead/20.ogg"),
 ]
 const QUIPS = {
 	"start": [
@@ -51,6 +55,11 @@ var night: AudioStreamPlayer
 var rotor: AudioStreamPlayer
 var line: AudioStreamPlayer
 var monster: AudioStreamPlayer
+var pa: AudioStreamPlayer
+var horn: AudioStreamPlayer
+var rails: AudioStreamPlayer
+var announcement := -1
+var announcement_time := 0.0
 var rng := RandomNumberGenerator.new()
 var caption := ""
 var quiet := false
@@ -73,6 +82,9 @@ func setup(game):
 	rotor = _player(game,ROTOR,-18.0)
 	line = _player(game,null,-4.0)
 	monster = _player(game,null,-10.0)
+	pa = _player(game,null,-4.0)
+	horn = _player(game,preload("res://audio/station/horn.ogg"),-8.0)
+	rails = _player(game,preload("res://audio/station/rails.ogg"),-9.0)
 	for stream in SCORE:
 		layers.append(_player(game,stream,-70.0))
 	music = layers[0]
@@ -81,8 +93,10 @@ func setup(game):
 		layer.play()
 
 func reset():
+	announcement_time = 0.0
 	if not music:
 		return
+	_stop_train()
 	line.stop()
 	monster.stop()
 	rotor.stop()
@@ -97,7 +111,7 @@ func reset():
 func pause(paused):
 	if not music:
 		return
-	for player in layers + [night,rotor,line,monster]:
+	for player in layers + [night,rotor,line,monster,pa,horn,rails]:
 		player.stream_paused = paused or quiet
 
 func mute(muted, paused):
@@ -105,10 +119,34 @@ func mute(muted, paused):
 	if not music:
 		return
 	if quiet:
+		_stop_train()
 		line.stop()
 		monster.stop()
 		caption = ""
 	pause(paused)
+
+func _stop_train():
+	pa.stop()
+	horn.stop()
+	rails.stop()
+
+func station_warning():
+	announcement = (announcement+1)%ANNOUNCEMENTS.size()
+	announcement_time = 2.0
+	if pa and not quiet:
+		pa.stream = ANNOUNCEMENTS[announcement][0]
+		pa.play()
+
+func station_caption() -> String:
+	return ANNOUNCEMENTS[announcement][1] if announcement_time > 0 else ""
+
+func train_horn():
+	if horn and not quiet:
+		horn.play()
+
+func train_pass():
+	if rails and not quiet:
+		rails.play()
 
 func say(event):
 	if not line or quiet or talk_delay > 0.0 or line.playing:
@@ -146,7 +184,11 @@ func title_groan(kinds):
 	groan_delay = rng.randf_range(5.5,9.0)
 
 func update(game, dt):
-	if not music or game.mode == "pause":
+	if game.mode == "pause":
+		return
+	if announcement_time > 0.0:
+		announcement_time -= dt
+	if not music:
 		return
 	var score = CARNIVAL_SCORE if game.mode == "play" and game.level == CARNIVAL_LEVEL else SCORE
 	if music.stream != score[0]:
@@ -178,7 +220,7 @@ func update(game, dt):
 	combat = move_toward(combat,target,dt*(1.8 if target > combat else 0.36))
 	boss = move_toward(boss,float(boss_alive),dt*(1.15 if boss_alive else 0.56))
 	# Leave the foreground to the punchline instead of competing with the voice.
-	var duck = 0.42 if line.playing else 1.0
+	var duck = 0.42 if line.playing or pa.playing else 1.0
 	music.volume_linear = (0.32-0.09*combat)*duck
 	layers[1].volume_linear = 0.34*combat*duck
 	layers[2].volume_linear = 0.38*boss*duck

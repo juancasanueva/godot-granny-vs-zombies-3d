@@ -18,8 +18,8 @@ func setup(game):
 	var mix = game.mix
 	_route(mix.layers,buses.music)
 	_route(game.sounds.values(),buses.effects)
-	_route([mix.line,mix.monster],buses.voices)
-	_route([mix.night,mix.rotor,game.weather.thunder,game.weather.rain_sound],buses.ambience)
+	_route([mix.line,mix.monster,mix.pa],buses.voices)
+	_route([mix.night,mix.rotor,mix.horn,mix.rails,game.weather.thunder,game.weather.rain_sound],buses.ambience)
 
 func _route(players, bus):
 	for player in players:
