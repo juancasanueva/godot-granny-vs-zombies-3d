@@ -11,7 +11,7 @@ S6. “Zombie footprints in blood.” Check walking through blood leaves fading 
 ## Tasks
 - T1 S1–S2 • delegated, 5f7ac1e • independent vegetation and leaf rendering; parent connects tick.
 - T2 S5–S6 • delegated, 6e531b5 • independent destruction and blood pool/footprint behavior.
-- T3 S3–S4 • inline, verified • sky, lightning and wet rendering; integration, docs and verification.
+- T3 S3–S4 • inline, f3f7a8d • sky, lightning and wet rendering; integration, docs and verification.
 ## Log
 L1. next:
 ### Visual polish
@@ -26,3 +26,4 @@ L2. T1 and T2 are independent, disjoint, substantial units run in parallel. Pare
 L3. Focused foliage, aftermath and storm_polish tests observed RED then GREEN. Parent reran them plus weather and video_settings. Vulkan smoke in the title and Willow Park showed both lightning bearings, wet street reflections, leaf movement, a trail fading over six prints and bouncing debris. The title bolt uses the left of the frame to avoid the cast; SSR only on High. Shared paths assessed high (item 3).
 L4. 82/82 headless scripts passed. Independent verifier met S1–S6, matching previous weather/hero print behavior and confirming cleanup across levels 0→2→5→0. Integrated and reran its storm_transitions_test.gd successfully (83rd script). ~840 authored changes, generated UIDs excluded. Revert wet weather and transition checks first; foliage and aftermath can be reverted separately.
 L5. 6e531b5 and 5f7ac1e each assessed medium, under_budget (second assessment succeeded after restaging remaining files). Runtime storm integration is the final slice.
+L6. f3f7a8d completed T3. Shared-path review (item 3) granted and approved across four lenses; acknowledgement consumed (review-eef559ce528a253c). No blockers or corrections. Two non-blocking follow-ups: derive fork indices from subdivision counts and cover the title-specific lightning placement in the automated test. The title framing was verified in Vulkan. Local only.
