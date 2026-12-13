@@ -150,13 +150,12 @@ func check_assist(id,model):
 		2:
 			var cash = game.armory.cash
 			game.loot.drop(game,Vector3(3,0,0),25,true)
-			game.loot.step(game,0.37)
-			game.sidekick.step(game,0.37)
+			for i in 20:
+				game.step(1.0/60,Vector2.ZERO,false,false)
 			check(game.armory.cash == cash,"Airborne")
 			for i in 90:
-				game.loot.step(game,0.016)
-				game.sidekick.step(game,0.016)
-			check(game.armory.cash == cash+30 and game.loot.items.is_empty(),"Single perk payout")
+				game.step(1.0/60,Vector2.ZERO,false,false)
+			check(game.armory.cash == cash+30 and game.loot.items.is_empty(),"Gameplay drives one Cat pickup with the cash perk")
 		4:
 			game.health -= 9
 			game.sidekick.step(game,5.9)

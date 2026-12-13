@@ -92,15 +92,18 @@ func step(game, dt: float):
 	_clock += dt
 	_cooldown = maxf(0.0,_cooldown-dt)
 	_action = maxf(0.0,_action-dt*3.5)
-	var target = _target(game)
+	# Pets chase their targets. The drone needs sight from where it finishes moving.
+	var target = _target(game) if _kind in [DOG,CAT] else null
 	var moving: bool
-	if target and _kind in [DOG,CAT]:
+	if target:
 		moving = _move(game,target.node.position,0.75 if _kind == DOG else 0.2,dt)
 	else:
 		moving = _move(game,_beside(game),0.0,dt)
 	if _beam and _action < 0.55:
 		_beam.hide()
 	if is_zero_approx(_cooldown):
+		if _kind == DRONE:
+			target = _target(game)
 		if _kind == MEDIC:
 			_heal(game)
 		elif target:
@@ -108,8 +111,6 @@ func step(game, dt: float):
 	_art.animate(model,_clock,moving,_action)
 
 func _target(game):
-	if _kind == MEDIC or (_kind == DRONE and not is_zero_approx(_cooldown)):
-		return null
 	var radius = _power if _kind == CAT else ATTACK_RANGE[_kind]
 	var candidates = game.loot.items if _kind == CAT else game.enemies
 	var nearest = null

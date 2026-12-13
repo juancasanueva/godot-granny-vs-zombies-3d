@@ -55,6 +55,8 @@ func run():
 	buddy.begin(game,0,1,TINT,art)
 	check(dog.is_queued_for_deletion() and not buddy.model,"Going solo removes the companion")
 	game.hero.position = Vector3.ZERO
+	test_drone_corner(false)
+	test_drone_corner(true)
 	for tier in [1,2,3]:
 		test_dog(tier)
 		test_drone(tier)
@@ -78,6 +80,31 @@ func test_dog(tier: int):
 		"Dog runs up and bites once at its upgraded strength")
 	check(game.rng.state == state,"Companion actions preserve the wave random stream")
 	check(Run.stats(1,tier) == "%d damage every 1.5s" % (tier+1),"Show bite damage")
+
+func test_drone_corner(with_fallback: bool):
+	game.clear_round()
+	buddy.begin(game,3,1,TINT,art)
+	buddy.model.position = Vector3.ZERO
+	var target = put(5.0)
+	var fallback = null
+	if with_fallback:
+		fallback = put(6.0)
+		fallback.node.position = Vector3.FORWARD*6
+	# The first follow step moves the drone just behind the corner.
+	var corner := Rect2(2.0,0.04,0.5,1.0)
+	game.district.add_block(corner)
+	check(game.open_lane(buddy.model.position,target.node.position),"Clear before following Granny")
+	var pulses = art.pulses
+	tick(1)
+	check(not game.open_lane(buddy.model.position,target.node.position),"Corner now blocks the shot")
+	game.district.remove_block(corner)
+	check(target.hp == 7,"No damage through the corner")
+	if with_fallback:
+		check(fallback.hp == 6,"Drone immediately picks a visible alternative")
+	else:
+		check(art.pulses == pulses,"No beam action without a clear shot")
+		tick(1)
+		check(target.hp == 6 and art.pulses == pulses+1,"Blocked shot does not consume cooldown")
 
 func test_drone(tier: int):
 	game.clear_round()
