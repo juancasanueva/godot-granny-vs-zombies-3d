@@ -668,7 +668,9 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	if shoot_now and not melee:
 		kick = 1.0
 	art.pose(hero,walk,1.0 if motion.length() > 0 else 0.10,kick,0)
-	if melee and firing and (shoot_now or armory.ammo_left(gear) > 0):
+	var sawing = melee and firing and (shoot_now or armory.ammo_left(gear) > 0)
+	mix.rev_saw(dt,sawing,shoot_now)
+	if sawing:
 		art.saw_pose(hero,clock)
 	# Pulse the ground marker during protection instead of hiding the animated rig.
 	hero.get_node("FootRing").scale = Vector3.ONE*(1.0+0.12*shield*absf(sin(shield*16)))
@@ -1374,7 +1376,6 @@ func update_enemies(dt):
 	night.flush(self)
 
 func sweep(gear, reach):
-	sound("buzz")
 	var hit = district.traffic.first_hit(hero.position+Vector3.UP,hero.position+Vector3.UP+aim*reach)
 	if hit:
 		district.traffic.hit(self,hit.gate,1)
@@ -1704,7 +1705,6 @@ func _audio():
 	notes["rumble"] = [98,-62,0.27]
 	notes["boom"] = [125,-98,0.68]
 	notes["splat"] = [225,-165,0.15]
-	notes["buzz"] = [102,44,0.21]
 	notes["bounce"] = [265,340,0.12]
 	notes["whoosh"] = [510,-434,0.29]
 	notes["bell"] = [392,0,1.1]
@@ -1733,8 +1733,6 @@ func _audio():
 			var sample = sin(phase)+0.32*sin(phase*2)
 			if cue == "bell":
 				sample = (sin(phase)+0.48*sin(phase*2.71)+0.24*sin(phase*4.08))*exp(-t*3.2)
-			if cue == "buzz":
-				sample = 0.7*sin(phase)+0.42*sin(phase*3)+0.2*sin(phase*7+sin(phase*0.4))
 			if cue == "whoosh":
 				filtered = lerpf(filtered,noise.randf_range(-1,1),0.23)
 				sample = 0.35*sample+filtered*2.7

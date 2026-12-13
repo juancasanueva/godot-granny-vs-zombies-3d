@@ -62,6 +62,9 @@ var monster: AudioStreamPlayer
 var pa: AudioStreamPlayer
 var horn: AudioStreamPlayer
 var rails: AudioStreamPlayer
+var saw: AudioStreamPlayer
+var rev := 0.0
+var spin_up := false
 var announcement := -1
 var announcement_time := 0.0
 var rng := RandomNumberGenerator.new()
@@ -89,6 +92,8 @@ func setup(game):
 	pa = _player(game,null,-4.0)
 	horn = _player(game,preload("res://audio/station/horn.ogg"),-8.0)
 	rails = _player(game,preload("res://audio/station/rails.ogg"),-9.0)
+	saw = _player(game,preload("res://audio/effects/chainsaw.ogg"),-12.0)
+	game.sounds["buzz"] = saw
 	for stream in SCORE:
 		layers.append(_player(game,stream,-70.0))
 	music = layers[0]
@@ -101,6 +106,7 @@ func reset():
 	if not music:
 		return
 	_stop_train()
+	saw.stop()
 	line.stop()
 	monster.stop()
 	rotor.stop()
@@ -115,7 +121,7 @@ func reset():
 func pause(paused):
 	if not music:
 		return
-	for player in layers + [night,rotor,line,monster,pa,horn,rails]:
+	for player in layers + [night,rotor,line,monster,pa,horn,rails,saw]:
 		player.stream_paused = paused or quiet
 
 func mute(muted, paused):
@@ -124,10 +130,31 @@ func mute(muted, paused):
 		return
 	if quiet:
 		_stop_train()
+		saw.stop()
 		line.stop()
 		monster.stop()
 		caption = ""
 	pause(paused)
+
+func rev_saw(dt,held,started):
+	if not saw or quiet:
+		return
+	# Start on the first paid sweep, then keep one motor running across cooldowns.
+	if not saw.playing:
+		if not held or not started:
+			return
+		rev = 0.0
+		spin_up = true
+		saw.play()
+	# Let a quick tap make a short growl instead of a single-frame click.
+	var accelerating = held or spin_up
+	rev = move_toward(rev,1.0 if accelerating else 0.0,dt*(6.5 if accelerating else 4.0))
+	if rev >= 0.65:
+		spin_up = false
+	saw.pitch_scale = 0.38 + 0.62*rev
+	saw.volume_linear = 0.24*smoothstep(0.0,0.42,rev)
+	if rev == 0.0:
+		saw.stop()
 
 func _stop_train():
 	pa.stop()
@@ -194,6 +221,8 @@ func update(game, dt):
 		announcement_time -= dt
 	if not music:
 		return
+	if saw.playing and (game.mode != "play" or game.health <= 0):
+		saw.stop()
 	var score = CARNIVAL_SCORE if game.mode == "play" and game.level == CARNIVAL_LEVEL else SCORE
 	if music.stream != score[0]:
 		for i in layers.size():
