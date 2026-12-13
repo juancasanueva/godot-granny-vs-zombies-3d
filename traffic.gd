@@ -159,7 +159,7 @@ func step(game, dt, motion):
 		station.step(game.clock,dt,game.settings.values.flashes)
 		game.district.railway.step(game,dt)
 	if beach:
-		beach.advance(game,dt)
+		beach.advance(game,dt,motion)
 	props.step(game,dt,motion)
 	for gate in gates:
 		gate.lamp.light_energy = 0.25+1.92*pow(maxf(0,sin(game.clock*5.2+gate.phase)),4)
@@ -219,7 +219,7 @@ func first_hit(start, end):
 	if carnival:
 		return carnival.first_hit(start,end,closest)
 	if beach:
-		return beach.first_hit(start,end,closest)
+		closest = beach.first_hit(start,end,closest)
 	return interiors.first_hit(start,end,closest)
 
 func projectile_hit(start, end):
@@ -233,6 +233,9 @@ func blast(game,center,radius):
 		interiors.glass.blast(game,center,radius)
 	if carnival:
 		carnival.blast(game,center,radius)
+	if beach:
+		beach.movers.blast(game,center,radius)
+		beach.breakers.blast(game,center,radius)
 	props.blast(center,radius)
 	for gate in gates.duplicate():
 		if center.distance_to(gate.node.position)<radius+0.52:
@@ -240,6 +243,12 @@ func blast(game,center,radius):
 	oil.ignite_nearby(game,center,radius)
 
 func hit(game,gate,amount):
+	if gate.has("mover"):
+		beach.movers.hit(game,gate,amount)
+		return
+	if gate.has("breaker"):
+		beach.breakers.hit(game,gate,amount)
+		return
 	if gate.has("booth"):
 		station.hit(game,gate,amount)
 		return

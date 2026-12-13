@@ -4,7 +4,9 @@ extends "res://carnival.gd"
 const LOW = 12.0
 const WARNING = 3.0
 const HIGH = 8.0
-const HOTEL_FADE = 0.99
+var lobby = preload("res://beach_lobby.gd").new()
+var movers = preload("res://beach_movers.gd").new()
+var breakers = preload("res://beach_breakers.gd").new()
 var hotels := []
 var channels: Array[Rect2] = []
 var high := false
@@ -30,10 +32,13 @@ func _place(map,kind,at,yaw := 0.0):
 	elif kind == "Parasol":
 		half = Vector2(1.37,1.26)
 	else:
-		buildings.append(bounds)
 		at = Vector2(bounds.get_center().x,bounds.get_center().z)
 		half += Vector2.ONE*0.32
-	map._block(at,half)
+		if kind != "Hotel":
+			buildings.append(bounds)
+	# The lobby supplies walls and individual panes instead of a solid block.
+	if kind != "Hotel":
+		map._block(at,half)
 	map.shade(map.street,Vector3(at.x,0.148,at.y),half.x*1.41,half.y*1.37)
 	# Include Granny's silhouette when she rounds a hotel corner.
 	_watch(node,bounds.grow(0.65) if kind == "Hotel" else bounds)
@@ -69,9 +74,6 @@ func build_block(map,kind,mid):
 			_sign(shack,Vector3(0,1.47,2.44),"CLOSED",.41,"ffb299").rotation.z = -0.19
 			map._lamp(at+Vector2(-5.84,3.31),"ff9966")
 			map._block(at+Vector2(-5.84,3.31),Vector2.ONE*.41)
-		"beach":
-			for side in [-1,1]:
-				_place(map,"Parasol",mid+Vector2(side*3.47,side*3.55),side*.18)
 	for side in [-1,1]:
 		var palm = mid+Vector2(side*6.44,5.87 if side>0 else -6.31)
 		_place(map,"Palm",palm,mid.x+side)
@@ -82,11 +84,7 @@ func build_block(map,kind,mid):
 
 func sight_lines(hero,camera):
 	super.sight_lines(hero,camera)
-	# Each balcony and glowing window blends separately over the player.
-	for hotel in hotels:
-		if hotel.faded and hotel.node.transparency < HOTEL_FADE:
-			for part in hotel.parts:
-				part.transparency = HOTEL_FADE
+	lobby.sight_lines(hero,camera)
 
 func _plane(map,rect,mat,height):
 	var node := MeshInstance3D.new()
@@ -124,6 +122,9 @@ func perimeter(map):
 			map.tall.append(palm)
 			if i%2:
 				map._lamp(p+Vector2(2.4,-s*0.56),"ffb878")
+	lobby.build(map)
+	movers.build(map)
+	breakers.build(map)
 
 # Non-destructible scenery uses the same camera cutaway as the fairground.
 func first_hit(start,end,closest):
@@ -133,7 +134,8 @@ func first_hit(start,end,closest):
 		if point != null and start.distance_squared_to(point)<distance:
 			distance = start.distance_squared_to(point)
 			closest = {gate={wall=true},point=point}
-	return closest
+	closest = movers.first_hit(start,end,closest)
+	return breakers.first_hit(start,end,closest)
 
 func _water(phase):
 	warning = phase >= LOW-WARNING and phase < LOW
@@ -149,6 +151,9 @@ func reset(map):
 	high = false
 	elapsed = 0.0
 	_water(0.)
+	lobby.reset(map)
+	movers.reset(map)
+	breakers.reset(map)
 
 func _dry(game,node):
 	if not is_instance_valid(node):
@@ -160,7 +165,12 @@ func _dry(game,node):
 			node.position.y = game.ground(node.position)
 			return
 
-func advance(game,dt):
+func advance(game,dt,motion=Vector3.ZERO):
+	_advance_tide(game,dt)
+	movers.step(game,dt,motion)
+	breakers.step(game,dt,motion)
+
+func _advance_tide(game,dt):
 	elapsed += dt
 	var phase = fposmod(elapsed,LOW+HIGH)
 	_water(phase)
@@ -173,6 +183,7 @@ func advance(game,dt):
 			game.district.add_block(rect)
 		else:
 			game.district.remove_block(rect)
+	breakers.tide(game,high)
 	_dry(game,game.hero)
 	for ball in game.district.traffic.props.balls:
 		_dry(game,ball.root)

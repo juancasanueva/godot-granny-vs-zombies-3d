@@ -237,9 +237,13 @@ On **wave 10**, **The Conductor** calls a train and summons three passengers. At
 
 In the source build, press **Q** once from Willow Park to reach **Deadwater Beach** in Play or Endless. Look for the beachfront hotels and abandoned seafood restaurants.
 
-Walk into a striped beach ball to send it bouncing and rolling. Look near the landing spot and beside the parasols.
+Walk into a striped beach ball to kick it, or send a surfboard or ice cream cart through a crowd to knock zombies down. Push a lounger across a gap for a temporary barricade. Knock over an umbrella and the wind can roll it away.
+
+Break a hotel window to get into the lobby. Tip over suitcases for loot, crack open coolers for cash or health, and knock coconuts loose to stun nearby zombies. Break through a lifeguard tower to open a route or smash an ice cream stand to leave a patch of slush that slows the horde.
 
 Watch the minimap. When **TIDE RISING!** appears, the shortcuts turn gold. Move to the road before the water rises. Blue crossings are closed to Granny and the horde until the tide goes out.
+
+Watch the inflatable flamingos drift through the flooded crossings. The water washes away sandcastles and leaves driftwood and treasure chests along the banks. Walk up to a chest to collect its cash.
 
 - **Wave 1 · Surfer** — Step sideways once the board lines up with you.
 - **Wave 2 · Lifeguard** — The whistle speeds up nearby zombies. Look for the red visor.

@@ -1217,6 +1217,18 @@ func separate_from_granny(e):
 				break
 	e.node.position = best
 
+func stun_enemy(e,seconds,knockdown=false):
+	if e.rising > 0 or e.kind in BOSSES:
+		return
+	var body = e.node.get_node("Body")
+	if e.get("stun",0.0) <= 0:
+		e.upright = body.transform
+	e.stun = maxf(e.get("stun",0.0),seconds)
+	e.knockdown = knockdown or e.get("knockdown",false)
+	body.rotation.z = 1.35 if e.knockdown else 0.22
+	if e.knockdown:
+		body.position.y = e.upright.origin.y+0.36
+
 func update_enemies(dt):
 	night.age(dt)
 	var reinforcements = 0
@@ -1241,6 +1253,13 @@ func update_enemies(dt):
 		e.hit = maxf(0,e.hit-dt)
 		z.get_node("Body").scale = Vector3(1+e.hit,1-e.hit,1+e.hit)
 		e.chill = maxf(0,e.chill-dt)
+		if e.get("stun",0.0) > 0:
+			e.stun = maxf(0.0,e.stun-dt)
+			if e.stun <= 0:
+				z.get_node("Body").transform = e.upright
+				e.knockdown = false
+				e.repath = 0.0
+			continue
 		if e.kind in [SURFER,LIFEGUARD,CAPTAIN] and beach_crew.step(self,e,d,dt):
 			continue
 		if e.kind == RINGMASTER and troupe.call_due(self,e):
