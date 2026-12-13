@@ -7,6 +7,9 @@ const KITS = [
 	preload("res://models/block/wreck.glb"),
 ]
 const GROUND = 0.124
+const Shop = preload("res://shop_interior.gd")
+var rooms := []
+var seals: Array[Rect2] = []
 var panes := []
 var signs := []
 var beacons := []
@@ -61,6 +64,9 @@ func build_block(map, kind, mid):
 	return mid+Vector2(0,2.6)
 
 func perimeter(map):
+	Shop.register_walls(map,rooms)
+	seals = Shop.closed_areas(rooms)
+	map.obstacles.append_array(seals)
 	var north = -map.extent.y*2
 	for i in range(-5,6):
 		var tower = map._place("CityTower",8.6*i,north-14.5,0.1)
@@ -106,12 +112,9 @@ func _shop(map, at, model, text, tint):
 	var bounds = shell.transform*shell.get_aabb()
 	# Don't fade the shop just for standing under its awning.
 	bounds.size.z = at.y - bounds.position.z
-	buildings.append({mesh=shell,bounds=bounds,front=front})
-	# A solid rear wall, two jambs, then individual breakable panes. The
-	# shallow display recess becomes walkable after its glazing gives way.
-	map._block(at+Vector2(0,-4.45),Vector2(half+0.31,2.9))
-	for side in [-1,1]:
-		map._block(at+Vector2(side*(half-0.22),-0.55),Vector2(0.53,1.04))
+	var room = Shop.build(map,shell,front,at,half,text,tint)
+	room.bounds = bounds
+	rooms.append(room)
 	var count = 3 if market else 2
 	var span = (2*half-0.8)/count
 	for i in count:
@@ -137,7 +140,10 @@ func _shop(map, at, model, text, tint):
 		cracks.hide()
 		var rect = Rect2(mid-Vector2(span/2,0.46),Vector2(span,0.92))
 		map.obstacles.append(rect)
-		panes.append({pane=true,node=pane,rect=rect,hp=2,cracks=cracks,wood=not market})
+		var rail = map.group(room.floor_root,Vector3(mid.x-at.x,0,0))
+		map.box(rail,Vector3(0,0.12,0),Vector3(span,0.24,0.12),"31415c")
+		map.box(rail,Vector3(0,0.25,0),Vector3(span,0.03,0.14),"+"+tint)
+		panes.append({pane=true,node=pane,rect=rect,hp=2,cracks=cracks,wood=not market,room=room,rail=rail})
 
 func wire_beacons(map, car):
 	var police = car.name.begins_with("PoliceCruiser")
@@ -156,11 +162,14 @@ func sight_lines(hero, camera):
 	for b in buildings:
 		var blocked = b.bounds.intersects_segment(hero+Vector3.UP,camera) != null
 		b.mesh.transparency = 0.87 if blocked else 0.0
-		if b.has("front"):
-			b.front.visible = not blocked
+	for room in rooms:
+		var blocked = room.bounds.intersects_segment(hero+Vector3.UP,camera) != null
+		Shop.cutaway(room,blocked,hero)
 
 func set_power(on):
 	powered = on
+	for room in rooms:
+		room.lights.visible = on
 	for sign_node in signs:
 		sign_node.visible = on
 
@@ -204,11 +213,12 @@ func hit(game,pane,amount):
 	if pane.hp > 0:
 		game.spray(pos,"+9cffff",5)
 		return
-	game.district.remove_block(pane.rect)
-	# The grid rounds adjacent panes and jambs onto shared edge cells.
-	for obstacle in game.district.obstacles:
-		if obstacle.intersects(pane.rect.grow(0.2)):
-			game.district._mark_cells(obstacle,true)
+	_remove(game.district,pane.rect)
+	if pane.has("room"):
+		pane.rail.hide()
+		if not pane.room.open:
+			pane.room.open = true
+			_reseal(game.district)
 	pane.node.hide()
 	game.shake = maxf(game.shake,0.14)
 	for i in 21:
@@ -218,6 +228,20 @@ func hit(game,pane,amount):
 			"995536" if wood else "97e9f4")
 		game.effects._add(piece,"chip",1.3,offset*2.3+Vector3(0,2.2,1.2+(i%5)*0.58))
 
+func _remove(map,rect):
+	map.remove_block(rect)
+	# Grid rounding shares edge cells with jambs, panes and furnishings.
+	for obstacle in map.obstacles:
+		if obstacle.intersects(rect.grow(0.2)):
+			map._mark_cells(obstacle,true)
+
+func _reseal(map):
+	for rect in seals:
+		_remove(map,rect)
+	seals = Shop.closed_areas(rooms)
+	for rect in seals:
+		map.add_block(rect)
+
 func reset(map):
 	for pane in panes:
 		if pane.hp == 0:
@@ -225,4 +249,11 @@ func reset(map):
 		pane.hp = 2
 		pane.node.show()
 		pane.cracks.hide()
+		if pane.has("room"):
+			pane.rail.show()
+	for room in rooms:
+		Shop.cutaway(room,false,Vector3.ZERO)
+		room.open = false
+	if not rooms.is_empty():
+		_reseal(map)
 	set_power(true)
