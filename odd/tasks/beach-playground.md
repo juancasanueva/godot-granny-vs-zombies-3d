@@ -23,11 +23,11 @@ S17. “Washed-up treasure chests appear when the tide recedes.”
 Assumptions: temporary changes reset per run; interact by walking, pushing or hitting. Preserve existing player progress, cutaways and rolling beach balls. Use Blender MCP for new models.
 
 ## Tasks
-- T1 S11 delegated, focused checks passed: independent hotel art, lobby and glazing, verify breach, access and reset; commit 8206409.
-- T2 S1–S6,S14 delegated, focused checks passed: independent moving props and collisions, verify wind, momentum, crowd and tide effects; commit f0f25b8.
-- T3 S7–S10,S12–S13,S15–S17 delegated, focused checks passed: independent breakables and shoreline rewards, verify destruction and tide cycles; commit 9757109.
-- T4 S1–S17 inline, focused checks passed: shared Beach lifecycle, enemy state, collisions, documentation and interaction regressions; commit pending.
-- T5 S1–S17 delegated, verified: long suite and independent item 3 verification of shared behavior.
+- T1 S11 delegated, verified: independent hotel art, lobby and glazing, verify breach, access and reset; commit 8206409.
+- T2 S1–S6,S14 delegated, verified: independent moving props and collisions, verify wind, momentum, crowd and tide effects; commit f0f25b8.
+- T3 S7–S10,S12–S13,S15–S17 delegated, verified: independent breakables and shoreline rewards, verify destruction and tide cycles; commit 9757109.
+- T4 S1–S17 inline, verified: shared Beach lifecycle, enemy state, collisions, documentation and interaction regressions; commit f9ebeb9.
+- T5 S1–S17 delegated, verified: long suite and independent item 3 verification of shared behavior. Tests in f9ebeb9.
 
 ## Log
 L1. go for it... do them all
@@ -44,3 +44,6 @@ L11. Commit modules with their own model sources and imports, then activate all 
 L12. T1 8206409: 205 cumulative module lines, medium under_budget.
 L13. T2 f0f25b8: 616 cumulative module lines, medium under_budget.
 L14. T3 9757109: 1001 cumulative module lines, medium under_budget.
+L15. T4 f9ebeb9: 563 authored lines including activation, integration tests and log; 1,564 cumulative excluding 177 prerequisite lines. Risk: item 3 shared hit and enemy updates. High-risk assessment on a928f28..f9ebeb9; consent pending for native review. No push or release.
+L16. User reply: 1
+L17. Native review of a928f28..f9ebeb9 granted, approved and acknowledged (authority burned). No blocking findings or corrections. Four follow-ups: carts at rest in flooded crossings, glancing contacts between frames, position-dependent cooler rewards and a movement-based slow test for unstunned zombies. Local implementation complete; nothing published.
