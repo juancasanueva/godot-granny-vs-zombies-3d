@@ -4,6 +4,9 @@ extends RefCounted
 var rng := RandomNumberGenerator.new()
 var moon: DirectionalLight3D
 var lightning: DirectionalLight3D
+var sky_bolt := preload("res://sky_bolt.gd").new()
+var rain_time := 0.0
+var active_strike := 0
 var moon_energy: float
 var intensity := 0.0
 var flash := 0.0
@@ -18,7 +21,7 @@ var outage_end := 0.0
 var thunder: AudioStreamPlayer
 var rain_sound: AudioStreamPlayer
 
-func setup(light: DirectionalLight3D):
+func setup(light: DirectionalLight3D, camera: Camera3D):
 	moon = light
 	moon_energy = light.light_energy
 	lightning = DirectionalLight3D.new()
@@ -28,9 +31,15 @@ func setup(light: DirectionalLight3D):
 	lightning.shadow_enabled = true
 	lightning.directional_shadow_max_distance = moon.directional_shadow_max_distance
 	moon.get_parent().add_child(lightning)
+	moon.get_parent().add_child(sky_bolt)
+	sky_bolt.setup(camera)
 	rng.randomize()
 
 func reset(district):
+	rain_time = 0.0
+	active_strike = 0
+	if district:
+		district.wet_paving(0.0,0.0)
 	if power_cut:
 		district.set_power(true)
 	power_cut = false
@@ -47,11 +56,13 @@ func _schedule(wait: float):
 	strike_at = rng.randf_range(3.2,4.5)
 	outage_end = strike_at + rng.randf_range(4.5,7.0)
 
-func step(dt: float, district, muted: bool):
+func step(dt: float, district, muted: bool, title_view := false):
 	elapsed += dt
+	rain_time += dt
+	intensity = smoothstep(0.0,3.0,elapsed)*smoothstep(0.0,3.5,duration-elapsed)
+	district.wet_paving(rain_time,intensity)
 	if elapsed <= 0.0:
 		return
-	intensity = smoothstep(0.0,3.0,elapsed)*smoothstep(0.0,3.5,duration-elapsed)
 	if rain_sound and not muted:
 		if intensity > 0.0:
 			rain_sound.volume_db = lerpf(-45.0,-11.0,sqrt(intensity))
@@ -67,6 +78,12 @@ func step(dt: float, district, muted: bool):
 	# A fixed bearing per bolt keeps its shadows still as the light fades.
 	if _bolt > 0.0:
 		lightning.rotation_degrees = Vector3(-32,-64,0) if distant < 0 else Vector3(-39,158,0)
+		var strike = 1 if distant < 0 else 2
+		if active_strike != strike:
+			active_strike = strike
+			sky_bolt.strike(distant >= 0,title_view)
+	else:
+		active_strike = 0
 	_update_light()
 	if age >= 0.0 and age < dt:
 		thunder_in = rng.randf_range(0.55,1.05)
@@ -92,6 +109,7 @@ func set_flashes(enabled: bool):
 
 func _update_light():
 	flash = _bolt if flashes_enabled else 0.0
+	sky_bolt.illuminate(flash)
 	moon.light_energy = moon_energy*(1.0-0.18*intensity) + flash*0.4
 	lightning.visible = flash > 0.0
 	lightning.light_energy = flash*1.95

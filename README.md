@@ -191,9 +191,11 @@ The depot shows your best score and highest wave reached for each district. Thes
 
 On the main menu and in both game modes, rain builds into downpours. Lightning flashes before the thunder rolls in. A nearby strike can knock out streetlights and porch lights for a few seconds. Granny’s light, traffic signals, and fires stay on. On the main menu, the three zombies take turns moaning between thunderclaps.
 
+Watch the wind bend grass and bushes and carry autumn leaves across the street. As the storm builds, puddles spread across roads and parking lots. Forked lightning briefly lights up the rooftops. Turning off lightning flashes in **Settings → Accessibility** also hides the bolts.
+
 ### Streets that change during a run
 
-Lightning throws long shadows from different directions. Granny and nearby zombies leave wet footprints, and their steps kick up more spray in a downpour. Defeated zombies recoil and tumble in the direction of the hit. Dogs roll onto their sides, while the biggest zombies take longer to fall.
+Lightning throws long shadows from different directions. Granny and nearby zombies leave wet footprints, and their steps kick up more spray in a downpour. Zombies that walk through blood leave a red trail that fades over the next few steps. Explosions scatter chunks of asphalt, metal flakes, and splinters that bounce and settle. Defeated zombies recoil and tumble in the direction of the hit. Dogs roll onto their sides, while the biggest zombies take longer to fall.
 
 Cars on the road and in parking lots start smoking when hit and explode on the eighth direct hit. A nearby oil barrel or explosive weapon can destroy a car in one blast, but exploding cars don’t set off other cars. Wrecks still block movement. Wrecks, scorch marks and the Foreman’s cracks stay between waves, but restarting restores the district.
 
@@ -227,7 +229,7 @@ Click **Settings** or press **F1** on the title or pause screen. Changes take ef
 | Tab | What you can change |
 | --- | --- |
 | Audio | Drag the master, music, effects, voices and ambience sliders independently. Set a slider to 0 to silence that group. |
-| Graphics | Choose Low for performance, Medium for shorter shadows and glow, or High for the original lighting and full detail. |
+| Graphics | Choose Low for performance, Medium for shorter shadows and glow, or High for full detail and screen-space reflections on wet streets. |
 | Controls | Select an action, then press a key or mouse button. Assigning an occupied input swaps the two actions. Esc cancels capture. |
 | Accessibility | Disable camera shake or lightning flashes, toggle Granny’s captions, or make the crosshair larger and brighter. |
 | Game Data (title screen only) | View cash, career level and achievements, or start over. |

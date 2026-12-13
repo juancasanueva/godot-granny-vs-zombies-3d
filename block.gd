@@ -10,6 +10,7 @@ var models := {}
 var streetlights := []
 var unlit_glass := StandardMaterial3D.new()
 var foliage := preload("res://foliage.gd").new()
+var paving_materials: Array[ShaderMaterial] = []
 
 
 func build(parent):
@@ -76,12 +77,23 @@ func _lighting():
 	street.add_child(moon)
 
 
+func paving_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://asphalt.gdshader")
+	paving_materials.append(material)
+	return material
+
+
+func wet_paving(time: float, intensity: float):
+	for mat in paving_materials:
+		mat.set_shader_parameter("downpour",intensity)
+		mat.set_shader_parameter("rain_time",time)
+
+
 func _road():
 	box(street, Vector3(0, -0.22, 0), Vector3(94, 0.38, 56), "26471d")
 	var road = box(street, Vector3(0, -0.10, 0), Vector3(84, 0.20, 7.36), "303144")
-	var water := ShaderMaterial.new()
-	water.shader = preload("res://asphalt.gdshader")
-	road.material_override = water
+	road.material_override = paving_material()
 	for i in range(-4, 5):
 		_place("Grate", 7.7 * i + 2.47, 1.65 if i % 2 else -1.53)
 		for side in [-1, 1]:

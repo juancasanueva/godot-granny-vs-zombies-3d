@@ -14,6 +14,8 @@ uniform vec4 park_a;
 uniform vec4 park_b;
 uniform sampler2D damage_mask : hint_default_black, filter_linear, repeat_disable;
 uniform vec4 mask_uv;
+uniform float downpour : hint_range(0.0,1.0) = 0.0;
+uniform float rain_time;
 
 vec3 lanes(vec2 pos) {
 	vec2 q = abs(pos + vec2(0.,half_size.y)) - half_size + radius;
@@ -40,7 +42,7 @@ float noise_at(vec2 p) {
 float raindrop(vec2 p) {
 	vec2 cell = floor(p);
 	vec2 loc = fract(p) - 0.25 - vec2(grit(cell), grit(-cell)) * 0.5;
-	float age = fract(TIME * 0.92 + grit(cell + 73.0));
+	float age = fract(rain_time * 0.92 + grit(cell + 73.0));
 	float d = length(loc);
 	float impact = (1.0 - smoothstep(0.0, 0.055, d)) * (1.0 - smoothstep(0.0, 0.09, age));
 	float ring = 1.0 - smoothstep(0.0, 0.034, abs(d - age * 0.57));
@@ -76,7 +78,8 @@ void fragment() {
 	float grain = noise_at(road * 13.0);
 	float water = noise_at(road * vec2(0.68, 1.22)) * 0.67
 	            + noise_at(road * vec2(2.5, 5.2)) * 0.28 + grain * 0.05;
-	float wet = smoothstep(0.605, 0.616, water);
+	// When rain intensifies, water fills shallow depressions around each pool.
+	float wet = smoothstep(0.573, 0.622, water + downpour * 0.102);
 	vec3 lane = lanes(road);
 	bool level = half_size.x > 0.;
 	vec2 local = abs(road + vec2(0.,half_size.y));
@@ -108,13 +111,14 @@ void fragment() {
 		surface = mix(surface,vec3(0.69,0.685,0.64),stripe);
 	}
 	ALBEDO = surface * (0.8 + gravel * 0.21 + grain * 0.19) * (1.0 - edge * 0.7);
-	ROUGHNESS = mix(0.72, 0.295, wet) + (grain - 0.5) * 0.08;
-	SPECULAR = mix(0.18, 0.435, wet);
+	ROUGHNESS = mix(0.68 - downpour * 0.12, 0.19 - downpour * 0.055, wet) + (grain - 0.5) * 0.06;
+	SPECULAR = mix(0.21, 0.57, wet);
 
 	// Broken reflections of the sky in low spots, disturbed by rain.
 	float sky = smoothstep(0.17, 0.86, noise_at(road * vec2(0.41, 0.778)));
+	float ripple = raindrop(road * 1.35);
 	EMISSION = vec3(0.074, 0.093, 0.164) * wet *
-	           (0.19 * sky + 0.85 * raindrop(road * 1.35)) * (1.0 - edge);
+	           (0.24 * sky + ripple * (0.85 + downpour * 0.45)) * (1.0 - edge);
 	if (level && dist>3.56) {
 		float arc = curve ? atan(max(q.y,0.0001),max(q.x,0.0001))*radius : run;
 		float seam = min(abs(fract(arc/1.52)-0.5)*1.52,abs(dist-3.94));
@@ -148,8 +152,14 @@ void fragment() {
 			ALBEDO = mix(ALBEDO,vec3(.76,.39,.07),1.-smoothstep(.055,.085,abs(dist-3.85)));
 		}
 		EMISSION = vec3(0.);
-		ROUGHNESS = urban ? mix(.66,.32,wet) : .87;
-		SPECULAR = .17;
+		if (urban || dist < 5.60) {
+			ROUGHNESS = mix(.66, .25, wet);
+			SPECULAR = mix(.17, .45, wet);
+		} else {
+			ROUGHNESS = .87;
+			SPECULAR = .17;
+			wet = 0.;
+		}
 	}
 	if (station) {
 		vec2 sub = passage(road);
@@ -164,6 +174,9 @@ void fragment() {
 			float tread = step(.87,fract(sub.y*2.7))*step(2.,sub.y);
 			ALBEDO = mix(vec3(.085,.124,.18),vec3(.33,.44,.47),tread);
 			EMISSION = vec3(.08,.72,.72)*step(1.36,sub.x)*step(sub.x,1.48);
+			wet = 0.;
+			ROUGHNESS = .67;
+			SPECULAR = .17;
 		} else if (sub.y < 4.65 && abs(road.x)<half_size.x-5.8) {
 			float seam = step(.97,fract(road.x*.6))+step(.96,fract(sub.y*1.1));
 			ALBEDO = vec3(.18,.19,.225)*(.71+grain*.28+gravel*.12-.32*seam);
@@ -173,6 +186,9 @@ void fragment() {
 			ROUGHNESS = mix(.63,.29,wet);
 		}
 	}
+	// Distort the reflected scene a little at the water's edge and on impact.
+	vec2 slope = vec2(grain - 0.5, water - 0.58) * 0.032 + vec2(0.05, -0.07) * ripple;
+	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(slope.x,0.,slope.y) * wet);
 	// Burn through paint, stone and wet reflections alike. World-space noise
 	// breaks up the outline without a separate transparent decal over curbs.
 	vec2 mark_uv = (road - mask_uv.xy) * mask_uv.zw;

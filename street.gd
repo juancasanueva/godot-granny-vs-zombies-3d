@@ -146,7 +146,7 @@ func _ready():
 	add_child(effects)
 	var moon = $Neighborhood.find_children("*","DirectionalLight3D",false,false)[0]
 	moon.reparent(self)
-	weather.setup(moon)
+	weather.setup(moon,camera)
 	follow = art.group(self)
 	art.light(follow,Vector3(1.6,3.8,2.4),"ffdca0",1.86,6.6)
 	art.light(follow,Vector3(-1.3,2.8,-1.3),"a8cbff",1.94,5.4)
@@ -558,7 +558,7 @@ func _shutdown():
 
 func _physics_process(dt):
 	if mode == "title":
-		weather.step(dt,neighborhood,muted)
+		weather.step(dt,neighborhood,muted,true)
 		neighborhood.foliage.step(dt,hero.position,weather.intensity)
 		mix.update(self,dt)
 		if not weather.thunder or not weather.thunder.playing:

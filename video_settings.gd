@@ -16,6 +16,8 @@ func setup(game):
 func apply(quality: int, flashes := true):
 	viewport.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
 	environment.ssao_enabled = quality == HIGH
+	environment.ssr_enabled = quality == HIGH
+	environment.ssr_max_steps = 48
 	environment.glow_enabled = quality != LOW
 	for light in [weather.moon,weather.lightning]:
 		light.shadow_enabled = quality != LOW

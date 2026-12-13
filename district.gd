@@ -191,8 +191,7 @@ func _surface():
 	var road := MeshInstance3D.new()
 	road.mesh = plane
 	road.position.z = center.y
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://asphalt.gdshader")
+	var mat := paving_material()
 	marks.bind_surface(mat)
 	mat.set_shader_parameter("half_size",extent)
 	mat.set_shader_parameter("radius",RADIUS)
@@ -327,8 +326,7 @@ func _pave_lot(mid: Vector2, size: Vector2):
 			surface.add_vertex(Vector3(p.x,0.133,p.y))
 	var paving := MeshInstance3D.new()
 	paving.mesh = surface.commit()
-	var asphalt := ShaderMaterial.new()
-	asphalt.shader = preload("res://asphalt.gdshader")
+	var asphalt := paving_material()
 	marks.bind_surface(asphalt)
 	asphalt.set_shader_parameter("parking",true)
 	paving.material_override = asphalt
