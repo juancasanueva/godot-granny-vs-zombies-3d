@@ -27,7 +27,9 @@ func _init(target: Node3D, direction: Vector3, dog_kind: int):
 	chest = body.get_node("Chest")
 	head = chest.get_node("Head")
 	shadow = actor.get_node("FootShadow")
-	meshes = actor.find_children("*","MeshInstance3D",true,false)
+	# Attack markers are siblings of Body and can be freed before the fade.
+	meshes = body.find_children("*","MeshInstance3D",true,false)
+	meshes.append(shadow)
 	start = actor.position
 	stride = body.position
 	squash = body.scale

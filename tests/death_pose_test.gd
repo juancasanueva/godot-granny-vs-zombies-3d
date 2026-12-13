@@ -72,6 +72,25 @@ func exercise():
 	check(little.position.z < giant.position.z and giant.position.z < 0, "Heavy bodies slide less")
 	fx.clear()
 	check(fx.get_child_count() == 1, "Reset clears all fallen rigs")
+
+	game.add_enemy(Vector3(0,0,-4),game.MIME)
+	var mime = game.enemies.back()
+	mime.rising = 0.0
+	mime.wall.step(game,mime,0.6)
+	var wall = mime.wall.marker
+	check(mime.wall.active, "Mime has a live wall when defeated")
+	if wall:
+		# Visit the temporary effect first so a broken fade leaves the rig visibly opaque.
+		mime.node.move_child(wall,0)
+		game.damage(mime,Vector3.RIGHT,mime.hp,1)
+		await process_frame
+		check(not is_instance_valid(wall), "The wall disappears before the body fades")
+		fx.step(1.55)
+		var meshes = mime.node.find_children("*","MeshInstance3D",true,false)
+		check(meshes.all(func(mesh): return is_equal_approx(mesh.transparency,0.5)),
+			"The Mime and shadow fade after the wall is freed")
+		fx.step(0.21)
+		check(not is_instance_valid(mime.node), "The fallen Mime is cleaned up")
 	print("Zombie death poses: ", "failed" if failed else "passed")
 	game.clear_round()
 	await process_frame
