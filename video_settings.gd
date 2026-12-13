@@ -2,6 +2,7 @@ extends RefCounted
 
 enum { LOW, MEDIUM, HIGH }
 
+var ios := OS.has_feature("ios")
 var viewport: Viewport
 var environment: Environment
 var weather
@@ -14,6 +15,9 @@ func setup(game):
 	shadow_range = weather.moon.directional_shadow_max_distance
 
 func apply(quality: int, flashes := true):
+	# Keep the prototype on Low without changing the saved preference.
+	if ios:
+		quality = LOW
 	viewport.msaa_3d = [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
 	environment.ssao_enabled = quality == HIGH
 	environment.ssr_enabled = quality == HIGH
