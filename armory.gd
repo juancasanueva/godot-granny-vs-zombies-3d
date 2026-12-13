@@ -36,6 +36,7 @@ const PERKS = {
 	"magnet": {title="Magnet", tint="bb9aff", detail="Pickup radius", base=0.94, step=0.35, unit=" m"},
 }
 
+var companions = preload("res://companion_roster.gd").new()
 var ranks := {}
 var gear_tiers := {}
 var cash := 200
@@ -156,6 +157,7 @@ func open(path: String):
 	var file := ConfigFile.new()
 	if file.load(path) != OK:
 		return
+	companions.restore(file)
 	ranks.clear()
 	var upgrades = file.get_value("shop","perks",{})
 	if upgrades is Dictionary:
@@ -201,6 +203,7 @@ func save():
 	if save_path.is_empty():
 		return
 	var file := ConfigFile.new()
+	companions.store(file)
 	file.set_value("shop", "cash", cash)
 	if queued_drink >= 0:
 		file.set_value("shop", "drink", queued_drink)

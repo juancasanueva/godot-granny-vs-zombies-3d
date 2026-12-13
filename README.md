@@ -104,6 +104,17 @@ Click a station or its label, use its shortcut, or walk up and press **Space**. 
 
 **Lime Dash** adds 25% movement speed, **Berry Rush** halves the Jam Burst cooldown, and **Peach Pull** extends pickup range by 1.5 m. Drinks work alongside permanent perks. An unused drink stays queued between sessions, but leftover time doesn't carry over to another run.
 
+### Companions (source build)
+
+In the depot, press **C** or click **Companions**. Choose a card with the mouse, **1–4** or the arrow keys. Press **Enter** to equip one companion for Play and Endless, or confirm the equipped card to go solo. **Esc** closes the roster without changing who comes along.
+
+- **Dog** runs up to zombies within 4.5 m and bites for 2 / 3 / 4 damage every 1.5 seconds.
+- **Cat** collects dropped cash within 5 / 7 / 9 m, including your cash perk bonus. Other pickups stay on the ground.
+- **Drone** automatically zaps a visible zombie within 9 m for 1 / 2 / 3 damage every 1.8 seconds.
+- **Medic** restores 4 / 6 / 8 HP every 6 seconds, up to Granny’s maximum health.
+
+All four are free. Use **X** or click a swatch to change the selected companion’s color. Press **U** or click **Upgrade** to buy tier 2 ($150) and tier 3 ($300). Colors and upgrades save immediately, even when browsing a companion you haven't equipped.
+
 ### Armory upgrades
 
 Open the Armory with **E**, select an item you own, then press **U** or click **Upgrade**. You can upgrade all nine items without changing your loadout. The stars on each card and the colored bands on Granny's gear show its tier.
@@ -206,7 +217,7 @@ Use **Tab** or **Shift+Tab** to change tabs, the **arrow keys** to move or adjus
 
 **Reset all progress (source build):** From the title screen, open **Settings → Game Data → Reset All Progress**. Hold the red button or **Enter** for three seconds to confirm. Release early to stop the hold, or press **Esc** to cancel.
 
-This permanently clears your local career, stars, achievements, Endless records, gear, ammo, upgrades, perks, drinks and outfits. You start with **$200** and the **Preserver**. Audio, graphics, accessibility and control bindings stay in `user://settings.cfg`.
+This permanently clears your local career, stars, achievements, Endless records, gear, ammo, upgrades, perks, drinks, outfits and companion progress. You start solo with **$200** and the **Preserver**. Audio, graphics, accessibility and control bindings stay in `user://settings.cfg`.
 
 ### Street controls
 

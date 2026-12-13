@@ -75,7 +75,7 @@ func draw(h,mouse):
 		h.label(stats[i][0],at-Vector2(0,19),16,menu.MUTED,0)
 		h.label(stats[i][1],at+Vector2(0,13),28,stats[i][2],0,h.heavy)
 	h.label("Start over with $200 and the Preserver.",Vector2(470,307),21,h.PAPER,0)
-	h.label("Clears weapons, ammo, upgrades, perks, drinks, outfits,",Vector2(470,343),18,menu.MUTED,0)
+	h.label("Clears weapons, ammo, upgrades, perks, drinks, outfits, companions,",Vector2(470,343),18,menu.MUTED,0)
 	h.label("career stats, achievements, stars and Endless records.",Vector2(470,369),18,menu.MUTED,0)
 	h.label("Your settings and controls stay the same.",Vector2(470,401),17,h.MINT,0)
 	h.pill(RESET,DANGER.lightened(0.15) if RESET.has_point(mouse) else DANGER,15)

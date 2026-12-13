@@ -625,7 +625,9 @@ func _draw():
 		controls()
 		return
 	if game.mode in ["depot","shop","perks"]:
-		if game.stations.current >= 0:
+		if game.companions.is_open:
+			game.companions.draw(self)
+		elif game.stations.current >= 0:
 			game.stations.draw_menu(self)
 		elif game.mode == "perks":
 			draw_perks()
@@ -839,6 +841,7 @@ func draw_depot():
 		label("Step off the ring to cancel",Vector2(center.x,size.y-62),25)
 		return
 
+	game.companions.draw_button(self)
 	var selector = depot_panel(-1)
 	var spec = game.District.LEVELS[game.level]
 	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT][game.level]

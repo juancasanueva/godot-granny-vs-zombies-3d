@@ -9,7 +9,7 @@ const CREAM = "fff2d6"
 const GOLD = "ffb42c"
 const MINT = "+3ff8cd"
 
-func build(parent: Node3D, kind: int, tint: Color) -> Node3D:
+func build(parent: Node, kind: int, tint: Color) -> Node3D:
 	var model: Node3D = group(parent)
 	model.set_meta("kind", kind)
 	shade(model, Vector3(0, 0.035, 0), 0.66, 0.92 if kind in [DOG, CAT] else 0.54)

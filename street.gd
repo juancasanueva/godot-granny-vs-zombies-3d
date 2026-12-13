@@ -109,6 +109,8 @@ var closing := false
 var armory = preload("res://armory.gd").new()
 var depot = preload("res://depot.gd").new()
 var stations = preload("res://stations.gd").new()
+var companions = preload("res://companion_menu.gd").new()
+var sidekick = preload("res://companion_run.gd").new()
 var selection := 1
 var boarding := 3.0
 const LOT_RIGHT = Vector3(19,0,-2)/sqrt(365.0)
@@ -204,6 +206,7 @@ func visit_depot():
 	boarding = 3.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hero.position = depot.position + Vector3(-2.5,0,1.4)
+	companions.join_depot(self)
 	hero.rotation.y = 0.1
 	aim = hero.basis.z
 	follow.position = hero.position
@@ -230,6 +233,9 @@ func apply_finish(id):
 func depot_step(dt, movement, arrows := Vector2.ZERO):
 	clock += dt
 	depot.animate(clock)
+	if companions.is_open:
+		companions.step(self,dt)
+		return
 	if stations.current >= 0:
 		stations.focus(self)
 		return
@@ -241,6 +247,7 @@ func depot_step(dt, movement, arrows := Vector2.ZERO):
 	var local = hero.position - depot.position
 	local = (local + motion*dt*4.86).clamp(Vector3(-6.3,0,-0.5),Vector3(6.3,0,4.5))
 	hero.position = depot.position + local
+	companions.step(self,dt)
 	follow.position = hero.position
 	walk += dt*(12 if motion.length() > 0 else 2.73)
 	art.pose(hero,walk,1.0 if motion.length() > 0 else 0.1,0,0)
@@ -266,6 +273,9 @@ func depot_input(code, click, point):
 			title()
 			return
 		if boarding < 3.0:
+			return
+		if code == KEY_C or (click and companions.button(hud).has_point(point)):
+			companions.open(self)
 			return
 		if stations.interact(self,code,click,point):
 			return
@@ -324,6 +334,8 @@ func use_slot(index):
 		armory.save()
 
 func clear_round():
+	companions.clear()
+	sidekick.clear()
 	stations.close(self)
 	stations.vending.clear()
 	mission.clear()
@@ -391,6 +403,8 @@ func start():
 	mission.begin(self)
 	aim = NEAR
 	hero.rotation.y = STREET_YAW
+	var roster = armory.companions
+	sidekick.begin(self,roster.active,roster.tiers[roster.active],roster.tint(roster.active),companions.art)
 	for pos in [Vector3(-5,0,-1),Vector3(-3.46,0,-3.96),Vector3(5,0,-2.53)]:
 		spawn(pos,1)
 	follow.position = hero.position
@@ -421,6 +435,10 @@ func _unhandled_input(event):
 		return
 	var in_run = mode in ["play","pause"]
 	var pause = code == KEY_ESCAPE or (binds.matches("pause",event) if in_run else code == KEY_P)
+	if mode == "depot" and companions.is_open:
+		if key or click:
+			companions.handle(self,code,click,event.position if click else Vector2.ZERO)
+		return
 	if mode == "depot" and stations.current >= 0:
 		if key or click:
 			stations.handle(self,code,click,event.position if click else Vector2.ZERO)
@@ -603,6 +621,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	hero.position = district.constrain(hero.position + travel)
 	hero.position.y = ground(hero.position)
 	loot.step(self,dt)
+	sidekick.step(self,dt)
 	walk += dt*(12 if motion.length() > 0 else 2.73)
 	kick = maxf(0,kick-dt*6.6)
 	track(dt)
