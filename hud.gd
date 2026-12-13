@@ -550,7 +550,7 @@ func draw_settings_button():
 	label("F1",at+Vector2(76,0),16,INK,0)
 
 func career_back():
-	return career_view.back(size)
+	return career_view.back(self)
 
 func draw_book_button():
 	var rect = book_button()
@@ -564,10 +564,14 @@ func draw_book_button():
 func about_button():
 	return Rect2(Vector2(safe.end.x-176,safe.position.y+26),Vector2(146,48))
 
+func license_rect():
+	var rect = centered(MIT_LINK)
+	return rect.grow_individual(0,6,0,6) if game.touch else rect
+
 func about_link(point):
 	if centered(REPO_LINK).has_point(point):
 		return "https://"+REPO
-	if centered(MIT_LINK).has_point(point):
+	if license_rect().has_point(point):
 		return "https://opensource.org/license/mit"
 	return ""
 
@@ -612,9 +616,12 @@ func draw_about():
 	label("v"+ProjectSettings.get_setting("application/config/version"),c+Vector2(0,-85),18,LIME,0)
 	label("CREATED BY",c+Vector2(0,-35),15,GOLD,0)
 	label("Juan Casanueva",c,32,PAPER,2,heavy)
-	label("Made with Godot Engine",c+Vector2(-84,51),17,PAPER,0)
-	label("•",c+Vector2(38,51),17,GOLD,0)
-	var license_tint = GOLD if centered(MIT_LINK).has_point(mouse) else BLUE
+	label("Made with Godot Engine",c+Vector2(-96 if game.touch else -84,51),17,PAPER,0)
+	if game.touch:
+		pill(license_rect(),INK,16)
+	else:
+		label("•",c+Vector2(38,51),17,GOLD,0)
+	var license_tint = GOLD if license_rect().has_point(mouse) else BLUE
 	label("MIT License",c+Vector2(114,51),17,license_tint,0)
 	link_arrow(c+Vector2(184,51),license_tint)
 	var repo = centered(REPO_LINK)
@@ -628,8 +635,9 @@ func draw_about():
 	pill(back.grow(4),INK,19)
 	pill(Rect2(back.position+Vector2(0,4),back.size),Color("b45621"),16)
 	pill(back,PAPER if back.has_point(mouse) else GOLD,16)
-	label("BACK",back.get_center()-Vector2(15,0),23,INK,0,heavy)
-	label("ESC",back.get_center()+Vector2(89,0),14,INK,0)
+	label("BACK",back.get_center()-Vector2(0 if game.touch else 15,0),23,INK,0,heavy)
+	if not game.touch:
+		label("ESC",back.get_center()+Vector2(89,0),14,INK,0)
 
 func _draw():
 	if not game:

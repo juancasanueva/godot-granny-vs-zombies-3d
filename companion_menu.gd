@@ -16,19 +16,22 @@ func button(h):
 	return Rect2(h.size.x-418,27,232,44)
 
 func card(h,id):
-	return Rect2(h.size/2+Vector2(-528+(id-1)*268,-192),Vector2(252,306))
+	return Rect2(h.safe.get_center()+Vector2(-528+(id-1)*268,-192),Vector2(252,306))
 
 func swatch(h,index):
+	if h.game.touch:
+		return Rect2(h.safe.get_center()+Vector2(-528+index*54,188),Vector2(48,48))
 	return Rect2(h.size/2+Vector2(-523+index*48,194),Vector2(36,36))
 
 func upgrade(h):
-	return Rect2(h.size/2+Vector2(-188,182),Vector2(340,60))
+	return Rect2(h.safe.get_center()+Vector2(-188,182),Vector2(340,60))
 
 func confirm(h):
-	return Rect2(h.size/2+Vector2(192,182),Vector2(328,60))
+	return Rect2(h.safe.get_center()+Vector2(192,182),Vector2(328,60))
 
 func back(h):
-	return Rect2(h.size/2+Vector2(382,-258),Vector2(146,42))
+	var height = 56 if h.game.touch else 42
+	return Rect2(h.safe.get_center()+Vector2(382,-237-height/2),Vector2(146,height))
 
 func clear():
 	is_open = false
@@ -126,7 +129,8 @@ func draw_button(h):
 	h.label("C   •   COMPANIONS",area.get_center(),18,h.INK,0,h.heavy)
 
 func draw(h):
-	var center = h.size/2
+	var center = h.safe.get_center()
+	var touch = h.game.touch
 	var shop = h.game.armory
 	var roster = shop.companions
 	var tier = roster.tiers[cursor]
@@ -137,25 +141,27 @@ func draw(h):
 	h.label("COMPANIONS",center-Vector2(0,239),42,h.PAPER,4,h.heavy)
 	h.star(center+Vector2(-500,-238),17,h.GOLD,5)
 	h.label("$%d" % shop.cash,center+Vector2(-417,-238),25,h.LIME,0,h.heavy)
-	h.chip(back(h),"BACK ESC",h.BLUE)
+	h.chip(back(h),"BACK" if touch else "BACK ESC",h.BLUE)
 	for id in range(1,5):
 		_draw_card(h,roster,id)
-	h.label("X   •   COLOR",center+Vector2(-384,160),17,h.PAPER,0,h.heavy)
+	h.label("COLOR" if touch else "X   •   COLOR",center+Vector2(-369 if touch else -384,160),17,h.PAPER,0,h.heavy)
 	for i in roster.TINTS.size():
 		var at = swatch(h,i).get_center()
 		if roster.colors[cursor] == i:
-			h.draw_circle(at,23,h.PAPER)
-		h.draw_circle(at,20,h.INK)
-		h.draw_circle(at,16,roster.TINTS[i])
+			h.draw_circle(at,24 if touch else 23,h.PAPER)
+		h.draw_circle(at,21 if touch else 20,h.INK)
+		h.draw_circle(at,18 if touch else 16,roster.TINTS[i])
 	var price = roster.COST[tier] if tier < 3 else 0
 	var can_buy = price > 0 and shop.cash >= price
 	var hint = "Next: "+Run.stats(cursor,tier+1) if price else "All upgrades unlocked"
 	if price and not can_buy:
 		hint = "Need $%d more" % (price-shop.cash)
 	h.label(hint,center+Vector2(-18,157),17,h.GOLD,0)
-	h.chip(upgrade(h),"U   UPGRADE  $%d" % price if price else "MAX TIER",h.GOLD if can_buy else Color("9686a9"),can_buy)
+	var buy = "UPGRADE  $%d" if touch else "U   UPGRADE  $%d"
+	h.chip(upgrade(h),buy % price if price else "MAX TIER",h.GOLD if can_buy else Color("9686a9"),can_buy)
 	h.label("Active: "+roster.NAMES[roster.active],center+Vector2(356,157),17,h.MINT,0)
-	h.chip(confirm(h),"ENTER   •   GO SOLO" if cursor == roster.active else "ENTER   •   EQUIP",h.MINT)
+	var action = "GO SOLO" if cursor == roster.active else "EQUIP"
+	h.chip(confirm(h),action if touch else "ENTER   •   "+action,h.MINT)
 
 func _draw_card(h,roster,id):
 	var rect = card(h,id)
@@ -168,7 +174,8 @@ func _draw_card(h,roster,id):
 	h.pill(Rect2(rect.position,Vector2(252,178)),color.darkened(0.52 if selected else 0.72),16)
 	h.draw_circle(at-Vector2(0,63),76,Color(color,0.13))
 	h.draw_texture_rect_region(stage.get_texture(),Rect2(at-Vector2(94,159),Vector2(188,188)),Rect2((id-1)*320,0,320,320))
-	h.label(str(id),rect.position+Vector2(21,22),18,color,2,h.heavy)
+	if not h.game.touch:
+		h.label(str(id),rect.position+Vector2(21,22),18,color,2,h.heavy)
 	if roster.active == id:
 		h.pill(Rect2(at+Vector2(25,-145),Vector2(92,26)),h.MINT,9)
 		h.label("EQUIPPED",at+Vector2(71,-132),13,h.INK,0,h.heavy)

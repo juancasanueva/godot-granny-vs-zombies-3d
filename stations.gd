@@ -173,22 +173,28 @@ func draw_timer(h):
 	h.pill(Rect2(29,y+32,197*vending.remaining/soda.duration,4),tint,2)
 
 func _center(h):
-	return Vector2(minf(h.size.x*0.72,h.size.x-277),h.size.y/2)
+	var area = h.safe
+	return area.position+Vector2(minf(area.size.x*0.72,area.size.x-277),area.size.y/2)
 
 func row_rect(h,i):
 	var step = 424.0 / _count(h.game)
 	return Rect2(_center(h)+Vector2(-237,-203+i*step),Vector2(474,step-6))
 
+func _footer(h,x,width):
+	var height = 60 if h.game.touch else 48
+	return Rect2(_center(h)+Vector2(x,260-height/2),Vector2(width,height))
+
 func _back(h):
-	return Rect2(_center(h)+Vector2(-237,236),Vector2(84 if current == BOARD else 124,48))
+	var width = 104 if h.game.touch else 84
+	return _footer(h,-237,width if current == BOARD else 124)
 
 func confirm_rect(h):
 	if current == BOARD:
-		return Rect2(_center(h)+Vector2(-139,236),Vector2(171,48))
-	return Rect2(_center(h)+Vector2(-97,236),Vector2(334,48))
+		return _footer(h,-119,151) if h.game.touch else _footer(h,-139,171)
+	return _footer(h,-97,334)
 
 func extra_rect(h):
-	return Rect2(_center(h)+Vector2(46,236),Vector2(191,48))
+	return _footer(h,46,191)
 
 func daily_hint(game):
 	if game.endless.active:
@@ -274,7 +280,7 @@ func draw_menu(h):
 		h.label(info[0],at-Vector2(24,11),19 if current != TROPHIES else 16,h.PAPER,0,h.heavy)
 		h.label(info[1],at-Vector2(24,-11),15 if current != TROPHIES else 14,h.PAPER,0)
 		h.label(info[2],at+Vector2(175,0),16,tint,0,h.heavy)
-	h.chip(_back(h),"ESC",h.PAPER)
+	h.chip(_back(h),"BACK" if game.touch else "ESC",h.PAPER)
 	var action = _action(game)
 	var disabled = action in ["LOCKED","DRINK QUEUED","PLAY MODE ONLY"] or action.begins_with("NEED")
 	h.chip(confirm_rect(h),action,Color("91859f") if disabled else colors,not disabled)
@@ -282,6 +288,9 @@ func draw_menu(h):
 		var m = game.mission
 		var enabled = not game.endless.active and m.choice != m.OFF and cursor not in [m.choice,m.OFF]
 		h.chip(extra_rect(h),"REMOVE" if cursor == m.extra and enabled else "+ SECOND",h.GOLD if enabled else Color("91859f"),enabled)
-		h.label("Arrows   Browse    •    Enter   Primary    •    Space   Second",Vector2(center.x,frame.end.y+24),16,h.PAPER,3)
+	if game.touch:
 		return
-	h.label("Arrows   Browse     •     Enter   Confirm     •     Esc   Back",Vector2(center.x,frame.end.y+24),16,h.PAPER,3)
+	if current == BOARD:
+		h.label("Arrows   Browse    •    Enter   Primary    •    Space   Second",Vector2(center.x,frame.end.y+24),16,h.PAPER,3)
+	else:
+		h.label("Arrows   Browse     •     Enter   Confirm     •     Esc   Back",Vector2(center.x,frame.end.y+24),16,h.PAPER,3)

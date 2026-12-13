@@ -10,17 +10,23 @@ var page := 0
 func zoom(size):
 	return minf(1.0,minf((size.x-36)/PANEL.x,(size.y-36)/PANEL.y))
 
-func back(size):
+func _header(box, touch):
+	return box.grow_individual(0,7,0,7) if touch else box
+
+func _screen(size, box):
 	var k = zoom(size)
-	return Rect2((size-PANEL*k)/2 + BACK.position*k,BACK.size*k)
+	return Rect2((size-PANEL*k)/2 + box.position*k,box.size*k)
+
+func back(h):
+	var box = _screen(h.safe.size,_header(BACK,h.game.touch))
+	box.position += h.safe.position
+	return box
 
 func _tab(i):
 	return Rect2(360+176*i,21,166,44)
 
-func tab(size, i):
-	var k = zoom(size)
-	var box = _tab(i)
-	return Rect2((size-PANEL*k)/2 + box.position*k,box.size*k)
+func tab(size, i, touch = null):
+	return _screen(size,_header(_tab(i),touch))
 
 func handle(h, event, code, click):
 	if code in [KEY_RIGHT,KEY_D,KEY_TAB]:
@@ -29,7 +35,7 @@ func handle(h, event, code, click):
 		select(h,page-1)
 	elif click:
 		for i in TABS.size():
-			if tab(h.size,i).has_point(event.position):
+			if tab(h.safe.size,i,h.game.touch).has_point(event.position-h.safe.position):
 				select(h,i)
 				break
 
@@ -103,21 +109,22 @@ func summary(h):
 
 func draw(h):
 	var c = h.game.career
-	var k = zoom(h.size)
+	var k = zoom(h.safe.size)
 	h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("c4100b21"))
-	h.draw_set_transform((h.size-PANEL*k)/2,0,Vector2.ONE*k)
+	h.draw_set_transform(h.safe.position+(h.safe.size-PANEL*k)/2,0,Vector2.ONE*k)
 	var panel = Rect2(Vector2.ZERO,PANEL)
 	h.pill(panel.grow(7),h.INK,33)
 	h.pill(panel.grow(3),Color("876392"),30)
 	h.pill(panel,Color("241d34"),28)
 	h.label("GRANNY'S CAREER",Vector2(171,44),27,h.GOLD,0,h.heavy)
 	for i in TABS.size():
-		var box = _tab(i)
-		var hot = tab(h.size,i).has_point(h.get_local_mouse_position())
+		var box = _header(_tab(i),h.game.touch)
+		var hot = tab(h.safe.size,i,h.game.touch).has_point(h.get_local_mouse_position()-h.safe.position)
 		h.pill(box,h.LIME if i == page else (Color("554068") if hot else CARD),13)
 		h.label(TABS[i],box.get_center(),18,h.INK if i == page else h.PAPER,0,h.heavy)
-	h.pill(BACK,h.GOLD if back(h.size).has_point(h.get_local_mouse_position()) else h.BLUE,13)
-	h.label("BACK   ESC",BACK.get_center(),18,h.INK,0,h.heavy)
+	var exit_box = _header(BACK,h.game.touch)
+	h.pill(exit_box,h.GOLD if back(h).has_point(h.get_local_mouse_position()) else h.BLUE,13)
+	h.label("BACK" if h.game.touch else "BACK   ESC",exit_box.get_center(),18,h.INK,0,h.heavy)
 	if page == 1:
 		_records(h,c)
 	elif page == 2:

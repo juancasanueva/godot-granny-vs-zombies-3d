@@ -94,6 +94,7 @@ var index := 0
 var origin := Vector2.ZERO
 var zoom := 1.0
 var tall := false
+var touch := false
 var stage: SubViewport
 var atlas: SubViewport
 var model: Node3D
@@ -106,21 +107,25 @@ func _init():
 	body_font.font_names = PackedStringArray(["Noto Sans","Arial","DejaVu Sans"])
 	body_font.font_weight = 650
 
-func layout(size):
-	tall = size.x/size.y < 1.3
+func layout(hud):
+	var area = hud.safe
+	touch = hud.game.touch != null
+	tall = hud.size.x/hud.size.y < 1.3
 	var base = Vector2(800,1160) if tall else Vector2(1280,720)
-	zoom = minf(size.x/base.x,size.y/base.y)
-	origin = (size-base*zoom)/2
+	zoom = minf(area.size.x/base.x,area.size.y/base.y)
+	origin = area.position+(area.size-base*zoom)/2
 
 func back():
-	return Rect2(578 if tall else 1058,30,162,50)
+	return Rect2(578 if tall else 1058,25 if touch else 30,162,60 if touch else 50)
 
 func frame():
 	return Rect2(48,100,704,398) if tall else Rect2(56,100,448,434)
 
 func arrow(side):
 	var box = frame()
-	return Rect2(box.get_center()+Vector2(side*(box.size.x/2-39)-23,-26),Vector2(46,52))
+	var size = Vector2(64,68) if touch else Vector2(46,52)
+	var center = box.get_center()+Vector2(side*(box.size.x/2-39),0)
+	return Rect2(center-size/2,size)
 
 func tile(i):
 	var boss = i >= FIRST_BOSS
@@ -137,14 +142,14 @@ func handle(hud, event, code, click):
 	if not is_open:
 		if code != KEY_Z and not (click and hud.book_button().has_point(event.position)):
 			return false
-		layout(hud.size)
+		layout(hud)
 		is_open = true
 		if DisplayServer.get_name() != "headless":
 			make_portraits(hud)
 		stage = studio(hud,Vector2i(576,576),3.42,1.42)
 		select(hud,index)
 		return true
-	layout(hud.size)
+	layout(hud)
 	if code in [KEY_Z,KEY_ESCAPE]:
 		close()
 	elif code in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
@@ -355,7 +360,7 @@ func profile(hud, at, data, accent):
 	lines(hud,data.tip,at+Vector2(107,353),512,hud.PAPER)
 
 func draw(hud):
-	layout(hud.size)
+	layout(hud)
 	var mouse = (hud.get_local_mouse_position()-origin)/zoom
 	var accent = Color(ENTRIES[index].color)
 	hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color("0d091de6"))
@@ -365,7 +370,7 @@ func draw(hud):
 	hud.skull(Vector2(x+25,54),hud.PAPER)
 	text(hud,"ZOMBIEPEDIA",Vector2(x+64,71),424,48,hud.LIME,hud.heavy)
 	hud.pill(back(),hud.GOLD if back().has_point(mouse) else hud.PAPER,16)
-	hud.label("BACK ESC",back().get_center(),18,hud.INK,0,hud.heavy)
+	hud.label("BACK" if touch else "BACK ESC",back().get_center(),18,hud.INK,0,hud.heavy)
 	var panel = Rect2(48,100,704,832) if tall else Rect2(56,100,1168,434)
 	hud.pill(panel.grow(6),hud.INK,28)
 	hud.pill(panel,Color("302441"),24)
@@ -374,7 +379,7 @@ func draw(hud):
 	var y = 961 if tall else 562
 	text(hud,"MEET THE ZOMBIES",Vector2(tile(0).position.x,y),300,20,hud.PAPER,hud.font)
 	text(hud,"BOSSES",Vector2(tile(FIRST_BOSS).position.x,y),140,20,hud.GOLD,hud.font)
-	hud.label("A / D   •   Browse",Vector2(433 if tall else 814,y-7),16,Color("d1c5df"),0)
+	hud.label("Tap a portrait" if touch else "A / D   •   Browse",Vector2(433 if tall else 814,y-7),16,Color("d1c5df"),0)
 	for i in ENTRIES.size():
 		var tile_rect = tile(i)
 		var color = Color(ENTRIES[i].color)
