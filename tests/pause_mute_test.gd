@@ -3,10 +3,10 @@ extends SceneTree
 func _initialize():
 	call_deferred("run")
 
-func press(code):
+func press(code, physical = code):
 	var event := InputEventKey.new()
 	event.keycode = code
-	event.physical_keycode = code
+	event.physical_keycode = physical
 	for down in [true,false]:
 		event.pressed = down
 		root.push_input(event,true)
@@ -19,11 +19,20 @@ func run():
 	game.endless.save_path = ""
 	await process_frame
 	game.start()
+	# On French AZERTY, M is at the US semicolon position.
+	press(KEY_M, KEY_SEMICOLON)
+	var ok = game.muted
+	press(KEY_COMMA, KEY_M)
+	ok = ok and game.muted
+	press(KEY_M, KEY_SEMICOLON)
+	ok = ok and not game.muted
+	if not ok:
+		push_error("Default mute must follow the key labeled M")
 	press(KEY_ESCAPE)
 	# Rebind Pause to M from the paused settings screen.
 	for key in [KEY_F1,KEY_TAB,KEY_TAB,KEY_UP,KEY_UP,KEY_ENTER,KEY_M,KEY_ESCAPE]:
 		press(key)
-	var ok = game.mode == "pause" and not game.muted and game.settings.bindings.keys.pause == KEY_M
+	ok = ok and game.mode == "pause" and not game.muted and game.settings.bindings.keys.pause == KEY_M
 	press(KEY_ESCAPE)
 	press(KEY_M)
 	ok = ok and game.mode == "pause" and not game.muted

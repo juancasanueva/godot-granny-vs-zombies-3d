@@ -1,6 +1,7 @@
 extends RefCounted
 
-# Physical keycodes are positive; mouse buttons use their negative index.
+# Keys use physical positions except the original logical M shortcut.
+# Mouse buttons use their negative index.
 const DEFAULTS = {
 	"forward": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D,
 	"attack": -MOUSE_BUTTON_LEFT, "auto": KEY_SPACE, "interact": KEY_E,
@@ -58,6 +59,9 @@ func assign(action: String, event: InputEvent) -> String:
 	if not _valid(code):
 		return "Press a key or mouse button"
 	var other = keys.find_key(code)
+	# Swapping the key labeled M must also move mute on non-US layouts.
+	if other == null and keys.mute == KEY_M and event is InputEventKey and event.keycode == KEY_M:
+		other = "mute"
 	if other != null:
 		keys[other] = keys[action]
 	keys[action] = code
@@ -67,6 +71,8 @@ func label(action: String) -> String:
 	var code: int = keys[action]
 	if code in BUTTONS:
 		return BUTTONS[code]
+	if action == "mute" and code == KEY_M:
+		return OS.get_keycode_string(KEY_M)
 	if DisplayServer.get_name() != "headless":
 		var local = DisplayServer.keyboard_get_keycode_from_physical(code)
 		if local != KEY_NONE:
@@ -74,6 +80,8 @@ func label(action: String) -> String:
 	return OS.get_keycode_string(code)
 
 func matches(action: String, event: InputEvent) -> bool:
+	if action == "mute" and keys.mute == KEY_M and event is InputEventKey and event.keycode != KEY_NONE:
+		return event.pressed and not event.echo and event.keycode == KEY_M
 	return keys[action] == _pressed_code(event)
 
 func held(action: String) -> bool:

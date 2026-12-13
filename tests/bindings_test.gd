@@ -47,6 +47,13 @@ func run():
 	check(controls.assign("slot1", mouse(MOUSE_BUTTON_WHEEL_UP)) != "", "The wheel remains available for zoom")
 	check(controls.keys == defaults, "Rejected binds cannot change the layout")
 
+	var azerty_m = key(KEY_M, KEY_SEMICOLON)
+	check(controls.assign("pause", azerty_m) == "", "Bind the key labeled M")
+	check(controls.matches("pause", azerty_m) and controls.matches("mute", key(KEY_P)), "Swap logical M without stealing pause")
+	controls.assign("mute", key(KEY_Z, KEY_W))
+	check(controls.matches("mute", key(KEY_W)) and not controls.matches("mute", azerty_m), "Custom mute follows the physical key")
+	controls.reset()
+
 	var press = key(KEY_Z, KEY_W)
 	check(controls.assign("interact", press) == "", "Bind a physical key")
 	check(controls.matches("interact", key(KEY_W)) and controls.matches("forward", key(KEY_E)), "Conflicts swap")
