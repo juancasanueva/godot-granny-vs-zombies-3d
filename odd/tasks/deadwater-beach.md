@@ -13,8 +13,8 @@ S6. “use the bender mcp for the 3d models” — use local Blender MCP, with i
 ## Tasks
 - T1 S1–S3,S6 delegated (independent waterfront and tide unit), verified d4dff7c.
 - T2 S4–S6 delegated (independent cast and encounter unit), verified 03e16fd.
-- T3 S1–S5 inline (shared game, progression and guide integration), checked; commit pending.
-- T4 S1–S6 delegated (long suite, independent verification of shared behavior, item 3), checked; see L7.
+- T3 S1–S5 inline (shared game, progression and guide integration), verified 547b284.
+- T4 S1–S6 delegated (long suite, independent verification of shared behavior, item 3), verified 547b284; see L7.
 
 ## Log
 L1. lets do this one:
@@ -35,3 +35,6 @@ L9. d4dff7c: 396 authored lines, medium under_budget. Route tests accompany acti
 L10. 03e16fd: 420 authored lines, 816 cumulative. Risk: item 3, high_risk review due on 69c0155..03e16fd. Rollback: remove the three new crew slots and their behavior, models and calls. T3 remains staged.
 L11. User reply: 1
 L12. Review of 69c0155..03e16fd granted, approved and acknowledged (authority burned). Nonblocking follow-ups: guard scenery generator against interactive execution and expand Surfer contact checks. Tide lifecycle coverage is in T3. The shared district registration, UI and regression tests must activate together; revert T3 as a unit to disable beach selection.
+L13. 547b284: 505 authored lines, 1,321 cumulative before closeout. Risk: item 3, high_risk review due for shared progression and guide indices.
+L14. User reply: 1
+L15. Review of 03e16fd..547b284 granted, approved and acknowledged (authority burned). Nonblocking test follow-ups: distinguish the Captain’s surge from contact damage at high tide and assert that the original followers and cash survive relocation. No correction required. S1–S6 verified locally; no push, merge or release.
