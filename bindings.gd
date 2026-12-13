@@ -17,11 +17,14 @@ const RESERVED = [
 ]
 
 var keys := DEFAULTS.duplicate()
+# An explicit binding can have the same code as the default logical M.
+var physical_mute := false
 
 func reset() -> void:
 	keys = DEFAULTS.duplicate()
+	physical_mute = false
 
-func restore(saved: Dictionary) -> void:
+func restore(saved: Dictionary, explicit_mute := false) -> void:
 	var layout = {}
 	for action in DEFAULTS:
 		var code = saved.get(action, DEFAULTS[action])
@@ -30,6 +33,7 @@ func restore(saved: Dictionary) -> void:
 			return
 		layout[action] = code
 	keys = layout
+	physical_mute = keys.mute != KEY_M or explicit_mute
 
 func _valid(code: int) -> bool:
 	if code in RESERVED:
@@ -60,10 +64,12 @@ func assign(action: String, event: InputEvent) -> String:
 		return "Press a key or mouse button"
 	var other = keys.find_key(code)
 	# Swapping the key labeled M must also move mute on non-US layouts.
-	if other == null and keys.mute == KEY_M and event is InputEventKey and event.keycode == KEY_M:
+	if other == null and not physical_mute and event is InputEventKey and event.keycode == KEY_M:
 		other = "mute"
 	if other != null:
 		keys[other] = keys[action]
+	if action == "mute" or other == "mute":
+		physical_mute = true
 	keys[action] = code
 	return ""
 
@@ -71,7 +77,7 @@ func label(action: String) -> String:
 	var code: int = keys[action]
 	if code in BUTTONS:
 		return BUTTONS[code]
-	if action == "mute" and code == KEY_M:
+	if action == "mute" and not physical_mute:
 		return OS.get_keycode_string(KEY_M)
 	if DisplayServer.get_name() != "headless":
 		var local = DisplayServer.keyboard_get_keycode_from_physical(code)
@@ -80,7 +86,7 @@ func label(action: String) -> String:
 	return OS.get_keycode_string(code)
 
 func matches(action: String, event: InputEvent) -> bool:
-	if action == "mute" and keys.mute == KEY_M and event is InputEventKey and event.keycode != KEY_NONE:
+	if action == "mute" and not physical_mute and event is InputEventKey and event.keycode != KEY_NONE:
 		return event.pressed and not event.echo and event.keycode == KEY_M
 	return keys[action] == _pressed_code(event)
 

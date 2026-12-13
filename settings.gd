@@ -35,7 +35,8 @@ func load_file(path: String):
 			continue
 		values[id] = value
 	var mapping = file.get_value("controls","keys",{})
-	bindings.restore(mapping if mapping is Dictionary else {})
+	var physical_mute = file.get_value("controls","physical_mute",false)
+	bindings.restore(mapping if mapping is Dictionary else {}, physical_mute is bool and physical_mute)
 	apply()
 
 func save():
@@ -45,6 +46,8 @@ func save():
 	for id in values:
 		file.set_value("options",id,values[id])
 	file.set_value("controls","keys",bindings.keys)
+	if bindings.physical_mute and bindings.keys.mute == KEY_M:
+		file.set_value("controls","physical_mute",true)
 	save_error = file.save(save_path) != OK
 
 func reset():

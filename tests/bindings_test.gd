@@ -48,6 +48,13 @@ func run():
 	check(controls.keys == defaults, "Rejected binds cannot change the layout")
 
 	var azerty_m = key(KEY_M, KEY_SEMICOLON)
+	var comma = key(KEY_COMMA, KEY_M)
+	check(controls.assign("mute", comma) == "", "Bind mute to AZERTY comma")
+	check(controls.matches("mute", comma) and not controls.matches("mute", azerty_m), "Explicit mute honors physical M")
+	controls.assign("pause", azerty_m)
+	check(controls.matches("pause", azerty_m) and controls.matches("mute", comma), "Logical M does not steal a custom mute")
+	controls.reset()
+	check(controls.matches("mute", azerty_m) and not controls.matches("mute", comma), "Reset restores logical mute")
 	check(controls.assign("pause", azerty_m) == "", "Bind the key labeled M")
 	check(controls.matches("pause", azerty_m) and controls.matches("mute", key(KEY_P)), "Swap logical M without stealing pause")
 	controls.assign("mute", key(KEY_Z, KEY_W))

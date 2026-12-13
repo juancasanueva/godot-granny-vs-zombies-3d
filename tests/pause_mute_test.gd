@@ -28,6 +28,32 @@ func run():
 	ok = ok and not game.muted
 	if not ok:
 		push_error("Default mute must follow the key labeled M")
+	var path = "user://test-mute-%d.cfg" % OS.get_process_id()
+	game.settings.load_file(path)
+	press(KEY_ESCAPE)
+	for key in [KEY_F1,KEY_TAB,KEY_TAB,KEY_UP,KEY_ENTER]:
+		press(key)
+	press(KEY_COMMA, KEY_M)
+	press(KEY_ESCAPE)
+	game.settings.reset()
+	game.settings.load_file(path)
+	press(KEY_ESCAPE)
+	press(KEY_COMMA, KEY_M)
+	ok = ok and game.muted
+	press(KEY_M, KEY_SEMICOLON)
+	ok = ok and game.muted
+	press(KEY_COMMA, KEY_M)
+	ok = ok and not game.muted
+	if not ok:
+		push_error("Explicit AZERTY comma must survive a settings reload")
+	game.settings.bindings.reset()
+	game.settings.save()
+	game.settings.load_file(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	game.settings.save_path = ""
+	press(KEY_M, KEY_SEMICOLON)
+	ok = ok and game.muted
+	press(KEY_M, KEY_SEMICOLON)
 	press(KEY_ESCAPE)
 	# Rebind Pause to M from the paused settings screen.
 	for key in [KEY_F1,KEY_TAB,KEY_TAB,KEY_UP,KEY_UP,KEY_ENTER,KEY_M,KEY_ESCAPE]:
