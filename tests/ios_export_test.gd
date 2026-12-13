@@ -27,12 +27,16 @@ func check_export():
 		check(false,"Missing iOS export preset")
 	else:
 		var options := "preset.0.options"
+		check(preset.get_value("preset.0","include_filter",null) == "","Explicit empty include filter")
+		check(preset.get_value("preset.0","exclude_filter",null) == "tests/*","Exclude test scripts")
 		check(preset.get_value("preset.0","platform","") == "iOS","Export for iOS")
 		check(preset.get_value(options,"application/export_project_only",false),"Export the Xcode project only")
 		check(preset.get_value(options,"application/targeted_device_family",-1) == 0,"Target iPhone")
 		check(preset.get_value(options,"application/app_store_team_id","") == "Z3S5JK8E38","Development team")
 		check(preset.get_value(options,"application/bundle_identifier","") ==
 			"com.github.juancasanueva.grannyvszombies3d.ios","iOS bundle identifier")
+	check(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc",false),
+		"Import mobile texture formats")
 	check(ProjectSettings.get_setting("display/window/handheld/orientation.ios",-1) ==
 		DisplayServer.SCREEN_SENSOR_LANDSCAPE,"Both landscape orientations on iOS")
 	check(ProjectSettings.get_setting("rendering/renderer/rendering_method.ios","") == "mobile",
