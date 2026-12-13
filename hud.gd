@@ -12,6 +12,9 @@ var game
 var safe: Rect2:
 	get: return game.touch.safe if game.touch else Rect2(Vector2.ZERO,size)
 var time := 0.0
+var last_mode := ""
+var mode_started := 0.0
+const BACKDROP_FADE := 0.15
 var font := SystemFont.new()
 var heavy := FontVariation.new()
 var shade := GradientTexture2D.new()
@@ -642,6 +645,9 @@ func draw_about():
 func _draw():
 	if not game:
 		return
+	if game.mode != last_mode:
+		last_mode = game.mode
+		mode_started = time
 	if game.touch:
 		game.touch.sync(game)
 	weather()
@@ -697,6 +703,10 @@ func _draw():
 	if game.mode == "play" and game.health <= 0:
 		knockout()
 		return
+	if game.mode in ["pause","won","lost"]:
+		# The HUD clock keeps running while gameplay is paused.
+		var fade = minf((time-mode_started)/BACKDROP_FADE,1.0)
+		draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,0.6*fade))
 	status()
 	if game.mode == "play":
 		draw_set_transform(safe.position)
@@ -708,7 +718,6 @@ func _draw():
 		career_view.toast(self)
 		draw_set_transform(Vector2.ZERO)
 		return
-	draw_rect(Rect2(Vector2.ZERO,size),Color("9d100b21"))
 	var final = game.level == game.District.LEVELS.size()-1
 	var text = {"pause":"PAUSED","lost":"GAME OVER","won":"TOWN SAVED!" if final else "DISTRICT SAVED!"}[game.mode]
 	label(text,center-Vector2(0,118),74,RED if game.mode == "lost" else LIME,9,heavy)
