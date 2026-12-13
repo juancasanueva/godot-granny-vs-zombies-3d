@@ -51,7 +51,7 @@ func run():
 			m.choice = task
 			game.start()
 			check(m.active and m.marker.visible,"Physical objective placed")
-			var required = [5,1,10,5,1,2][task]
+			var required = [3,1,10,5,1,2][task]
 			check(m.points.size() == required, "Objective count for " + m.TITLES[task])
 			for point in m.points:
 				var p = Vector2(point.x,point.z)
@@ -73,6 +73,7 @@ func run():
 			await process_frame
 			match task:
 				m.RESCUE:
+					check(m.HINTS[m.RESCUE] == "Rescue 3 survivors • 10s each","Rescue board matches the three stops")
 					game.health = 50
 					tick(game,7.0)
 					game.hero.position = Vector3.ZERO
@@ -84,7 +85,7 @@ func run():
 						check(m.active and m.index == i and game.armory.cash == before,"Each rescue requires 10 uninterrupted seconds")
 						tick(game,0.1)
 						check(m.index == i+1, "Survivor rescued at 10 seconds")
-					check(game.health == 75 and m.crew.members.size() == 5,"Crew reward and full party")
+					check(game.health == 75 and m.crew.members.size() == 3,"Crew reward and full party")
 				m.DEFEND:
 					tick(game,30)
 					game.hero.position = Vector3.ZERO

@@ -5,7 +5,7 @@ enum { RESCUE, DEFEND, SUPPLIES, POWER, EXTRACTION, ESCORT, OFF }
 const TITLES = ["Rescue crew","Hold the fort","Medical run","Lights on","Extraction","Safe passage","No mission"]
 const PAY = [150,300,200,125,175,225,0]
 const BONUSES = ["+25 HP","Ammo pack","Full heal","Ammo for all","+500 points","+50 XP",""]
-const HINTS = ["Rescue 5 survivors • 10s each","Defend the building for 1 minute",
+const HINTS = ["Rescue 3 survivors • 10s each","Defend the building for 1 minute",
 	"Collect 10 medical bags","Repair 5 units • 1 per blackout","Reach the helipad in 22s",
 	"Escort a survivor to the helipad","Play without objectives"]
 const HOLD = [10.0,60.0,0.0,1.5,0.0,0.0]
@@ -102,7 +102,7 @@ func _start(game,reserved := []):
 		RESCUE:
 			points.assign([
 				Vector3(-10,0,-1), Vector3(avenue,0,middle*0.75),
-				Vector3(-12,0,north), Vector3(11-east,0,north), Vector3(-east,0,middle+5),
+				Vector3(-12,0,north),
 			])
 		DEFEND:
 			points.append(Vector3(10,0,north-4.1))

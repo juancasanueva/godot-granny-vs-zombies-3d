@@ -136,7 +136,7 @@ In the source build, press **B** at the depot to open the mission board. Browse 
 
 | Mission | Objective | Cash | Extra reward |
 | --- | --- | ---: | --- |
-| Rescue Crew | Stay with each of 5 survivors for **10 uninterrupted seconds**. Leaving resets only the current rescue. Rescued survivors follow Granny. | $150 | +25 HP |
+| Rescue Crew | Stay with each of 3 survivors for **10 uninterrupted seconds**. Leaving resets only the current rescue. Rescued survivors follow Granny. | $150 | +25 HP |
 | Hold the Fort | Defend the marked building for **60 seconds**. Time outside the ring doesn't count. | $300 | One ammo pack for the equipped weapon |
 | Medical Run | Collect 10 marked medical bags in order. | $200 | Full health |
 | Lights On | Repair 5 generators, one per blackout. Stay beside each for 1.5 seconds during the outage. | $125 | One pack for every owned weapon |

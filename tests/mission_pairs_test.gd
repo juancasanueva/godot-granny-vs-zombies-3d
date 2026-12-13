@@ -54,7 +54,7 @@ func run():
 			m.step(g,0.001)
 			verify(r.progress < 0.002,"Interrupted rescue accumulated")
 			m.step(g,9.999)
-		verify(r.completed and r.crew.members.size() == 5 and g.health == 45,"Final rescue")
+		verify(r.completed and r.crew.members.size() == 3 and g.health == 45,"Final rescue")
 		var last = r.crew.members.back()
 		var start = last.position
 		g.hero.position = e.points.back()
