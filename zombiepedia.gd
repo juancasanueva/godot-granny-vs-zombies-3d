@@ -168,6 +168,9 @@ func close():
 	stage.queue_free()
 	stage = null
 	model = null
+	clear_portraits()
+
+func clear_portraits():
 	if atlas:
 		atlas.queue_free()
 		atlas = null

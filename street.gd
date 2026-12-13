@@ -466,7 +466,10 @@ func _unhandled_input(event):
 	if mode == "title" and not hud.about_open and not hud.book.is_open:
 		if hud.career_open:
 			if code in [KEY_ESCAPE,KEY_C,KEY_ENTER,KEY_KP_ENTER] or (click and hud.career_back().has_point(event.position)):
+				hud.career_view.select(hud,0)
 				hud.career_open = false
+			else:
+				hud.career_view.handle(hud,event,code,click)
 			return
 		if code == KEY_C or (click and hud.career_button().has_point(event.position)):
 			hud.career_open = true
@@ -650,6 +653,8 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	var gear = armory.current()
 	var item = armory.GEAR[gear]
 	var melee = item.has("reach")
+	if shoot_now:
+		career.records.attack(gear)
 	if shoot_now and not melee:
 		kick = 1.0
 	art.pose(hero,walk,1.0 if motion.length() > 0 else 0.10,kick,0)
@@ -687,6 +692,9 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	if remaining > 0 and delay <= 0:
 		approach()
 	if remaining == 0 and enemies.is_empty():
+		# The final wave is clear before overtime, but victory rewards still wait.
+		if not endless.active and collection_time == 0.0:
+			career.records.clear_wave(level,wave)
 		if not endless.active and wave == WAVES.size():
 			# Contracts and loot share a skippable grace period, never another wave.
 			var pending = mission.ongoing()
@@ -1399,7 +1407,7 @@ func damage(e, direction, amount, gear, blast := false):
 		var reward = 5 if e.kind == CLOWN and e.small else BOUNTY[e.kind]
 		loot.drop(self,e.node.position,reward,e.kind == GOLDEN)
 		score += reward*10
-		career.defeat(self,e.kind in BOSSES)
+		career.defeat(self,e.kind in BOSSES,e.kind)
 		if health > 0:
 			mix.say("kill")
 	spray(e.node.position+Vector3.UP,"+ff993e",12)
@@ -1567,6 +1575,8 @@ func step_fall(dt):
 
 func checkpoint():
 	armory.save()
+	if mode in ["play","pause"] and not endless.active:
+		career.records.campaign_checkpoint(level,score)
 	career.save()
 	if endless.active:
 		endless.checkpoint(level,score,wave)

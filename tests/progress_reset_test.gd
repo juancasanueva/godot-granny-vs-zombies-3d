@@ -44,6 +44,10 @@ func check_defaults():
 	check(shop.queued_drink == -1 and game.stations.vending.queued == -1,"No purchased drink")
 	check(game.career.level() == 1 and game.career.earned() == 0 and game.career.stats.values().max() == 0 and game.career.stars.max() == 0,"No career progress")
 	check(game.endless.best_wave(4) == 0 and game.endless.best_score(4) == 0,"No Endless records")
+	var records = game.career.records
+	check(records.playtime == 0 and records.longest == 0 and records.best_kills == 0 and
+		records.favorite() == 0 and records.defeated.is_empty() and records.cleared.is_empty() and
+		records.scores.is_empty(),"No gameplay records survive a progress reset")
 	check(game.stations.wardrobe.equipped == 0 and not game.hero.has_node("Body/Chest/Head/Headwear"),"Classic outfit")
 	check(game.hero.get_node("Body/Chest/Grip/"+game.art.PROPS[0]).material_overlay == null,"No upgraded finish")
 
@@ -78,6 +82,11 @@ func run():
 	game.career.stats.kills = 25
 	game.career.stats.xp = 500
 	game.career.stars[4] = 2
+	game.career.records.tick(12)
+	game.career.records.attack(1)
+	game.career.records.defeat(1)
+	game.career.records.cleared[0] = 2
+	game.career.records.scores[0] = 500
 	game.career.save()
 	game.stations.wardrobe.equip(1,game.career,game.hero)
 	game.endless.checkpoint(4,1234,11)

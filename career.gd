@@ -2,6 +2,7 @@ extends RefCounted
 
 const LEVEL_XP = 500
 const LEVEL_CASH = 100
+const Records = preload("res://career_records.gd")
 const BADGES = [
 	{title="Get off my lawn", hint="Defeat 25 zombies", stat="kills", goal=25},
 	{title="Big game", hint="Defeat a boss", stat="bosses", goal=1},
@@ -15,6 +16,7 @@ const BADGES = [
 
 var stats = {xp=0, kills=0, bosses=0, waves=0, missions=0, wins=0, endless=0, daily_day=0}
 var stars := [0,0,0,0,0,0]
+var records := Records.new()
 var run_xp := 0
 var run_cash := 0
 var run_stars := 0
@@ -47,6 +49,11 @@ func open(path):
 			save_error = true
 			return
 		ratings[i] = count
+	var history = Records.new()
+	if not history.read(file):
+		save_error = true
+		return
+	records = history
 	stats = loaded
 	stars = ratings
 	save_path = path
@@ -62,7 +69,13 @@ func save():
 		file.set_value("career",key,stats[key])
 	for i in stars.size():
 		file.set_value("stars",str(i),stars[i])
+	records.write(file)
 	save_error = file.save(save_path) != OK
+
+func completion(district: int, waves: int) -> int:
+	if stars[district] > 0:
+		return 100
+	return mini(100,roundi(100.0*records.cleared.get(district,0)/waves))
 
 func level():
 	return 1 + floori(float(stats.xp)/LEVEL_XP)
@@ -76,6 +89,7 @@ func earned():
 	return _earned.size()
 
 func begin():
+	records.begin()
 	run_xp = 0
 	run_cash = 0
 	run_stars = 0
@@ -102,7 +116,8 @@ func _award(game, amount):
 		notices.append({heading="LEVEL UP!", text="Level %d   +$%d" % [level(),LEVEL_CASH]})
 	_unlock(true)
 
-func defeat(game, boss):
+func defeat(game, boss, kind := 0):
+	records.defeat(kind)
 	stats.kills += 1
 	if boss:
 		stats.bosses += 1
@@ -123,6 +138,7 @@ func wave_done(game, victory := false):
 	_award(game,75 if victory else 25)
 
 func tick(dt):
+	records.tick(dt)
 	if notices.is_empty():
 		return
 	notice_time += dt

@@ -4,6 +4,8 @@ const PANEL = Vector2(1112,630)
 const BACK = Rect2(940,21,145,44)
 const CARD = Color("352944")
 const DIM = Color("c2b6d2")
+const TABS = ["OVERVIEW","RECORDS","ZOMBIES"]
+var page := 0
 
 func zoom(size):
 	return minf(1.0,minf((size.x-36)/PANEL.x,(size.y-36)/PANEL.y))
@@ -11,6 +13,35 @@ func zoom(size):
 func back(size):
 	var k = zoom(size)
 	return Rect2((size-PANEL*k)/2 + BACK.position*k,BACK.size*k)
+
+func _tab(i):
+	return Rect2(360+176*i,21,166,44)
+
+func tab(size, i):
+	var k = zoom(size)
+	var box = _tab(i)
+	return Rect2((size-PANEL*k)/2 + box.position*k,box.size*k)
+
+func handle(h, event, code, click):
+	if code in [KEY_RIGHT,KEY_D,KEY_TAB]:
+		select(h,page+1)
+	elif code in [KEY_LEFT,KEY_A]:
+		select(h,page-1)
+	elif click:
+		for i in TABS.size():
+			if tab(h.size,i).has_point(event.position):
+				select(h,i)
+				break
+
+func select(h, index):
+	page = wrapi(index,0,TABS.size())
+	if page == 1:
+		h.prepare_icons()
+	if page == 2:
+		if not h.book.atlas and DisplayServer.get_name() != "headless":
+			h.book.make_portraits(h)
+	else:
+		h.book.clear_portraits()
 
 func _bar(h, rect, ratio, color):
 	h.pill(rect,h.INK,5)
@@ -79,12 +110,25 @@ func draw(h):
 	h.pill(panel.grow(7),h.INK,33)
 	h.pill(panel.grow(3),Color("876392"),30)
 	h.pill(panel,Color("241d34"),28)
-	h.label("GRANNY'S CAREER",Vector2(210,44),33,h.GOLD,0,h.heavy)
-	h.label("ACHIEVEMENTS",Vector2(577,44),25,h.PAPER,0,h.heavy)
-	h.pill(Rect2(707,25,100,38),h.INK,15)
-	h.label("%d / %d" % [c.earned(),c.BADGES.size()],Vector2(757,44),19,h.LIME,0,h.heavy)
+	h.label("GRANNY'S CAREER",Vector2(171,44),27,h.GOLD,0,h.heavy)
+	for i in TABS.size():
+		var box = _tab(i)
+		var hot = tab(h.size,i).has_point(h.get_local_mouse_position())
+		h.pill(box,h.LIME if i == page else (Color("554068") if hot else CARD),13)
+		h.label(TABS[i],box.get_center(),18,h.INK if i == page else h.PAPER,0,h.heavy)
 	h.pill(BACK,h.GOLD if back(h.size).has_point(h.get_local_mouse_position()) else h.BLUE,13)
 	h.label("BACK   ESC",BACK.get_center(),18,h.INK,0,h.heavy)
+	if page == 1:
+		_records(h,c)
+	elif page == 2:
+		_zombies(h,c)
+	else:
+		_overview(h,c)
+	if c.save_error:
+		h.label("Career progress not saved",Vector2(556,614),15,h.RED,0)
+	h.draw_set_transform(Vector2.ZERO)
+
+func _overview(h,c):
 	h.pill(Rect2(24,89,390,110),CARD,18)
 	h.label("LEVEL %d" % c.level(),Vector2(109,120),23,h.GOLD,0,h.heavy)
 	var xp = c.stats.xp % c.LEVEL_XP
@@ -106,18 +150,16 @@ func draw(h):
 		h.label(h.game.District.LEVELS[i].title,at,17,h.PAPER,0)
 		_stars(h,at+Vector2(205,0),c.stars[i])
 	h.label("Win   •   Mission done   •   50%+ HP",Vector2(219,590),16,h.GOLD,0)
+	h.label("ACHIEVEMENTS   %d / %d" % [c.earned(),c.BADGES.size()],Vector2(760,96),18,h.LIME,0,h.heavy)
 	for i in c.BADGES.size():
-		var at = Vector2(436+331*(i%2),89+132*floori(i/2.0))
+		var at = Vector2(436+331*(i%2),117+123*floori(i/2.0))
 		_badge(h,c.BADGES[i],at)
-	if c.save_error:
-		h.label("Career progress not saved",Vector2(760,615),15,h.RED,0)
-	h.draw_set_transform(Vector2.ZERO)
 
 func _badge(h, badge, at):
 	var count = mini(h.game.career.value(badge),badge.goal)
 	var done = count == badge.goal
 	var tint = h.GOLD if done else Color("847599")
-	var box = Rect2(at,Vector2(318,118))
+	var box = Rect2(at,Vector2(318,111))
 	h.pill(box,Color("563b47") if done else CARD,17)
 	if done:
 		h.pill(box.grow(-3),Color("463049"),14)
@@ -151,3 +193,92 @@ func _badge(h, badge, at):
 	h.label(badge.hint,at+Vector2(188,54),14,DIM,0)
 	_bar(h,Rect2(at+Vector2(19,87),Vector2(181,9)),float(count)/badge.goal,h.LIME if done else h.BLUE)
 	h.label("EARNED" if done else "%d / %d" % [count,badge.goal],at+Vector2(260,91),15,h.LIME if done else DIM,0)
+
+func duration(seconds: float) -> String:
+	@warning_ignore("integer_division")
+	var whole = roundi(seconds*1000)/1000
+	return "%02d:%02d:%02d" % [whole/3600,whole/60%60,whole%60]
+
+func _fit(h, text, at, width, px, tint):
+	var length = h.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	h.label(text,at,mini(px,floori(px*width/maxf(length,1))),tint,0)
+
+func _records(h,c):
+	var r = c.records
+	var endless = h.game.endless
+	var metrics = [
+		["TOTAL PLAYTIME",duration(r.playtime),h.BLUE],
+		["LONGEST SURVIVAL",duration(r.longest),h.MINT],
+		["BEST RUN SCORE",str(r.best_score(endless)),h.GOLD],
+		["MOST KILLS IN A RUN",str(r.best_kills),h.LIME]
+	]
+	for i in metrics.size():
+		var at = Vector2(152+i*270,136)
+		var data = metrics[i]
+		h.pill(Rect2(at-Vector2(128,49),Vector2(256,98)),CARD,18)
+		h.label(data[0],at-Vector2(0,23),16,DIM,0)
+		_fit(h,data[1],at+Vector2(0,12),235,35,data[2])
+
+	h.label("DISTRICT BESTS",Vector2(133,222),21,h.MINT,0,h.heavy)
+	for field in [["WAVES CLEARED",320],["SCORE",457],["ENDLESS",600]]:
+		h.label(field[0],Vector2(field[1],223),14,DIM,0)
+	for i in c.stars.size():
+		var y = 266+54*i
+		var percent = c.completion(i,h.game.WAVE_SETS[i].size())
+		var tint = h.LIME if percent == 100 else h.BLUE
+		h.pill(Rect2(24,y-23,661,47),CARD,12)
+		_fit(h,h.game.District.LEVELS[i].title,Vector2(131,y),191,17,h.PAPER)
+		_bar(h,Rect2(240,y-5,100,10),percent/100.0,tint)
+		h.label("%d%%" % percent,Vector2(375,y),17,tint,0)
+		_fit(h,str(r.scores.get(i,0)),Vector2(457,y),96,17,h.GOLD)
+		var result = "—"
+		if endless.best_wave(i) or endless.best_score(i):
+			result = "W%d  •  %d" % [endless.best_wave(i),endless.best_score(i)]
+		_fit(h,result,Vector2(600,y),152,16,h.PAPER)
+	h.label("Campaign progress   •   Endless wave and score",Vector2(355,585),16,DIM,0)
+	_equipment(h,r)
+
+func _equipment(h,r):
+	var gear = h.game.armory.GEAR
+	var top = r.favorite()
+	h.pill(Rect2(702,204,386,395),CARD,18)
+	h.label("FAVORITE EQUIPMENT",Vector2(895,230),19,h.GOLD,0,h.heavy)
+	if top:
+		if h.icons.has(top):
+			h.draw_texture_rect(h.icons[top],Rect2(721,242,80,80),false)
+		_fit(h,gear[top].title,Vector2(927,266),260,24,h.PAPER)
+		var uses = r.attacks[top]
+		h.label("1 attack" if uses == 1 else "%d attacks" % uses,Vector2(927,295),16,DIM,0)
+	else:
+		h.label("Use equipment to set a favorite",Vector2(895,274),17,DIM,0)
+	var i = 0
+	for id in gear:
+		var y = 327+i*30
+		var tint = h.GOLD if id == top else Color(gear[id].tint)
+		var count = r.attacks.get(id,0)
+		_fit(h,gear[id].title,Vector2(799,y),166,16,h.PAPER if count else DIM)
+		_bar(h,Rect2(896,y-4,106,8),float(count)/maxi(1,r.attacks.get(top,0)),tint)
+		_fit(h,str(count),Vector2(1045,y),68,16,tint if count else DIM)
+		i += 1
+
+func _zombies(h,c):
+	var entries = h.book.ENTRIES
+	var total = 0
+	for i in entries.size():
+		var enemy = entries[i]
+		var count = c.records.defeated.get(enemy.kind,0)
+		total += count
+		var at = Vector2(24+215*(i%5),132+94*floori(i/5.0))
+		var tint = Color(enemy.color)
+		h.pill(Rect2(at,Vector2(204,84)),CARD,15)
+		h.draw_circle(at+Vector2(42,42),33,h.INK)
+		h.draw_arc(at+Vector2(42,42),34,0,TAU,40,tint,2.0,true)
+		h.book.portrait(h,i,Rect2(at+Vector2(10,10),Vector2(64,64)))
+		_fit(h,enemy.title,at+Vector2(138,26),115,16,h.PAPER)
+		_fit(h,str(count),at+Vector2(138,56),112,26,tint if count else DIM)
+	h.label("DEFEATED BY TYPE",Vector2(154,103),21,h.MINT,0,h.heavy)
+	var previous = maxi(0,c.stats.kills-total)
+	var caption = "%d lifetime defeats" % c.stats.kills
+	if previous:
+		caption += "    •    %d before type tracking" % previous
+	_fit(h,caption,Vector2(775,103),615,17,h.PAPER)

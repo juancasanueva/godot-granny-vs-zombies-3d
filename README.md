@@ -149,7 +149,13 @@ After the final wave, you get **120 seconds** to finish active objectives, or **
 
 ### Career and achievements
 
-Press **C** or click **Career** on the title screen to see your level, lifetime stats, eight achievements, and best star rating for each district.
+Press **C** or click **Career** on the title screen. Click a tab or use **← / →**, **A / D**, or **Tab** to switch pages. Press **Esc** to go back.
+
+- **Overview** shows your level, lifetime totals, eight achievements, and best star rating for each district.
+- **Records** shows total active playtime, longest survival, best score and most defeats in a single run across both modes. Menus, pauses and the death animation don't count. Your favorite equipment is the item used for the most attacks. A triple volley or a chainsaw sweep counts once.
+- **Zombies** breaks down credited defeats by enemy type, including bosses. Zombies raised by a Necromancer don't count twice.
+
+District progress is the percentage of campaign waves you cleared in your best run there. A win is 100%, regardless of stars. Campaign scores and Endless wave and score records are listed separately. Older saves keep their totals, wins and Endless records. Previously untracked history starts with your next run, and earlier defeats are shown separately rather than assigned to a type.
 
 Both modes earn XP. Each zombie is worth **5 XP** (a boss is worth **50 XP** instead). Clear a wave for **25 XP**, complete a mission for **50 XP**, and win a district for another **50 XP**. Every **500 XP** earns a level and **$100** to spend at the depot.
 
