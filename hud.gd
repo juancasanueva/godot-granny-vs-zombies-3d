@@ -9,6 +9,8 @@ const MINT = Color("49f4cc")
 const RED = Color("ff4b57")
 
 var game
+var safe: Rect2:
+	get: return game.touch.safe if game.touch else Rect2(Vector2.ZERO,size)
 var time := 0.0
 var font := SystemFont.new()
 var heavy := FontVariation.new()
@@ -183,8 +185,13 @@ func logo(center: Vector2, height: float):
 	var extent := TITLE_LOGO.get_size() * (height / TITLE_LOGO.get_height())
 	draw_texture_rect(TITLE_LOGO,Rect2((center-extent/2).round(),extent),false)
 
-func action(at, text, show_arrow := true):
-	button = Rect2(at-Vector2(149,36),Vector2(298,72))
+func action_rect():
+	var at = play_center() if game.mode == "title" else size/2+Vector2(0,64)
+	return Rect2(at-Vector2(149,36),Vector2(298,72))
+
+func action(text, show_arrow := true):
+	button = action_rect()
+	var at = button.get_center()
 	var rect = button.grow(3*focus)
 	pill(rect.grow(5),INK,24)
 	pill(Rect2(rect.position+Vector2(0,5),rect.size),Color("b45621"),19)
@@ -207,6 +214,8 @@ func back_to_title_button():
 	return Rect2(size/2+Vector2(-149,118),Vector2(298,56))
 
 func controls():
+	if game.touch:
+		return
 	var binds = game.settings.bindings
 	var movement = []
 	for id in ["forward","left","back","right"]:
@@ -303,7 +312,7 @@ func boss_bar(boss):
 	draw_set_transform(Vector2.ZERO)
 
 func status():
-	draw_set_transform(Vector2(5,2),0,Vector2.ONE*0.79)
+	draw_set_transform(safe.position+Vector2(5,2),0,Vector2.ONE*0.79)
 	var left = Vector2(54,48)
 	pill(Rect2(41,30,277,37),INK,4)
 	pill(Rect2(68,35,241,26),Color("62221e"),3)
@@ -325,8 +334,11 @@ func status():
 	star(Vector2(54,100),13,GOLD,5)
 	label("%06d" % game.score,Vector2(137,99),29,GOLD)
 	draw_set_transform(Vector2.ZERO)
+	var right = Vector2(safe.end.x,safe.position.y)
+	if game.touch and game.mode == "play":
+		right.x = game.touch.rects.pause.position.x
 	if game.endless.active:
-		var at = Vector2(size.x-119,51)
+		var at = right+Vector2(-119,51)
 		pill(Rect2(at-Vector2(102,36),Vector2(204,72)),Color("19142add"),18)
 		var interval = game.endless.BOSS_INTERVAL
 		var next = game.wave + posmod(-game.wave,interval)
@@ -336,17 +348,31 @@ func status():
 	else:
 		var total = game.WAVES.size()
 		var half_width = (total-1)*12.5
-		var at = Vector2(size.x-34-half_width,33)
+		var at = right+Vector2(-34-half_width,33)
 		for i in total:
 			skull(at+Vector2(half_width-i*25,0),PAPER if i<game.wave else Color("837a88"))
 		label("WAVE  %d / %d" % [game.wave,total],at+Vector2(0,30),18,PAPER,3)
-	draw_map()
+	if not game.touch:
+		draw_map()
 	if game.mode == "play":
+		draw_set_transform(safe.position)
 		draw_mission()
+		draw_set_transform(Vector2.ZERO)
 	for enemy in game.enemies:
 		if enemy.kind in game.BOSSES:
 			boss_bar(enemy)
 			break
+	var nearby = game.loot.nearby_crate(game.hero.position,true)
+	var target = game.district.interiors.nearby(game.hero.position) if not nearby else {}
+	if game.touch:
+		label("$%d" % game.armory.cash,safe.position+Vector2(100,109),21,LIME)
+		if game.mode == "play":
+			game.touch.draw_play(self,nearby or target)
+	else:
+		desktop_controls(nearby,target)
+	status_feedback(nearby,target)
+
+func desktop_controls(nearby,target):
 	var active = size-Vector2(144,83)
 	draw_circle(active,50,Color("cd13101f"))
 	var shop = game.armory
@@ -387,10 +413,10 @@ func status():
 	if game.jam>0:
 		draw_circle(pos,36,Color("ba161125"))
 		label(str(ceili(game.jam)),pos,30)
-	var nearby = game.loot.nearby_crate(game.hero.position,true)
-	var target = game.district.interiors.nearby(game.hero.position) if not nearby else {}
 	label(binds.label("burst" if nearby or target else "interact"),pos+Vector2(0,48),21)
 	draw_set_transform(Vector2.ZERO)
+
+func status_feedback(nearby,target):
 	if game.mode == "play":
 		crate_feedback(nearby)
 		if target and not target.title.is_empty() and game.health>0:
@@ -402,8 +428,8 @@ func status():
 	if game.shield>0.72:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(1,0.1,0.12,(game.shield-0.72)*0.65))
 	if game.muted:
-		label("MUTED",Vector2(103,size.y-206),17)
-	if game.mode == "play":
+		label("MUTED",safe.position+Vector2(226,100) if game.touch else Vector2(103,size.y-206),17)
+	if game.mode == "play" and not game.touch:
 		var pointer = get_local_mouse_position()
 		if game.settings.values.reticle:
 			draw_arc(pointer,20,0,TAU,48,INK,8,true)
@@ -441,7 +467,7 @@ func crate_feedback(nearby):
 			star(at+Vector2(10,-6),3,PAPER)
 
 func interact_prompt(center,title,tint):
-	var key = "" if title=="EMPTY" else game.settings.bindings.label("interact")
+	var key = "" if game.touch or title=="EMPTY" else game.settings.bindings.label("interact")
 	var w = heavy.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+20 if key else 0
 	var width = heavy.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+44+w
 	center.x = clampf(center.x,width/2+6,size.x-width/2-6)
@@ -456,12 +482,17 @@ func interact_prompt(center,title,tint):
 	label(title,center+Vector2(w/2,0),17,PAPER,0,heavy)
 	draw_colored_polygon(PackedVector2Array([center+Vector2(-9,24),center+Vector2(9,24),center+Vector2(0,34)]),tint)
 
+func finish_rect():
+	return Rect2(Vector2(size.x/2-232,36),Vector2(464,64))
+
 func pickup_feedback():
 	var caption = game.mix.station_caption() if game.district.railway else ""
 	if caption.is_empty():
 		caption = game.mix.caption
 	if game.settings.values.captions and not caption.is_empty():
 		var at = Vector2(size.x/2,size.y-54)
+		if game.touch:
+			at.y = game.touch.rects.slot1.position.y-35
 		var width = font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+52
 		pill(Rect2(at-Vector2(width/2,23),Vector2(width,46)),Color("19142ae6"),20)
 		label(caption,at,22,PAPER,0)
@@ -473,11 +504,11 @@ func pickup_feedback():
 		var fade = 1.0-smoothstep(0.55,0.85,note.age)
 		label(note.text,at,23,Color(note.color,fade),3,heavy)
 	if game.collection_time > 0:
-		var at = Vector2(size.x/2,68)
-		pill(Rect2(at-Vector2(232,32),Vector2(464,64)),Color("19142add"),19)
+		var at = finish_rect().get_center()
+		pill(finish_rect(),Color("19142add"),19)
 		var prompt = "Finish objectives" if game.mission.ongoing() else "Collect cash"
 		label("%s   •   %ds" % [prompt,ceili(game.collection_time)],at-Vector2(0,11),22,LIME,0,heavy)
-		label("Enter to finish",at+Vector2(0,14),16,PAPER,0)
+		label("Tap to finish" if game.touch else "Enter to finish",at+Vector2(0,14),16,PAPER,0)
 
 func knockout():
 	var elapsed = game.down_time - game.art.LAND_TIME
@@ -496,13 +527,13 @@ func knockout():
 		star(point,radius,GOLD,5)
 
 func book_button():
-	return Rect2(size.x-416,26,226,48)
+	return Rect2(Vector2(safe.end.x-416,safe.position.y+26),Vector2(226,48))
 
 func career_button():
-	return Rect2(30,26,242,48)
+	return Rect2(safe.position+Vector2(30,26),Vector2(242,48))
 
 func settings_button():
-	var at = size/2+Vector2(-107,192) if game.mode == "pause" else Vector2(286,26)
+	var at = size/2+Vector2(-107,192) if game.mode == "pause" else safe.position+Vector2(286,26)
 	return Rect2(at,Vector2(214,48))
 
 func draw_settings_button():
@@ -513,6 +544,8 @@ func draw_settings_button():
 	pill(rect,Color("282038"),17)
 	menu.gear(self,at-Vector2(80,0),15,tint)
 	label("SETTINGS",at-Vector2(9,0),20,tint,0)
+	if game.touch:
+		return
 	pill(Rect2(at+Vector2(58,-14),Vector2(36,28)),tint,8)
 	label("F1",at+Vector2(76,0),16,INK,0)
 
@@ -529,7 +562,7 @@ func draw_book_button():
 	label("ZOMBIEPEDIA",at+Vector2(14,0),20,tint,0)
 
 func about_button():
-	return Rect2(size.x-176,26,146,48)
+	return Rect2(Vector2(safe.end.x-176,safe.position.y+26),Vector2(146,48))
 
 func about_link(point):
 	if centered(REPO_LINK).has_point(point):
@@ -601,6 +634,8 @@ func draw_about():
 func _draw():
 	if not game:
 		return
+	if game.touch:
+		game.touch.sync(game)
 	weather()
 	if menu.is_open:
 		menu.draw(self)
@@ -619,7 +654,10 @@ func _draw():
 		draw_book_button()
 		draw_about_button()
 		draw_settings_button()
-		career_view.button(self)
+		if game.touch:
+			chip(career_button(),"CAREER   •   LV %d" % game.career.level(),BLUE)
+		else:
+			career_view.button(self)
 		var play = play_center()
 		if size.y > 982:
 			# Keep the centered logo below the menu row and above the characters.
@@ -628,7 +666,7 @@ func _draw():
 			logo(Vector2(play.x,top+height/2),height)
 		else:
 			logo(Vector2(play.x,center.y-89),300)
-		action(play,"PLAY",false)
+		action("PLAY",false)
 		chip(endless_button(),"ENDLESS",BLUE)
 		controls()
 		return
@@ -643,6 +681,8 @@ func _draw():
 			draw_shop()
 		else:
 			draw_depot()
+			if game.touch:
+				game.touch.draw_depot(self)
 		if game.armory.save_error or game.stations.wardrobe.save_error:
 			label("Could not save • progress is temporary",Vector2(center.x,24),17,RED)
 		return
@@ -651,9 +691,14 @@ func _draw():
 		return
 	status()
 	if game.mode == "play":
+		draw_set_transform(safe.position)
 		game.stations.draw_timer(self)
+		draw_set_transform(Vector2.ZERO)
 		pickup_feedback()
+		if game.touch:
+			draw_set_transform(Vector2(game.touch.rects.pause.position.x-size.x,safe.position.y))
 		career_view.toast(self)
+		draw_set_transform(Vector2.ZERO)
 		return
 	draw_rect(Rect2(Vector2.ZERO,size),Color("9d100b21"))
 	var final = game.level == game.District.LEVELS.size()-1
@@ -682,7 +727,7 @@ func _draw():
 				result = "Time up"
 			summaries.append("%s: %s" % [m.TITLES[m.choice],result])
 		label("     •     ".join(summaries),center,18,MINT)
-	action(center+Vector2(0,64),"RESUME" if game.mode == "pause" else "TO DEPOT")
+	action("RESUME" if game.mode == "pause" else "TO DEPOT")
 	chip(back_to_title_button(),"BACK TO TITLE",BLUE)
 	if game.mode == "pause":
 		draw_settings_button()
@@ -690,7 +735,14 @@ func _draw():
 		controls()
 
 func station_tag_rect(top):
-	return Rect2(game.camera.unproject_position(top)-Vector2(78,36),Vector2(156,34))
+	var center = game.camera.unproject_position(top)-Vector2(0,19)
+	if game.touch:
+		var floor_y = safe.end.y-26
+		if game.touch.rects.has("stick"):
+			floor_y = game.touch.rects.stick.position.y-30
+		center = center.clamp(safe.position+Vector2(78,100),Vector2(safe.end.x-78,floor_y))
+		return Rect2(center-Vector2(78,24),Vector2(156,48))
+	return Rect2(center-Vector2(78,17),Vector2(156,34))
 
 func station_tag(rect, shortcut, title, tint, highlighted):
 	var wide = shortcut.length() > 1
@@ -741,14 +793,19 @@ func chip(rect, text, tint, enabled := true):
 	label(text,area.get_center(),22,INK,0,heavy)
 
 func depot_back():
-	return Rect2(size.x-169,27,145,44)
+	return Rect2(Vector2(safe.end.x-169,safe.position.y+27),Vector2(145,44))
 
 func depot_panel(side):
+	if game.touch:
+		var width = minf(372,safe.size.x*0.26)
+		var at = safe.get_center().x+side*(width/2+8)
+		return Rect2(at-width/2,safe.end.y-94,width,68)
 	var center = Vector2(size.x/2+side*196,size.y-60)
 	return Rect2(center-Vector2(186,34),Vector2(372,68))
 
 func level_arrow(side):
-	var center = depot_panel(-1).get_center()+Vector2(side*155,0)
+	var panel = depot_panel(-1)
+	var center = panel.get_center()+Vector2(side*(panel.size.x/2-31),0)
 	return Rect2(center-Vector2(23,21),Vector2(46,42))
 
 func mission_button():
@@ -862,29 +919,41 @@ func draw_map():
 	var nameplate = game.District.LEVELS[game.level].title.to_upper()
 	label("%02d   %s" % [game.level+1,nameplate],origin+Vector2(0,75),12 if nameplate.length() > 14 else 15,PAPER,2)
 
+func companions_button():
+	var area = game.companions.button(self)
+	area.position += Vector2(safe.end.x-size.x,safe.position.y)
+	return area
+
 func draw_depot():
 	var center = size/2
 	var shop = game.armory
+	draw_set_transform(safe.position)
 	pill(Rect2(24,22,166,54),Color("19142ad9"),17)
 	star(Vector2(51,49),16,GOLD,5)
 	label("$%d" % shop.cash,Vector2(120,49),25,LIME,0,heavy)
-	var back = depot_back()
-	pill(back,GOLD if back.has_point(get_local_mouse_position()) else BLUE,13)
-	label("BACK ESC",back.get_center(),18,INK,0,heavy)
 	var item = shop.GEAR[shop.current()]
 	pill(Rect2(202,22,240,54),Color("19142acc"),15)
-	icon(shop.current(),Vector2(240,48),86)
+	draw_set_transform(Vector2.ZERO)
+	var back = depot_back()
+	pill(back,GOLD if back.has_point(get_local_mouse_position()) else BLUE,13)
+	label("BACK" if game.touch else "BACK ESC",back.get_center(),18,INK,0,heavy)
+	icon(shop.current(),safe.position+Vector2(240,48),86)
+	draw_set_transform(safe.position)
 	label(item.title,Vector2(344,38),17)
 	var count = shop.ammo_left(shop.current())
 	label("%s  %d / %d" % ["FUEL" if item.has("reach") else "AMMO",count,shop.capacity(shop.current())],Vector2(344,60),15,BLUE if count else RED,0)
 	career_view.depot(self)
+	draw_set_transform(Vector2.ZERO)
 	if game.boarding < 3:
 		var countdown = game.camera.unproject_position(game.hero.position+Vector3.UP*3.65)
 		label(str(ceili(game.boarding)),countdown,72,BLUE,7,heavy)
-		label("Step off the ring to cancel",Vector2(center.x,size.y-62),25)
+		label("Step off the ring to cancel",Vector2(center.x,safe.end.y-62),25)
 		return
 
-	game.companions.draw_button(self)
+	if game.touch:
+		chip(companions_button(),"COMPANIONS",MINT)
+	else:
+		game.companions.draw_button(self)
 	var selector = depot_panel(-1)
 	var spec = game.District.LEVELS[game.level]
 	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT,BLUE,Color("ffb07a")][game.level]
@@ -897,7 +966,10 @@ func draw_depot():
 	for side in [-1,1]:
 		var arrow = level_arrow(side)
 		pill(arrow,accent if arrow.has_point(get_local_mouse_position()) else BLUE,12)
-		label("< Q" if side<0 else "R >",arrow.get_center(),17,INK,0,heavy)
+		var caption = "< Q" if side<0 else "R >"
+		if game.touch:
+			caption = "<" if side<0 else ">"
+		label(caption,arrow.get_center(),17,INK,0,heavy)
 
 	var rect = mission_button()
 	var pos = rect.get_center()
@@ -913,16 +985,18 @@ func draw_depot():
 		label(record,pos,17,BLUE,0)
 	else:
 		var m = game.mission
-		var key = Rect2(rect.position+Vector2(14,9),Vector2(46,23))
-		pill(key,MINT,7)
-		label("TAB",key.get_center(),13,INK,0,heavy)
+		if not game.touch:
+			var key = Rect2(rect.position+Vector2(14,9),Vector2(46,23))
+			pill(key,MINT,7)
+			label("TAB",key.get_center(),13,INK,0,heavy)
 		label(m.TITLES[m.choice].to_upper(),pos+Vector2(0,-14),17,MINT,0,heavy)
-		label("+$%d" % m.reward() if m.choice != m.OFF else "OFF",pos+Vector2(141,-14),16,GOLD,0)
+		label("+$%d" % m.reward() if m.choice != m.OFF else "OFF",pos+Vector2(rect.size.x/2-45,-14),16,GOLD,0)
 		if m.extra != m.OFF:
 			label("2   •   %s   +$%d" % [m.TITLES[m.extra],m.PAY[m.extra]],pos+Vector2(0,13),16,GOLD,0)
 		else:
 			label(m.HINTS[m.choice],pos+Vector2(0,13),16,PAPER,0)
-	game.stations.draw_tags(self)
+	if not game.touch:
+		game.stations.draw_tags(self)
 
 func item_rect(id):
 	var gear = game.mode == "shop"
@@ -1012,7 +1086,8 @@ func shop_frame(title, color):
 	star(center+Vector2(-177,-274),16,PAPER)
 	star(center+Vector2(177,-274),16,PAPER)
 	label("$%d" % shop.cash,center+Vector2(-479,-268),33,LIME,5,heavy)
-	label("Arrows   Browse     Enter   Select",center+Vector2(402,-266),17)
+	if not game.touch:
+		label("Arrows   Browse     Enter   Select",center+Vector2(402,-266),17)
 
 func draw_upgrade(shop, id):
 	var tier = shop.tier(id)
@@ -1021,18 +1096,21 @@ func draw_upgrade(shop, id):
 	var at = centered(UPGRADE).get_center()
 	var tint = Color(finish.tint)
 	var price = finish.cost
-	var text = "U    UPGRADE    $%d" % price
+	var key = "" if game.touch else "U    "
+	var text = key + "UPGRADE    $%d" % price
 	if full:
 		text = "MAX UPGRADE"
 	elif price > shop.cash:
-		text = "U    NEED $%d MORE" % (price-shop.cash)
+		text = key + "NEED $%d MORE" % (price-shop.cash)
 		tint = Color("df8f94")
 	var bonus = tier if full else tier+1
 	var stats = "%s   •   +%d%% speed   •   +%d capacity" % [finish.title,bonus*shop.SPEED_STEP,bonus*shop.PACK[id]]
 	label(stats,at-Vector2(0,44),16,Color(finish.tint),2)
 	chip(centered(UPGRADE),text,tint,not full and price <= shop.cash)
 	var replacing = shop.slots.size() == 4 and id not in shop.slots
-	var hint = "Equip replaces slot %d" % (shop.active+1) if replacing else "1 – 4   Switch slots"
+	var hint = "Tap to switch slots" if game.touch else "1 – 4   Switch slots"
+	if replacing:
+		hint = "Equip replaces slot %d" % (shop.active+1)
 	label(hint,at+Vector2(0,43),15,PAPER,0)
 
 func draw_shop():
@@ -1068,11 +1146,12 @@ func draw_shop():
 		var price = shop.refill_cost(id)
 		var count = shop.ammo_left(id)
 		label("%s   %d / %d" % [unit,count,shop.capacity(id)],pos+Vector2(0,36),18,BLUE if count else RED,0,heavy)
-		var refill = "R    +%d %s    $%d" % [amount,unit,price]
+		var key = "" if game.touch else "R    "
+		var refill = key + "+%d %s    $%d" % [amount,unit,price]
 		if amount == 0:
 			refill = unit+" FULL"
 		elif price > shop.cash:
-			refill = "R    NEED $%d MORE" % (price-shop.cash)
+			refill = key + "NEED $%d MORE" % (price-shop.cash)
 		chip(centered(REFILL),refill,BLUE if price <= shop.cash else Color("df8f94"),amount > 0 and price <= shop.cash)
 	else:
 		label("Includes %d %s" % [shop.starter_ammo(id),unit.to_lower()],pos+Vector2(0,67),19,BLUE,0,heavy)
@@ -1091,13 +1170,13 @@ func draw_shop():
 	elif id in shop.slots:
 		text = "USE SLOT   %d" % (shop.slots.find(id)+1)
 	chip(centered(CHOOSE),text,tint,id != shop.current() and (id in shop.owned or item.cost <= shop.cash))
-	chip(centered(EXIT),"ESC   EXIT",LIME)
+	chip(centered(EXIT),"EXIT" if game.touch else "ESC   EXIT",LIME)
 	if id in shop.owned:
 		draw_upgrade(shop,id)
 	else:
 		var full = shop.slots.size() == 4
 		label("REPLACE SLOT %d" % (shop.active+1) if full else "LOADOUT",center+Vector2(-169,229),21,GOLD,2,heavy)
-		label("1 – 4   Switch slots",center+Vector2(-169,260),17,PAPER,0)
+		label("Tap to switch slots" if game.touch else "1 – 4   Switch slots",center+Vector2(-169,260),17,PAPER,0)
 	for i in 4:
 		var at = slot_center(i)
 		var active = i == shop.active
@@ -1199,6 +1278,6 @@ func draw_perks():
 		text = "NEXT RANK   $%d" % cost if enabled else "NEED   $%d MORE" % (cost-shop.cash)
 	label(stats,mid+Vector2(0,83),23,Color(item.tint),0,heavy)
 	chip(centered(CHOOSE),text,GOLD if enabled else (LIME if rank == limit else Color("df8f94")),enabled)
-	chip(centered(EXIT),"ESC   EXIT",LIME)
+	chip(centered(EXIT),"EXIT" if game.touch else "ESC   EXIT",LIME)
 	label("Permanent upgrades   •   Always active",size/2+Vector2(2,242),20,PAPER,0)
 	label("%d / %d ranks" % [total,limit*ids.size()],size/2+Vector2(400,242),21,accent,0,heavy)

@@ -23,3 +23,13 @@ this project, change `renderer/rendering_method.ios` under `[rendering]` in
 `project.godot` from `"mobile"` to `"gl_compatibility"`. Reimport and export
 that copy to a separate empty directory, then run it on an iPhone simulator in
 Xcode. Don't commit this override or use that export for device measurements.
+
+## Touch preview
+
+iPhone enables touch controls automatically. On desktop, run `godot --path . -- --touch-preview` with a touch display or enable **Emulate Touch From Mouse** in a disposable copy for single-pointer checks. For the automated multitouch route, run:
+
+```sh
+godot --headless --path . -s tests/touch_play_test.gd -- --touch-preview
+```
+
+Tap Play and Board in the depot. Use the left stick for movement, hold Auto for assisted play, and tap the pause icon to resume or return to the title. This first pass targets Willow Park; secondary menus may still show desktop hints.

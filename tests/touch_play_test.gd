@@ -1,0 +1,151 @@
+extends SceneTree
+
+# Run with -- --touch-preview for the phone route, without it for desktop.
+var game
+var failed := false
+var pad = preload("res://mobile/touch_controls.gd").new()
+const DT = 1.0 / 60
+
+func check(ok, rule):
+	if not ok:
+		push_error(rule)
+		failed = true
+
+func finger(id, at, down := true):
+	var event := InputEventScreenTouch.new()
+	event.index = id
+	event.position = at
+	event.pressed = down
+	root.push_input(event,true)
+
+func tap(at):
+	finger(7,at)
+	finger(7,at,false)
+
+func drag(at):
+	var event := InputEventScreenDrag.new()
+	event.index = 1
+	event.position = at
+	root.push_input(event,true)
+
+func click(at):
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = at
+	for down in [true,false]:
+		event.pressed = down
+		root.push_input(event,true)
+
+func _initialize():
+	call_deferred("run")
+
+func run():
+	game = load("res://street.tscn").instantiate()
+	root.add_child(game)
+	game.set_physics_process(false)
+	await process_frame
+	var h = game.hud
+	if not OS.get_cmdline_user_args().has("--touch-preview"):
+		click(h.play_center())
+		check(game.mode == "depot", "Desktop click still visits depot")
+		quit(int(failed))
+		return
+	click(h.play_center())
+	check(game.mode == "title", "Mouse emulation cannot double a tap")
+	tap(h.about_button().get_center())
+	tap(h.play_center())
+	check(h.about_open and game.mode == "title", "About consumes taps over Play")
+	tap(h.centered(h.ABOUT_BACK).get_center())
+	tap(h.settings_button().get_center())
+	tap(h.play_center())
+	check(h.menu.is_open and game.mode == "title", "Settings consumes Play")
+	tap(h.menu.origin(h.size)+h.menu.DONE.get_center())
+	tap(h.play_center())
+	check(game.mode == "depot", "Play tap visits depot")
+	if failed:
+		quit(1)
+		return
+	await process_frame
+	pad.layout(root.get_visible_rect(),"depot",1)
+	var buttons = [h.shop_button(),h.board_button(),h.perks_button(),h.depot_panel(-1),h.mission_button(),
+		h.depot_back(),h.companions_button(),pad.rects.stick,pad.rects.interact]
+	for i in game.stations.roots.size():
+		buttons.append(game.stations._tag(h,i))
+	for i in buttons.size():
+		for j in i:
+			check(not buttons[i].intersects(buttons[j]), "Depot overlap: %s vs %s" % [buttons[i],buttons[j]])
+	var stick = pad.rects.stick.get_center()
+	var start = game.hero.position
+	finger(1,stick)
+	drag(stick + Vector2.RIGHT*180)
+	game._physics_process(DT)
+	check((game.hero.position-start).normalized().dot(game.LOT_RIGHT)>0.999, "Screen right in depot")
+	tap(h.shop_button().get_center())
+	await process_frame
+	tap(h.item_rect(2).get_center())
+	tap(h.centered(h.CHOOSE).get_center())
+	tap(h.centered(h.EXIT).get_center())
+	check(game.mode == "depot" and game.armory.current() == 2, "Tap to buy and equip in armory")
+	start = game.hero.position
+	game._physics_process(DT)
+	check(game.hero.position == start, "Shop interrupts movement")
+	tap(pad.rects.interact.get_center())
+	check(game.boarding < 3, "Context button boards away from kiosks")
+	finger(1,stick)
+	drag(stick + Vector2.LEFT*180)
+	for i in 25:
+		game._physics_process(DT)
+	finger(1,stick,false)
+	check(game.boarding == 3, "Walk off the ring to cancel boarding")
+	tap(h.board_button().get_center())
+	game._physics_process(3.1)
+	check(game.mode == "play" and game.level == 0 and game.wave == 1, "Board Willow Park")
+	if failed:
+		quit(1)
+		return
+	await process_frame
+	pad.layout(root.get_visible_rect(),"play",2)
+	tap(pad.rects.slot1.get_center())
+	check(game.armory.current() == 1, "Tap a loadout slot")
+	for i in 50:
+		game._physics_process(DT)
+	check(game.aim.is_equal_approx(game.NEAR), "No mouse aiming when idle")
+	start = game.hero.position
+	var ammo = game.armory.ammo_left(1)
+	finger(1,stick + Vector2.RIGHT*90)
+	finger(2,pad.rects.auto.get_center())
+	game._physics_process(DT)
+	check((game.hero.position-start).normalized().dot(game.RIGHT)>0.999, "Screen right during assist")
+	check(game.armory.ammo_left(1) == ammo-1 and game.aim.x < 0, "Second finger fires toward zombies")
+	var pause = pad.rects.pause.get_center()
+	var mouse = InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	game.settings.bindings.assign("pause",mouse)
+	for interrupt in [0,Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT,Node.NOTIFICATION_APPLICATION_FOCUS_OUT,Node.NOTIFICATION_APPLICATION_PAUSED]:
+		if interrupt:
+			finger(1,stick + Vector2.RIGHT*90)
+			finger(2,pad.rects.auto.get_center())
+			game.notification(interrupt)
+		else:
+			tap(pause)
+		tap(pad.rects.burst.get_center())
+		await process_frame
+		check(game.mode == "pause" and game.jam == 0, "Pause blocks underlying actions")
+		tap(h.size/2 + Vector2(0,64))
+		drag(stick + Vector2.LEFT*180)
+		start = game.hero.position
+		for i in 20:
+			game._physics_process(DT)
+		check(game.mode == "play" and game.hero.position == start and game.armory.ammo_left(1) == ammo-1,
+			"Resume drops both holds after interruption %d" % interrupt)
+	game.hero.position = game.loot.crates[0].node.position
+	tap(pad.rects.interact.get_center())
+	check(game.loot.crates[0].opened and game.jam == 0, "Interact opens crate without spending burst")
+	tap(pad.rects.burst.get_center())
+	check(game.jam > 0, "Separate burst action works near crate")
+	tap(pause)
+	tap(h.back_to_title_button().get_center())
+	check(game.mode == "title", "Back to title")
+	print("Touch play: ", "FAILED" if failed else "passed")
+	quit(int(failed))

@@ -95,6 +95,7 @@ var camera := Camera3D.new()
 var view_scale := MAX_ZOOM_OUT
 var target_view_scale := MAX_ZOOM_OUT
 var hud = preload("res://hud.gd").new()
+var touch
 var hero: Node3D
 var follow: Node3D
 var mode := "title"
@@ -160,6 +161,9 @@ func _ready():
 	layer.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.game = self
+	if OS.has_feature("ios") or "--touch-preview" in OS.get_cmdline_user_args():
+		touch = preload("res://mobile/touch_hud.gd").new()
+		touch.sync(self)
 	depot.position = Vector3(100,0,0)
 	add_child(depot)
 	depot.build()
@@ -263,8 +267,9 @@ func depot_step(dt, movement, arrows := Vector2.ZERO):
 	fit_camera()
 	var motion := Vector3.ZERO
 	if mode == "depot":
-		face_target(dt,false,false)
-		motion = walking_direction(movement, LOT_RIGHT*arrows.x + LOT_NEAR*arrows.y)
+		var screen_motion = LOT_RIGHT*arrows.x + LOT_NEAR*arrows.y
+		face_target(dt,false,false,screen_motion)
+		motion = walking_direction(movement,screen_motion)
 	var local = hero.position - depot.position
 	local = (local + motion*dt*4.86).clamp(Vector3(-6.3,0,-0.5),Vector3(6.3,0,4.5))
 	hero.position = depot.position + local
@@ -295,7 +300,7 @@ func depot_input(code, click, point):
 			return
 		if boarding < 3.0:
 			return
-		if code == KEY_C or (click and companions.button(hud).has_point(point)):
+		if code == KEY_C or (click and hud.companions_button().has_point(point)):
 			companions.open(self)
 			return
 		if stations.interact(self,code,click,point):
@@ -355,6 +360,8 @@ func use_slot(index):
 		armory.save()
 
 func clear_round():
+	if touch:
+		touch.reset()
 	night.clear()
 	companions.clear()
 	sidekick.clear()
@@ -439,6 +446,41 @@ func start():
 	mix.say("start")
 
 func _unhandled_input(event):
+	if not touch:
+		_dispatch(event)
+		return
+	# Ignore emulated mouse events. Translate menu touches locally, never
+	# back into Input where a click could also trigger a desktop binding.
+	get_viewport().set_input_as_handled()
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	touch.sync(self)
+	var action = touch.handle(event)
+	if mode == "play":
+		if action == "pause":
+			_set_pause(true)
+		elif action.begins_with("slot"):
+			use_slot(int(action.trim_prefix("slot"))-1)
+		elif action == "interact":
+			_interact(false)
+		elif action == "burst":
+			burst()
+		elif collection_time > 0 and event is InputEventScreenTouch:
+			if event.pressed and not event.canceled and hud.finish_rect().has_point(event.position):
+				finish("won")
+	elif action == "interact":
+		var nearby = stations._nearest(self) >= 0
+		depot_input(KEY_SPACE if nearby else KEY_ENTER,false,event.position)
+	elif action.is_empty():
+		var pointer = touch.menu_pointer(event)
+		if pointer:
+			_dispatch(pointer)
+			# Touch cannot supply keyboard remaps or bind an emulated click.
+			hud.menu.capture = false
+	# A modal may have opened without changing the underlying depot mode.
+	touch.sync(self)
+
+func _dispatch(event):
 	var key = event is InputEventKey and event.pressed and not event.echo
 	var click = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	var code = event.keycode if key else KEY_NONE
@@ -462,7 +504,7 @@ func _unhandled_input(event):
 			for player in sounds.values():
 				player.stop()
 		return
-	var in_run = mode in ["play","pause"]
+	var in_run = not touch and mode in ["play","pause"]
 	var pause = code == KEY_ESCAPE or (binds.matches("pause",event) if in_run else code == KEY_P)
 	if mode == "depot" and companions.is_open:
 		if key or click:
@@ -516,39 +558,46 @@ func _unhandled_input(event):
 		return
 	if pause:
 		if mode in ["play","pause"]:
-			mode = "pause" if mode == "play" else "play"
-			weather.pause(mode == "pause")
-			mix.pause(mode == "pause")
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if mode == "pause" else Input.MOUSE_MODE_HIDDEN
+			_set_pause(mode == "play")
 		elif mode != "title":
 			title()
 		return
-	if mode != "play" and ((key and event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]) or (click and hud.over_button())):
+	var confirm = code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or (click and hud.action_rect().has_point(event.position))
+	if mode != "play" and confirm:
 		if mode == "pause":
-			mode = "play"
-			weather.pause(false)
-			mix.pause(false)
-			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+			_set_pause(false)
 		else:
 			visit_depot()
 	elif mode == "play" and binds.matches("interact",event):
-		if not loot.open_nearby(self) and not district.interiors.interact(self):
-			burst()
+		_interact(true)
 	elif mode == "play" and binds.matches("burst",event):
 		burst()
+
+func _interact(fallback_burst):
+	if not loot.open_nearby(self) and not district.interiors.interact(self) and fallback_burst:
+		burst()
+
+func _set_pause(paused):
+	if touch:
+		touch.reset()
+	mode = "pause" if paused else "play"
+	weather.pause(paused)
+	mix.pause(paused)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_HIDDEN
 
 func _notification(what):
 	if closing:
 		return
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		hud.menu.data.stop()
+	var background = touch and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or background:
+		if touch:
+			touch.interrupt(hud)
+		else:
+			hud.menu.data.stop()
+		if mode == "play":
+			_set_pause(true)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and get_parent() == get_tree().root:
 		_shutdown()
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and mode == "play":
-		mode = "pause"
-		weather.pause(true)
-		mix.pause(true)
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _shutdown():
 	closing = true
@@ -581,6 +630,10 @@ func _physics_process(dt):
 			art.pose(cast_show[i],clock*2.46+i*2,0.51,0,0)
 		fit_camera()
 		return
+	if touch:
+		touch.sync(self)
+		step(dt,Vector2.ZERO,touch.assisted,touch.assisted,touch.arrows)
+		return
 	var binds = settings.bindings
 	var moving = binds.movement() if mode == "play" else Vector2(
 		int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
@@ -591,7 +644,7 @@ func _physics_process(dt):
 	var auto = binds.held("auto")
 	step(dt,moving,auto or binds.held("attack"),auto,arrows)
 
-func face_target(dt: float, auto: bool, shoot_now: bool):
+func face_target(dt: float, auto: bool, shoot_now: bool, screen_motion := Vector3.ZERO):
 	var direction = Vector3.ZERO
 	if auto:
 		var best = INF
@@ -602,6 +655,8 @@ func face_target(dt: float, auto: bool, shoot_now: bool):
 			if toward.length_squared() < best and not district.interiors.blocked(hero.position,e.node.position):
 				best = toward.length_squared()
 				direction = toward
+	elif touch:
+		direction = screen_motion
 	else:
 		var mouse = get_viewport().get_mouse_position()
 		var ray = camera.project_ray_origin(mouse)
@@ -645,8 +700,9 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	jam = maxf(0,jam-dt)
 	shake = maxf(0,shake-dt)
 	var shoot_now = firing and cooldown <= 0 and armory.spend_charge()
-	var aim_distance = face_target(dt,auto,shoot_now)
-	var motion = walking_direction(movement, RIGHT*arrows.x + NEAR*arrows.y)
+	var screen_motion = RIGHT*arrows.x + NEAR*arrows.y
+	var aim_distance = face_target(dt,auto,shoot_now,screen_motion)
+	var motion = walking_direction(movement,screen_motion)
 	var travel = motion*dt*walk_speed*stations.vending.speed_factor()
 	for e in enemies:
 		if e.kind == MIME and e.wall.active:
