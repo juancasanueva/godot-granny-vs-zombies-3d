@@ -112,7 +112,7 @@ func _select(game,id):
 	if current == WARDROBE:
 		wardrobe.preview(cursor,game.hero)
 
-func _confirm(game):
+func _confirm(game,second := false):
 	var accepted = true
 	match current:
 		WARDROBE:
@@ -120,7 +120,7 @@ func _confirm(game):
 		VENDING:
 			accepted = vending.buy(cursor,game.armory)
 		BOARD:
-			accepted = displays.select_mission(cursor,game.mission,game.career,game.endless.active)
+			accepted = displays.select_mission(cursor,game.mission,game.career,game.endless.active,second)
 	game.sound("ready" if accepted else "hurt")
 	if accepted:
 		close(game)
@@ -129,6 +129,8 @@ func handle(game,code,click,point):
 	var h = game.hud
 	if code == KEY_ESCAPE or code == KEYS[current] or (click and _back(h).has_point(point)):
 		close(game)
+	elif current == BOARD and (code == KEY_SPACE or (click and extra_rect(h).has_point(point))):
+		_confirm(game,true)
 	elif code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] or (click and confirm_rect(h).has_point(point)):
 		_confirm(game)
 	elif code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT,KEY_TAB]:
@@ -164,24 +166,37 @@ func draw_timer(h):
 		return
 	var soda = vending.DRINKS[vending.active]
 	var tint = Color(soda.tint)
-	var y = 216 if h.game.mission.active or h.game.mission.notice > 0 else 132
+	var y = 132+84*h.game.mission.banner_count()
 	h.pill(Rect2(18,y,219,43),Color("19142aea"),12)
 	h.label(soda.title.to_upper(),Vector2(94,y+18),16,tint,0,h.heavy)
 	h.label("%ds" % ceili(vending.remaining),Vector2(198,y+18),18,h.PAPER,0)
 	h.pill(Rect2(29,y+32,197*vending.remaining/soda.duration,4),tint,2)
 
 func _center(h):
-	return Vector2(h.size.x*0.72,h.size.y/2)
+	return Vector2(minf(h.size.x*0.72,h.size.x-277),h.size.y/2)
 
 func row_rect(h,i):
 	var step = 424.0 / _count(h.game)
 	return Rect2(_center(h)+Vector2(-237,-203+i*step),Vector2(474,step-6))
 
 func _back(h):
-	return Rect2(_center(h)+Vector2(-237,236),Vector2(124,48))
+	return Rect2(_center(h)+Vector2(-237,236),Vector2(84 if current == BOARD else 124,48))
 
 func confirm_rect(h):
+	if current == BOARD:
+		return Rect2(_center(h)+Vector2(-139,236),Vector2(171,48))
 	return Rect2(_center(h)+Vector2(-97,236),Vector2(334,48))
+
+func extra_rect(h):
+	return Rect2(_center(h)+Vector2(46,236),Vector2(191,48))
+
+func daily_hint(game):
+	if game.endless.active:
+		return "Unavailable in Endless"
+	var m = game.mission
+	var day = m.daily.today()
+	var status = "Claimed" if m.daily.claimed(game.career,day) else "+$%d" % m.daily.BONUS
+	return "Daily   •   %s   •   %s" % [m.TITLES[m.daily.target(day,m.OFF)],status]
 
 func _entry(game,i):
 	match current:
@@ -215,7 +230,7 @@ func _action(game):
 			var cost = vending.DRINKS[cursor].cost
 			return "BUY  •  $%d" % cost if game.armory.cash >= cost else "NEED $%d" % cost
 		BOARD:
-			return "PLAY MODE ONLY" if game.endless.active else "SKIP MISSION" if cursor == game.mission.OFF else "TAKE MISSION"
+			return "LOCKED" if game.endless.active else "SKIP ALL" if cursor == game.mission.OFF else "PRIMARY"
 	return "DONE"
 
 func draw_menu(h):
@@ -224,13 +239,13 @@ func draw_menu(h):
 	var colors = COLORS[current]
 	var hints = ["Preview any look. Earn it to wear it.",
 		"$%d   •   One drink per run. Starts on landing." % game.armory.cash,
-		"Unavailable in Endless" if game.endless.active else "Selected: " + game.mission.TITLES[game.mission.choice],
+		daily_hint(game),
 		"%d of %d earned" % [game.career.earned(),game.career.BADGES.size()]]
 	var frame = Rect2(center-Vector2(261,309),Vector2(522,618))
 	h.pill(frame.grow(5),h.INK,28)
 	h.pill(frame,Color("28213afa"),24)
 	h.label(NAMES[current].to_upper(),center-Vector2(0,266),34,colors,0,h.heavy)
-	h.label(hints[current],center-Vector2(0,227),17,h.PAPER,0)
+	h.label(hints[current],center-Vector2(0,227),17,h.GOLD if current == BOARD else h.PAPER,0)
 	for i in _count(game):
 		var row = row_rect(h,i)
 		var info = _entry(game,i)
@@ -240,6 +255,18 @@ func draw_menu(h):
 		if selected:
 			h.pill(row.grow(2),tint,13)
 		h.pill(row,Color("504260") if selected or row.has_point(h.get_local_mouse_position()) else h.INK,11)
+		if current == BOARD:
+			var m = game.mission
+			var slot = 1 if i == m.choice else 2 if i == m.extra and i != m.OFF else 0
+			var color = h.GOLD if slot == 2 else h.MINT
+			h.draw_circle(at-Vector2(211,0),14,color if slot else Color("423854"))
+			if slot:
+				h.label(str(slot),at-Vector2(211,0),16,h.INK,0,h.heavy)
+			h.label(info[0],at-Vector2(45,11),18,h.PAPER,0,h.heavy)
+			h.label(info[1],at-Vector2(45,-11),14,h.PAPER,0)
+			h.label(info[2],at+Vector2(172,-10),16,color,0,h.heavy)
+			h.label(m.BONUSES[i],at+Vector2(172,10),14,h.PAPER,0)
+			continue
 		if current == TROPHIES:
 			h.star(at-Vector2(210,0),13,tint,5)
 		else:
@@ -251,4 +278,10 @@ func draw_menu(h):
 	var action = _action(game)
 	var disabled = action in ["LOCKED","DRINK QUEUED","PLAY MODE ONLY"] or action.begins_with("NEED")
 	h.chip(confirm_rect(h),action,Color("91859f") if disabled else colors,not disabled)
+	if current == BOARD:
+		var m = game.mission
+		var enabled = not game.endless.active and m.choice != m.OFF and cursor not in [m.choice,m.OFF]
+		h.chip(extra_rect(h),"REMOVE" if cursor == m.extra and enabled else "+ SECOND",h.GOLD if enabled else Color("91859f"),enabled)
+		h.label("Arrows   Browse    •    Enter   Primary    •    Space   Second",Vector2(center.x,frame.end.y+24),16,h.PAPER,3)
+		return
 	h.label("Arrows   Browse     •     Enter   Confirm     •     Esc   Back",Vector2(center.x,frame.end.y+24),16,h.PAPER,3)

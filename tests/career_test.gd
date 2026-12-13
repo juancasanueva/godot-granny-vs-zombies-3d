@@ -89,6 +89,7 @@ func run():
 	game.finish("won")
 	check(c.stars[0] == 2,"Half health earns a second star")
 	game.mission.choice = game.mission.EXTRACTION
+	c.stats.daily_day = game.mission.daily.today()
 	game.start()
 	game.hero.position = game.mission.points[0]
 	game.step(0.1,Vector2.ZERO,false,false)

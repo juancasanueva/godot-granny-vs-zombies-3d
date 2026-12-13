@@ -57,6 +57,7 @@ func reset(game) -> String:
 
 	game.level = 0
 	game.mission.choice = game.mission.RESCUE
+	game.mission.extra = game.mission.OFF
 	game.stations.vending.clear()
 	open(game,folder)
 	for file in FILES:

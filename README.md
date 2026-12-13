@@ -100,7 +100,7 @@ Click a station or its label, use its shortcut, or walk up and press **Space**. 
 | --- | --- | --- |
 | **G** | Wardrobe | Try on any outfit. Unlock Sunflower at 10 kills, Night Shift at level 2, and District Queen by winning a district. Your choice is cosmetic and saved locally. |
 | **V** | Soda Pop | Spend $30 on one drink for your next run. Its 45 seconds start on landing and freeze during pause. |
-| **B** | Mission board | Pick a contract or skip missions. Endless runs have no contracts. |
+| **B** | Mission board | Select up to two contracts, check the daily bonus or skip missions. |
 | **T** | Trophy cabinet | Check all eight achievement goals. Each unlocked achievement replaces a padlock with a gold cup. |
 
 **Lime Dash** adds 25% movement speed, **Berry Rush** halves the Jam Burst cooldown, and **Peach Pull** extends pickup range by 1.5 m. Drinks work alongside permanent perks. An unused drink stays queued between sessions, but leftover time doesn't carry over to another run.
@@ -130,17 +130,22 @@ Upgrades carry over between runs. They increase how much ammo or fuel you can ca
 
 ### Optional missions
 
-In **Play**, press **Tab** or click the mission card at the depot to cycle through five missions or select **No mission**. All districts offer the same choices. Follow the mint arrow and minimap marker to the glowing ring. You can keep moving and attacking inside it.
+In the source build, press **B** at the depot to open the mission board. Browse with the arrows or click a row. **Enter** sets your primary contract (mint). **Space** adds or replaces a second contract (gold); select it again and press **Space** to remove it. Choose **No mission** and press **Enter** to clear both. **Tab** or a click on the depot card still cycles the primary.
 
-| Mission | Objective | Bonus |
-| --- | --- | ---: |
-| Rescue Crew | Stay with each of 5 survivors for 30 uninterrupted seconds. Leaving the ring resets only the current rescue. | $150 |
-| Hold the Fort | Defend the marked building for 2 minutes. Time outside the ring doesn't count. | $300 |
-| Medical Run | Collect 10 marked medical bags in order around the district. | $200 |
-| Lights On | Repair 5 generators, one per blackout. Stay beside each for 1.5 seconds during the outage to restore power. | $125 |
-| Extraction | Reach the helipad within 22 seconds of starting the run. | $175 |
+**Daily challenge:** The board highlights one contract worth an extra **$250**. Finish it in either slot for the bonus, once per day per profile. The featured mission rotates at midnight UTC. A run keeps the challenge it started with.
 
-Completing a mission pays once and recharges Jam Burst. You still need to survive every wave, even if you reach the helipad. Missing a mission doesn't stop the run. **Endless** has no missions.
+| Mission | Objective | Cash | Extra reward |
+| --- | --- | ---: | --- |
+| Rescue Crew | Stay with each of 5 survivors for **10 uninterrupted seconds**. Leaving resets only the current rescue. Rescued survivors follow Granny. | $150 | +25 HP |
+| Hold the Fort | Defend the marked building for **60 seconds**. Time outside the ring doesn't count. | $300 | One ammo pack for the equipped weapon |
+| Medical Run | Collect 10 marked medical bags in order. | $200 | Full health |
+| Lights On | Repair 5 generators, one per blackout. Stay beside each for 1.5 seconds during the outage. | $125 | One pack for every owned weapon |
+| Extraction | Reach the helipad within 22 seconds of starting the run. | $175 | +500 points |
+| Safe Passage | Pick up the survivor, then lead them to the helipad. Both of you must reach the ring. | $225 | +50 bonus XP |
+
+Each completed contract pays once, awards 50 base XP and recharges Jam Burst. Follow the matching arrows and minimap rings. Survivors can't be hurt. Health and ammo rewards stop at capacity.
+
+After the final wave, you get **120 seconds** to finish active objectives, or **200 seconds** if Lights On is still active. Press **Enter** to finish early. You keep the win even if time runs out. With only cash left, the usual eight-second collection window applies. **Endless** has no missions.
 
 ### Career and achievements
 
@@ -148,7 +153,7 @@ Press **C** or click **Career** on the title screen to see your level, lifetime 
 
 Both modes earn XP. Each zombie is worth **5 XP** (a boss is worth **50 XP** instead). Clear a wave for **25 XP**, complete a mission for **50 XP**, and win a district for another **50 XP**. Every **500 XP** earns a level and **$100** to spend at the depot.
 
-In **Play**, win a district for one star. Earn one extra star for completing the mission and another for finishing with at least half your max health. For all three, do both in the same winning run. Only your best rating counts.
+In **Play**, win a district for one star. Earn one extra star for completing at least one mission and another for finishing with at least half your max health. For all three, do both in the same winning run. Only your best rating counts.
 
 Career tracking starts in v1.2.0. Progress saves locally in `user://career.cfg` at wave checkpoints and when you leave a run. Your existing gear and Endless records stay separate.
 

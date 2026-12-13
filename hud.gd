@@ -484,7 +484,8 @@ func pickup_feedback():
 	if game.collection_time > 0:
 		var at = Vector2(size.x/2,68)
 		pill(Rect2(at-Vector2(232,32),Vector2(464,64)),Color("19142add"),19)
-		label("Collect cash   •   %ds" % ceili(game.collection_time),at-Vector2(0,11),22,LIME,0,heavy)
+		var prompt = "Finish objectives" if game.mission.ongoing() else "Collect cash"
+		label("%s   •   %ds" % [prompt,ceili(game.collection_time)],at-Vector2(0,11),22,LIME,0,heavy)
 		label("Enter to finish",at+Vector2(0,14),16,PAPER,0)
 
 func knockout():
@@ -675,14 +676,17 @@ func _draw():
 		label(record,center,20,GOLD,4,heavy)
 	else:
 		label("%s      •      Wave %d   /   %d      •      %d points" % [district,game.wave,game.WAVES.size(),game.score],center-Vector2(0,36),27)
-		var m = game.mission
-		if not m.points.is_empty():
+		var summaries = []
+		for m in game.mission.contracts():
+			if m.points.is_empty():
+				continue
 			var result = "Incomplete" if game.mode != "pause" else "In progress"
 			if m.completed:
-				result = "+$%d earned" % m.reward()
+				result = "+$%d" % (m.reward() + (m.daily.BONUS if m.daily_paid else 0))
 			elif not m.active:
 				result = "Time up"
-			label("%s   •   %s" % [m.TITLES[m.choice],result],center,19,MINT)
+			summaries.append("%s: %s" % [m.TITLES[m.choice],result])
+		label("     •     ".join(summaries),center,18,MINT)
 	action(center+Vector2(0,64),"RESUME" if game.mode == "pause" else "TO DEPOT")
 	label("Q   Back to title" if game.mode == "pause" else "Esc   Back to title",center+Vector2(0,146),20)
 	if game.mode == "pause":
@@ -756,32 +760,36 @@ func mission_button():
 	return depot_panel(1)
 
 func draw_mission():
-	var m = game.mission
-	if not m.active and m.notice <= 0:
-		return
-	var center = Vector2(151,169)
-	var tint = MINT if m.active else (LIME if m.completed else RED)
-	pill(Rect2(18,132,266,74),Color("19142aea"),15)
+	var y = 132
+	for m in game.mission.contracts():
+		if m.active or m.notice > 0:
+			_mission_card(m,y,MINT if m == game.mission else GOLD)
+			y += 84
+
+func _mission_card(m,y,tint):
+	var center = Vector2(151,y+37)
+	pill(Rect2(18,y,266,74),Color("19142aea"),15)
 	if not m.active:
-		label(m.TITLES[m.choice].to_upper(),center-Vector2(0,14),18,tint,0,heavy)
-		label("+$%d   •   Jam refilled" % m.reward() if m.completed else "Time up",center+Vector2(0,13),16,PAPER,0)
+		label(m.TITLES[m.choice].to_upper(),center-Vector2(0,14),18,LIME if m.completed else RED,0,heavy)
+		var total = m.reward() + (m.daily.BONUS if m.daily_paid else 0)
+		label("+$%d   •   %s" % [total,m.BONUSES[m.choice]] if m.completed else "Time up",center+Vector2(0,13),16,PAPER,0)
 		return
 	var delta = m.points[m.index] - game.hero.position
 	var bearing = Vector2(delta.x,delta.z).rotated(game.STREET_YAW)
 	var compass = center-Vector2(103,9)
 	draw_circle(compass,18,INK)
 	if bearing.length() <= m.RADII[m.choice]:
-		star(compass,11,MINT,4)
+		star(compass,11,tint,4)
 	else:
 		var d = bearing.normalized()
 		var wing = d.orthogonal()*8
-		draw_colored_polygon(PackedVector2Array([compass+d*13,compass-d*8+wing,compass-d*8-wing]),MINT)
+		draw_colored_polygon(PackedVector2Array([compass+d*13,compass-d*8+wing,compass-d*8-wing]),tint)
 	label("%dm" % ceili(bearing.length()),compass+Vector2(0,25),13,PAPER,0)
-	label(m.TITLES[m.choice].to_upper(),center+Vector2(20,-15),18,MINT,0,heavy)
+	label(m.TITLES[m.choice].to_upper(),center+Vector2(20,-15),18,tint,0,heavy)
 	label(m.detail(game),center+Vector2(20,9),15,PAPER,0)
 	if m.progress > 0:
-		pill(Rect2(73,194,192,5),INK,2)
-		pill(Rect2(73,194,192*m.progress/m.HOLD[m.choice],5),MINT,2)
+		pill(Rect2(73,y+62,192,5),INK,2)
+		pill(Rect2(73,y+62,192*m.progress/m.HOLD[m.choice],5),tint,2)
 
 func draw_map():
 	var map = game.district
@@ -829,11 +837,13 @@ func draw_map():
 			star(Vector2(pos.x,pos.z)-map.center,5.5/scale_factor,GOLD,5)
 			continue
 		draw_circle(Vector2(pos.x,pos.z)-map.center,2.1/scale_factor,RED)
-	if game.mission.active:
-		var target = game.mission.marker.position
+	for m in game.mission.contracts():
+		if not m.active:
+			continue
+		var target = m.marker.position
 		var point = Vector2(target.x,target.z)-map.center
 		draw_circle(point,8/scale_factor,INK)
-		draw_arc(point,6/scale_factor,0,TAU,24,MINT,3/scale_factor,true)
+		draw_arc(point,6/scale_factor,0,TAU,24,MINT if m == game.mission else GOLD,3/scale_factor,true)
 	var player = Vector2(game.hero.position.x,game.hero.position.z)-map.center
 	draw_circle(player,5.6/scale_factor,INK)
 	draw_circle(player,4.4/scale_factor,BLUE)
@@ -898,7 +908,10 @@ func draw_depot():
 		label("TAB",key.get_center(),13,INK,0,heavy)
 		label(m.TITLES[m.choice].to_upper(),pos+Vector2(0,-14),17,MINT,0,heavy)
 		label("+$%d" % m.reward() if m.choice != m.OFF else "OFF",pos+Vector2(141,-14),16,GOLD,0)
-		label(m.HINTS[m.choice],pos+Vector2(0,13),16,PAPER,0)
+		if m.extra != m.OFF:
+			label("2   •   %s   +$%d" % [m.TITLES[m.extra],m.PAY[m.extra]],pos+Vector2(0,13),16,GOLD,0)
+		else:
+			label(m.HINTS[m.choice],pos+Vector2(0,13),16,PAPER,0)
 	game.stations.draw_tags(self)
 
 func item_rect(id):

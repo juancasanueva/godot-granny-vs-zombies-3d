@@ -13,7 +13,7 @@ const BADGES = [
 	{title="Queen of town", hint="Earn 12 district stars", stat="stars", goal=12},
 ]
 
-var stats = {xp=0, kills=0, bosses=0, waves=0, missions=0, wins=0, endless=0}
+var stats = {xp=0, kills=0, bosses=0, waves=0, missions=0, wins=0, endless=0, daily_day=0}
 var stars := [0,0,0,0,0,0]
 var run_xp := 0
 var run_cash := 0
@@ -108,9 +108,9 @@ func defeat(game, boss):
 		stats.bosses += 1
 	_award(game,50 if boss else 5)
 
-func mission_done(game):
+func mission_done(game,bonus_xp := 0):
 	stats.missions += 1
-	_award(game,50)
+	_award(game,50+bonus_xp)
 
 func wave_done(game, victory := false):
 	stats.waves += 1
@@ -118,7 +118,7 @@ func wave_done(game, victory := false):
 		stats.endless = maxi(stats.endless,game.wave)
 	elif victory:
 		stats.wins += 1
-		run_stars = 1 + int(game.mission.completed) + int(game.health*2 >= game.max_health)
+		run_stars = 1 + int(game.mission.any_completed()) + int(game.health*2 >= game.max_health)
 		stars[game.level] = maxi(stars[game.level],run_stars)
 	_award(game,75 if victory else 25)
 

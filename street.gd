@@ -663,18 +663,21 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 			shot.node.queue_free()
 		shots.clear()
 		return
-	mission.step(self,dt)
+	mission.step(self,minf(dt,collection_time) if collection_time > 0 else dt)
 	delay -= dt
 	if remaining > 0 and delay <= 0:
 		approach()
 	if remaining == 0 and enemies.is_empty():
 		if not endless.active and wave == WAVES.size():
-			# The final bundle must be reachable before the victory overlay.
+			# Contracts and loot share a skippable grace period, never another wave.
+			var pending = mission.ongoing()
 			if collection_time == 0.0:
-				collection_time = 8.0
+				collection_time = mission.overtime() if pending else 8.0
 			else:
 				collection_time -= dt
-			if collection_time <= 0 or not loot.cash_left():
+				if not pending:
+					collection_time = minf(collection_time,8.0)
+			if collection_time <= 0 or (not pending and not loot.cash_left()):
 				finish("won")
 		else:
 			career.wave_done(self)

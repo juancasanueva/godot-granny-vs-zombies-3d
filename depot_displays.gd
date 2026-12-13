@@ -11,16 +11,25 @@ var highlights: Array[MeshInstance3D] = []
 var cups: Array[Node3D] = []
 var locks: Array[Node3D] = []
 
-func select_mission(index: int, mission, career, endless_active: bool) -> bool:
+func select_mission(index: int, mission, career, endless_active: bool, second := false) -> bool:
 	if endless_active or index < 0 or index >= mission.TITLES.size():
 		return false
-	mission.choice = index
+	if second:
+		if index == mission.OFF or mission.choice in [index,mission.OFF]:
+			return false
+		mission.extra = mission.OFF if index == mission.extra else index
+	else:
+		if index == mission.OFF:
+			mission.extra = mission.OFF
+		elif index == mission.extra:
+			mission.extra = mission.choice
+		mission.choice = index
 	refresh(mission,career,endless_active)
 	return true
 
 func refresh(mission, career, endless_active: bool):
 	for i in highlights.size():
-		highlights[i].visible = not endless_active and mission.choice == i
+		highlights[i].visible = not endless_active and (mission.choice == i or (i == mission.extra and i != mission.OFF))
 	for i in cups.size():
 		var badge = career.BADGES[i]
 		cups[i].visible = career.value(badge) >= badge.goal
@@ -44,7 +53,9 @@ func build_board(parent, art):
 	art.box(parent,Vector3(0,2.37,0.28),Vector3(1.34,0.07,0.15),"+fff4cc")
 	art.light(parent,Vector3(0,2.13,0.47),"ffd395",1.3,2.3)
 	for i in Missions.TITLES.size():
-		var note = art.group(parent,Vector3((i%3-1)*0.66,1.86-floorf(i/3.0)*0.68,0.04))
+		var x = (i-1.5)*0.5 if i<4 else (i-5)*0.57
+		var note = art.group(parent,Vector3(x,1.86 if i<4 else 1.18,0.04))
+		note.scale.x = 0.78
 		note.rotation.z = sin(i*4.0+1)*0.075
 		var mark = art.box(note,Vector3.ZERO,Vector3(0.58,0.6,0.025),Missions.GLOW)
 		mark.name = "Selected%d" % i
@@ -77,6 +88,10 @@ func _stamp(art, stamp, index):
 			art.box(stamp,Vector3.ZERO,Vector3(0.13,0.035,0.017),"237261")
 			for side in [-1,1]:
 				art.box(stamp,Vector3(side*0.049,0,0),Vector3(0.034,0.136,0.019),"237261")
+		Missions.ESCORT:
+			for x in [-0.078,0.078]:
+				art.ball(stamp,Vector3(x,0.061,0),Vector3(0.096,0.096,0.02),"277788")
+				art.box(stamp,Vector3(x,-0.052,0),Vector3(0.12,0.11,0.02),"277788")
 		Missions.OFF:
 			for side in [-1,1]:
 				art.box(stamp,Vector3.ZERO,Vector3(0.06,0.27,0.018),"624555").rotation.z = side*PI/4

@@ -76,6 +76,8 @@ func play():
 			key(KEY_E)
 		# Strafe while backing away from the auto-aim target.
 		game.step(1.0 / 60, Vector2(cos(t), 0.6), true, true)
+		if game.collection_time > 0:
+			key(KEY_ENTER)
 		if game.mode != "play":
 			break
 	check(game.mode == "won" and game.wave == 5 and game.score > 0, "All five waves are winnable")
