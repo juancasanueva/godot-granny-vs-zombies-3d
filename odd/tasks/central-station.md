@@ -20,7 +20,7 @@ Assumptions: trains threaten surfaced regular zombies, not Granny or bosses. Sep
 - T2 S9–S10 • delegated, verified 021dbd0 • Blender character rig and passengers; guide wired with T5.
 - T3 S7,S9 • delegated, verified 3213e62 • original station soundscape, announcements, horn and boss voice; independent mixer unit.
 - T4 S1–S3,S6–S7 • inline, verified d34b7da • rail motion, collisions, underpass geometry; world dispatch wired with T5.
-- T5 S1–S3,S7–S9 • inline, integration verified • campaign, boss behavior, HUD, progression, integration tests and docs.
+- T5 S1–S3,S7–S9 • inline, verified 6da8742 • campaign, boss behavior, HUD, progression, integration tests and docs.
 
 ## Log
 L1. next, left do this:
@@ -44,3 +44,4 @@ L4. T1 native assessment medium, under_budget. T4–T5 station, Conductor, campa
 L5. Independent verifier passed S1–S10, including both train directions and legacy saves. Parent reran the probe cleanly after allowing audio drain; retained added coverage in station_invariants_test.gd, also passed. T2/T4 assessments medium, under_budget. Three local slices so far: 7c2de99, 021dbd0, d34b7da.
 L6. T3 committed as 3213e62. Native review due (high, shared mixer), first boundary 193f533..3213e62. T5 integration in the working tree is playable, tested and pending separate commit.
 L7. User selected “1”. 193f533..3213e62 approved, acknowledged, authority burned. Nonblocking follow-ups: protect standalone Blender generation from existing scenes, make the railway material dependency explicit (district supplies it), test overriding a different scheduled line. T5 keeps selection, gameplay, guide, documentation and integration tests together (473 authored changes excluding log and UIDs; about 1,756 across feature).
+L8. User selected “1” for 3213e62..6da8742. Campaign assessment escalated for shared behavior (item 3); review approved, acknowledged, authority burned. No blockers. Follow-up: test the exact half-health threshold and second train request separately from the passenger count. All 72 headless scripts passed (71 in the suite, then station_invariants_test.gd separately). Local feature complete on feat/central-station; no push.
