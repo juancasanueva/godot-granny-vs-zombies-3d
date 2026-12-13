@@ -7,6 +7,9 @@ uniform float radius;
 uniform bool cross_town;
 uniform bool urban;
 uniform bool parking;
+uniform bool station;
+uniform vec4 subways;
+uniform vec3 cutaway;
 uniform vec4 park_a;
 uniform vec4 park_b;
 uniform sampler2D damage_mask : hint_default_black, filter_linear, repeat_disable;
@@ -44,6 +47,12 @@ float raindrop(vec2 p) {
 	return impact + ring * (1.0 - smoothstep(0.04, 0.38, age));
 }
 
+vec2 passage(vec2 p) {
+	vec2 a = p-subways.xy;
+	vec2 b = p-subways.zw;
+	return abs(a.y)<abs(b.y) ? abs(a) : abs(b);
+}
+
 void vertex() {
 	// Stretch only the outer grass apron, not the playable streets or curbs.
 	if (half_size.x > 0. && !parking) {
@@ -54,6 +63,11 @@ void vertex() {
 	if (half_size.x > 0.) {
 		vec3 d = abs(lanes(road));
 		VERTEX.y = 0.124*smoothstep(3.55,3.91,min(d.x,min(d.y,d.z)));
+		if (station) {
+			// Match Railway.depth so feet and shadows follow the ramp.
+			vec2 dsub = passage(road);
+			VERTEX.y -= 3.*(1.-smoothstep(1.65,2.,dsub.x))*(1.-smoothstep(2.,6.,dsub.y));
+		}
 	}
 }
 
@@ -136,6 +150,28 @@ void fragment() {
 		EMISSION = vec3(0.);
 		ROUGHNESS = urban ? mix(.66,.32,wet) : .87;
 		SPECULAR = .17;
+	}
+	if (station) {
+		vec2 sub = passage(road);
+		// Dither out the near lip of the cutaway when Granny is below grade.
+		vec2 relative = road-cutaway.xy;
+		if (cutaway.z>0. && dot(relative,vec2(.643,.766))>0.
+			&& abs(dot(relative,vec2(.766,-.643)))<1.6 && length(relative)<cutaway.z
+			&& sub.x>1.55 && mod(FRAGCOORD.x+FRAGCOORD.y*2.,4.)>0.5) {
+			discard;
+		}
+		if (sub.x<2. && sub.y<6.) {
+			float tread = step(.87,fract(sub.y*2.7))*step(2.,sub.y);
+			ALBEDO = mix(vec3(.085,.124,.18),vec3(.33,.44,.47),tread);
+			EMISSION = vec3(.08,.72,.72)*step(1.36,sub.x)*step(sub.x,1.48);
+		} else if (sub.y < 4.65 && abs(road.x)<half_size.x-5.8) {
+			float seam = step(.97,fract(road.x*.6))+step(.96,fract(sub.y*1.1));
+			ALBEDO = vec3(.18,.19,.225)*(.71+grain*.28+gravel*.12-.32*seam);
+			float stripe = 1.-smoothstep(.10,.12,abs(sub.y-2.23));
+			float ridges = step(.3,fract(road.x*5.))*step(.42,fract(sub.y*8.));
+			ALBEDO = mix(ALBEDO,vec3(.98,.56,.052)*(.85+.15*ridges),stripe);
+			ROUGHNESS = mix(.63,.29,wet);
+		}
 	}
 	// Burn through paint, stone and wet reflections alike. World-space noise
 	// breaks up the outline without a separate transparent decal over curbs.
