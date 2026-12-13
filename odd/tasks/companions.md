@@ -14,7 +14,7 @@ Assumptions: free choice or solo (default), one at a time; tier 1–3 per compan
 ## Tasks
 - T1 S1–S6 • delegated, verified 0d44dd6 • animated models and rig tests; independent art unit.
 - T2 S1–S6 • delegated, verified 5ac039b • simulation and ability tests; independent gameplay unit using injected art.
-- T3 S1–S6 • inline, verified • depot UI, save and round integration, documentation and tests.
+- T3 S1–S6 • inline, verified a36415b • depot UI, save and round integration, documentation and tests.
 
 ## Log
 L1. lets do the companion system
@@ -23,3 +23,4 @@ L3. T3 starting with independent depot input, wallet and profile tests. Integrat
 L4. T1 and T2 isolated RED → GREEN, parent reran companion_art_test and companion_run_test, pickups_test passed. Initial assessment requires staged inventory, reassessing staged changes. T3 RED: C should open the companion roster.
 L5. T1 0d44dd6 and T2 5ac039b: Risk none. Native staged assessment and both committed-range assessments medium/under_budget, 574 lines cumulative incl UIDs. T3 Risk item 3: shared depot input, round lifecycle and armory persistence hooks. Added only optional profile fields. Integration GREEN after accepting a Node parent for the SubViewport. Graphical smoke checked all four previews, Dog in depot and street, Drone and Medic in gameplay.
 L6. Isolated headless suite 65/65 clean. Existing stations, armory, depot, progress_reset, pickups and shop scripts had identical output and exit 0 against d320671. Independent verifier passed S1–S6, legacy save hashes matched. Parent reran probe (0 failures) and incorporated profile/active-rig boundaries into companions_test; focused rerun passed after reselecting Dog after Tab. T3 includes these checks alongside integration to keep the shared UI/save contract reviewable as one unit (~455 lines). Earlier committed range still under_budget. Shared hooks require high-risk assessment.
+L7. 2026-12-13: “1” — review granted for d320671..a36415b (1,023 authored changed lines excluding generated UIDs). Risk and reliability review approved and acknowledged, no blockers. Two informational follow-ups: check drone visibility again after movement around corners (R3-001); test an ability using only normal gameplay steps (R3-002). No gameplay corrections or publication in this review.
