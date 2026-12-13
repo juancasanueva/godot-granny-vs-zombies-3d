@@ -9,6 +9,7 @@ var street: Node3D
 var models := {}
 var streetlights := []
 var unlit_glass := StandardMaterial3D.new()
+var foliage := preload("res://foliage.gd").new()
 
 
 func build(parent):
@@ -24,6 +25,7 @@ func build(parent):
 
 
 func _load_models():
+	foliage.setup(street)
 	unlit_glass.albedo_color = Color("566077")
 	# One Blender mesh per reusable assembly, not one node per board or leaf.
 	var kit := KIT.instantiate()
@@ -39,6 +41,7 @@ func _place(model: String, x: float, z: float, y := 0.0, angle := 0.0) -> MeshIn
 	var piece := MeshInstance3D.new()
 	piece.name = model
 	piece.mesh = models[model]
+	foliage.dress(piece, model)
 	piece.position = Vector3(x, y, z)
 	piece.rotation.y = angle
 	street.add_child(piece, true)

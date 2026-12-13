@@ -357,6 +357,9 @@ func clear_round():
 	stations.vending.clear()
 	mission.clear()
 	weather.reset(neighborhood if mode == "title" else district)
+	neighborhood.foliage.reset()
+	if district:
+		district.foliage.reset()
 	mix.reset()
 	depot.visible = false
 	loot.clear()
@@ -556,6 +559,7 @@ func _shutdown():
 func _physics_process(dt):
 	if mode == "title":
 		weather.step(dt,neighborhood,muted)
+		neighborhood.foliage.step(dt,hero.position,weather.intensity)
 		mix.update(self,dt)
 		if not weather.thunder or not weather.thunder.playing:
 			mix.title_groan(TITLE_CAST)
@@ -618,6 +622,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 		step_fall(dt)
 		return
 	weather.step(dt,district,muted)
+	district.foliage.step(dt,hero.position,weather.intensity)
 	career.tick(dt)
 	stations.vending.tick(dt)
 	regen_elapsed += dt
