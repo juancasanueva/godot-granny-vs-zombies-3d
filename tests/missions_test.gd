@@ -50,10 +50,17 @@ func run():
 			m.choice = task
 			game.start()
 			check(m.active and m.marker.visible,"Physical objective placed")
+			var required = [5,1,10,5,1][task]
+			check(m.points.size() == required, "Objective count for " + m.TITLES[task])
 			for point in m.points:
 				var p = Vector2(point.x,point.z)
+				check(m.points.count(point) == 1, "Each objective has a distinct location")
+				if task in [m.RESCUE,m.SUPPLIES,m.POWER]:
+					for obstacle in game.district.obstacles:
+						check(not obstacle.grow(0.7).has_point(p), "Objective clears cars and barricades")
 				check(not game.district.route(Vector2.ZERO,p).is_empty(),"Route to objective")
-				check(game.district.constrain(point).distance_to(point) < 0.2,"Target outside walls")
+				check(game.district.constrain(point).distance_to(point) < 0.2,
+					"Target outside walls: district %d at %s" % [level,point])
 			if level != 0:
 				continue
 			for enemy in game.enemies:
@@ -65,34 +72,45 @@ func run():
 			await process_frame
 			match task:
 				m.RESCUE:
-					tick(game,1.0)
+					tick(game,12.0)
 					game.hero.position = Vector3.ZERO
 					tick(game,0.2)
 					check(m.progress == 0,"Leaving interrupts rescue")
-					for point in m.points:
-						game.hero.position = point
-						tick(game,2.1)
+					for i in m.points.size():
+						game.hero.position = m.points[i]
+						tick(game,29.9)
+						check(m.active and m.index == i and game.armory.cash == before,"Each rescue requires 30 uninterrupted seconds")
+						tick(game,0.1)
+						check(m.index == i+1, "Survivor rescued at 30 seconds")
 				m.DEFEND:
 					tick(game,30)
 					game.hero.position = Vector3.ZERO
 					tick(game,2)
 					check(abs(m.progress-30) < 0.01,"Defense pauses away from the building")
 					game.hero.position = m.points[0]
-					tick(game,29.9)
-					check(m.active,"Defense requires all 60 seconds")
-					tick(game,0.2)
+					tick(game,89.9)
+					check(m.active and game.armory.cash == before,"Defense requires all 120 seconds")
+					tick(game,0.1)
 				m.SUPPLIES:
-					for point in m.points:
-						game.hero.position = point
+					for i in m.points.size():
+						check(m.active and m.index == i and game.armory.cash == before, "No payout before the last bag")
+						game.hero.position = m.points[i]
 						tick(game,0.2)
 				m.POWER:
 					tick(game,2)
 					check(m.active and m.progress == 0,"Cannot repair a working grid")
-					game.weather.elapsed = game.weather.strike_at+0.4
-					tick(game,0.5)
-					check(game.weather.power_cut,"Blackout during repair")
-					tick(game,1.3)
-					check(not game.weather.power_cut and game.district.streetlights[0].light.visible,"Repair restores power early")
+					for i in m.points.size():
+						game.hero.position = m.points[i]
+						for step in 400:
+							tick(game,0.1)
+							if game.weather.power_cut:
+								break
+						tick(game,1.3)
+						check(game.weather.power_cut and m.active and m.index == i and game.armory.cash == before,
+							"Each unit needs 1.5 seconds of blackout repairs")
+						tick(game,0.2)
+						check(m.index == i+1 and not game.weather.power_cut and game.district.streetlights[0].light.visible,
+							"Each repair restores power early")
 				m.EXTRACTION:
 					key(game,KEY_ESCAPE)
 					var left = m.time_left

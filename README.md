@@ -122,10 +122,10 @@ In **Play**, press **Tab** or click the mission card at the depot to cycle throu
 
 | Mission | Objective | Bonus |
 | --- | --- | ---: |
-| Rescue Crew | Stay near each of two survivors for 2 uninterrupted seconds. | $150 |
-| Hold the Fort | Defend the marked building for 60 seconds. Time outside the ring doesn't count. | $300 |
-| Medical Run | Collect three marked medical bags in order. | $200 |
-| Lights On | Stay by the generator for 1.5 seconds during a blackout to restore streetlights and porch lights. | $125 |
+| Rescue Crew | Stay with each of 5 survivors for 30 uninterrupted seconds. Leaving the ring resets only the current rescue. | $150 |
+| Hold the Fort | Defend the marked building for 2 minutes. Time outside the ring doesn't count. | $300 |
+| Medical Run | Collect 10 marked medical bags in order around the district. | $200 |
+| Lights On | Repair 5 generators, one per blackout. Stay beside each for 1.5 seconds during the outage to restore power. | $125 |
 | Extraction | Reach the helipad within 22 seconds of starting the run. | $175 |
 
 Completing a mission pays once and recharges Jam Burst. You still need to survive every wave, even if you reach the helipad. Missing a mission doesn't stop the run. **Endless** has no missions.

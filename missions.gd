@@ -4,9 +4,9 @@ extends RefCounted
 enum { RESCUE, DEFEND, SUPPLIES, POWER, EXTRACTION, OFF }
 const TITLES = ["Rescue crew","Hold the fort","Medical run","Lights on","Extraction","No mission"]
 const PAY = [150,300,200,125,175,0]
-const HINTS = ["Stay with each survivor for 2s","Defend the building for 60s",
-	"Collect 3 medical bags","Repair during a blackout","Reach the helipad in 22s","Play without an objective"]
-const HOLD = [2.0,60.0,0.0,1.5,0.0]
+const HINTS = ["Rescue 5 survivors • 30s each","Defend the building for 2 minutes",
+	"Collect 10 medical bags","Repair 5 units • 1 per blackout","Reach the helipad in 22s","Play without an objective"]
+const HOLD = [30.0,120.0,0.0,1.5,0.0]
 const RADII = [2.2,5.0,1.55,2.4,2.7]
 const GLOW = "+36eacf"
 
@@ -45,17 +45,32 @@ func begin(game):
 	if game.endless.active or choice == OFF:
 		return
 	var map = game.district
-	var north = -map.extent.y*2
+	var east = map.extent.x
+	var middle = -map.extent.y
+	var north = middle*2
 	var avenue = map.avenues[0]
 	match choice:
 		RESCUE:
-			points.assign([Vector3(-9,0,-1),Vector3(avenue,0,-map.extent.y*0.75)])
+			points.assign([
+				Vector3(-10,0,-1), Vector3(avenue,0,middle*0.75),
+				Vector3(-12,0,north), Vector3(11-east,0,north), Vector3(-east,0,middle+5),
+			])
 		DEFEND:
 			points.append(Vector3(10,0,north-4.1))
 		SUPPLIES:
-			points.assign([Vector3(10,0,0),Vector3(avenue,0,-map.extent.y*0.65),Vector3(-10,0,north)])
+			# Follow the outer road around the district, clear of the rounded corners.
+			points.assign([
+				Vector3(12.5,0,0), Vector3(east-13,0,0),
+				Vector3(east,0,middle+2.5), Vector3(east,0,middle-7),
+				Vector3(east-13,0,north), Vector3(4,0,north),
+				Vector3(-12,0,north), Vector3(11-east,0,north),
+				Vector3(-east,0,middle-5), Vector3(-east,0,middle+5),
+			])
 		POWER:
-			points.append(Vector3(-10,0,-2.9))
+			points.assign([
+				Vector3(-10,0,-2.9), Vector3(-east,0,middle+5),
+				Vector3(-12,0,north), Vector3(14,0,north), Vector3(east,0,middle+2.5),
+			])
 		EXTRACTION:
 			points.append(Vector3(17 if map.road_layout == 2 else 10,0,north))
 			time_left = 22.0
@@ -105,10 +120,12 @@ func step(game, dt):
 
 func detail(game):
 	match choice:
-		RESCUE: return "Stay 2s   •   %d / 2 safe" % index
-		DEFEND: return "Hold ring   •   %d / 60s" % floori(progress)
-		SUPPLIES: return "Medical bags   •   %d / 3" % index
-		POWER: return "Stay close to repair!" if game.weather.power_cut else "Wait for a blackout"
+		RESCUE: return "%d/%d safe  •  Stay %ds" % [index,points.size(),ceili(HOLD[choice]-progress)]
+		DEFEND: return "Hold ring  •  %d / %ds" % [floori(progress),HOLD[choice]]
+		SUPPLIES: return "Medical bags  •  %d / %d" % [index,points.size()]
+		POWER:
+			var hint = "Repair now!" if game.weather.power_cut else "Wait for outage"
+			return "%d/%d  •  %s" % [index,points.size(),hint]
 		EXTRACTION: return "Reach pad   •   %ds" % ceili(time_left)
 	return ""
 
@@ -157,8 +174,9 @@ func _cross(art, parent, at, tint):
 	art.box(parent,at,Vector3(0.15,0.51,0.06),tint)
 
 func _survivor(art, parent):
-	var skin = "ffc68a" if index == 0 else "b86a48"
-	art.ball(parent,Vector3.UP*0.78,Vector3(0.82,1,0.64),"387ca6" if index == 0 else "a453b9")
+	var skin = ["ffc68a","b86a48","e59e71","8d513c","f5b790"][index]
+	var shirt = ["387ca6","a453b9","259b79","dc5948","e8ac36"][index]
+	art.ball(parent,Vector3.UP*0.78,Vector3(0.82,1,0.64),shirt)
 	art.ball(parent,Vector3.UP*1.41,Vector3(0.9,0.89,0.88),skin)
 	art.ball(parent,Vector3.UP*1.71,Vector3(0.97,0.55,0.95),"ffc336")
 	art.tube(parent,Vector3.UP*1.63,0.55,0.55,0.09,"ffad2e")
