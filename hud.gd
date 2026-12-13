@@ -262,6 +262,7 @@ func controls():
 func boss_bar(boss):
 	var joe = boss.kind == game.BIG_JOE
 	var ringmaster = boss.kind == game.RINGMASTER
+	var conductor = boss.kind == game.CONDUCTOR
 	var undertaker = boss.kind == game.UNDERTAKER
 	var foreman = boss.kind == game.FOREMAN
 	var title = "BIG JOE" if joe else "THE GARDENER"
@@ -275,6 +276,9 @@ func boss_bar(boss):
 	elif ringmaster:
 		title = "THE RINGMASTER"
 		warning = "SIDESTEP!" if boss.dash > 0 else "SEND IN THE CLOWNS!"
+	elif conductor:
+		title = "THE CONDUCTOR"
+		warning = "SIDESTEP!" if boss.dash > 0 else "ALL ABOARD!"
 	var scale_factor = minf(1.0,size.x/1060.0)
 	var top = 29 if size.x >= 970 else 103
 	draw_set_transform(Vector2(size.x/2,top),0,Vector2.ONE*scale_factor)
@@ -286,7 +290,12 @@ func boss_bar(boss):
 	var center = Vector2(-165,17)
 	if not joe:
 		draw_line(Vector2(11,25),Vector2(11,43),INK,4)
-	if ringmaster:
+	if conductor:
+		draw_circle(center,23,MINT)
+		for i in 12:
+			var radial = Vector2.RIGHT.rotated(i*TAU/12)
+			draw_line(center+radial*17,center+radial*22,INK,2)
+	elif ringmaster:
 		for i in 12:
 			var radial = Vector2.RIGHT.rotated(i*TAU/12)
 			draw_circle(center+radial*19,5,GOLD if i%2 else Color("ff3979"))
@@ -310,7 +319,7 @@ func boss_bar(boss):
 	skull(center,PAPER)
 	if boss.windup > 0:
 		label(warning,Vector2(0,78),22,GOLD,5,heavy)
-	elif (joe or ringmaster) and boss.recovery > 0:
+	elif boss.kind in game.CHARGERS and boss.recovery > 0:
 		label("STUNNED!",Vector2(0,78),22,LIME,5,heavy)
 	draw_set_transform(Vector2.ZERO)
 
@@ -457,11 +466,14 @@ func crate_feedback(nearby):
 			star(at+Vector2(10,-6),3,PAPER)
 
 func pickup_feedback():
-	if game.settings.values.captions and not game.mix.caption.is_empty():
+	var caption = game.mix.station_caption() if game.district.railway else ""
+	if caption.is_empty():
+		caption = game.mix.caption
+	if game.settings.values.captions and not caption.is_empty():
 		var at = Vector2(size.x/2,size.y-54)
-		var width = font.get_string_size(game.mix.caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+52
+		var width = font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+52
 		pill(Rect2(at-Vector2(width/2,23),Vector2(width,46)),Color("19142ae6"),20)
-		label(game.mix.caption,at,22,PAPER,0)
+		label(caption,at,22,PAPER,0)
 	var notes = game.loot.receipts
 	var above = game.camera.unproject_position(game.hero.position+Vector3.UP*2.9)
 	for i in mini(3,notes.size()):
@@ -779,7 +791,7 @@ func draw_map():
 	draw_set_transform(origin,game.STREET_YAW,Vector2.ONE*scale_factor)
 	const COLORS = {"park":"496c45","grave":"644c76","lot":"495c73","market":"297976","shops":"924572",
 		"site":"926639","fuel":"435788","midway":"a1634a","haunted":"5b417e","sideshow":"257570",
-		"circus":"ac4163","wheel":"a47b3c","dodgems":"434f8a"}
+		"circus":"ac4163","wheel":"a47b3c","dodgems":"434f8a","platform":"356776"}
 	for block in map.blocks:
 		draw_rect(Rect2(block.rect.position-map.center,block.rect.size),Color(COLORS[block.kind]))
 	var loop = PackedVector2Array()
@@ -793,6 +805,17 @@ func draw_map():
 			draw_line(Vector2(x,-map.extent.y),Vector2(x,map.extent.y),tint,width,true)
 		if map.index:
 			draw_line(Vector2(-map.extent.x,0),Vector2(map.extent.x,0),tint,width,true)
+	if map.railway:
+		var rail = map.railway
+		for i in rail.LINES.size():
+			var point = rail.LINES[i]-map.center
+			var color = GOLD if rail.line == i and rail.warning > 0 else PAPER
+			draw_line(Vector2(-map.extent.x,point.y),Vector2(map.extent.x,point.y),color,1.4,true)
+			draw_line(point-Vector2(0,5),point+Vector2(0,5),MINT,3,true)
+		if rail.train.visible:
+			var p = rail.train.position
+			if absf(p.x) < map.extent.x:
+				draw_circle(Vector2(p.x,p.z)-map.center,4,GOLD)
 	for crate in game.loot.crates:
 		if not crate.opened:
 			var at = crate.node.position
@@ -844,7 +867,7 @@ func draw_depot():
 	game.companions.draw_button(self)
 	var selector = depot_panel(-1)
 	var spec = game.District.LEVELS[game.level]
-	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT][game.level]
+	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT,BLUE][game.level]
 	var at = selector.get_center()
 	pill(selector,INK,14)
 	pill(selector.grow(-2),Color("19142a"),12)

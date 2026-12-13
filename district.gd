@@ -7,6 +7,7 @@ const LEVELS = [
 	{title="Hollow Hill", rating="NIGHTMARE", half=Vector2(47,24), roads=[-16,16], blocks=["park","grave","lot","lot","grave","park"]},
 	{title="Downtown", rating="CHAOS", half=Vector2(49,25), roads=[-16,16], blocks=["site","shops","fuel","fuel","market","site"], layout=2},
 	{title="Abandoned Carnival", rating="MAYHEM", half=Vector2(52,26), roads=[-16,16], blocks=["midway","haunted","sideshow","circus","wheel","dodgems"], layout=2},
+	{title="Central Station", rating="LAST STOP", half=Vector2(56,28), roads=[-16,16], blocks=["platform","platform","platform","platform","platform","platform"], layout=2},
 ]
 const RADIUS = 12.0
 const BLOCK_INSET = 5.65
@@ -17,6 +18,8 @@ var index: int
 var road_layout: int
 var city
 var carnival
+var station
+var railway
 var extent: Vector2
 var center: Vector2
 var avenues: Array
@@ -36,6 +39,9 @@ func build_level(parent, selected):
 		city.load_models(self)
 	elif spec.blocks.has("wheel"):
 		carnival = preload("res://carnival.gd").new()
+	elif spec.blocks.has("platform"):
+		station = preload("res://station_scenery.gd").new()
+		railway = preload("res://railway.gd").new()
 	extent = spec.half
 	center = Vector2(0,-extent.y)
 	marks.setup(center,extent + Vector2.ONE*(EDGE+1))
@@ -63,12 +69,15 @@ func build_level(parent, selected):
 				"park": _park(mid,bounds.size)
 				"lot": _lot(mid,bounds.size)
 				"grave": _graves(mid,bounds.size)
+	if station:
+		station.build(self)
+		railway.build(self,station)
 	_surface()
 	if city:
 		city.perimeter(self)
 	elif carnival:
 		carnival.perimeter(self)
-	else:
+	elif not station:
 		_perimeter()
 	traffic.build(self)
 	_build_grid()
@@ -84,7 +93,8 @@ func elevation(p: Vector2) -> float:
 		d = minf(d,absf(p.x-x))
 	if index:
 		d = minf(d,absf(p.y-center.y))
-	return 0.124*smoothstep(3.55,3.91,d)
+	var height = 0.124*smoothstep(3.55,3.91,d)
+	return height-railway.depth(p) if railway else height
 
 func outline():
 	var points := PackedVector2Array()
@@ -188,7 +198,12 @@ func _surface():
 	mat.set_shader_parameter("radius",RADIUS)
 	mat.set_shader_parameter("streets",Vector2(avenues[0],avenues[-1]))
 	mat.set_shader_parameter("cross_town",index>0)
-	mat.set_shader_parameter("urban",city != null or carnival != null)
+	mat.set_shader_parameter("urban",city != null or carnival != null or station != null)
+	if railway:
+		railway.surface = mat
+		var lines = railway.LINES
+		mat.set_shader_parameter("station",true)
+		mat.set_shader_parameter("subways",Vector4(lines[0].x,lines[0].y,lines[1].x,lines[1].y))
 	var first = true
 	for block in blocks:
 		if block.kind == "park":
@@ -200,6 +215,8 @@ func _surface():
 	street.add_child(road)
 
 func set_power(powered: bool):
+	if station:
+		station.set_power(powered)
 	if city:
 		city.set_power(powered)
 	if carnival:

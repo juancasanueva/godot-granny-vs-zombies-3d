@@ -99,7 +99,12 @@ func run():
 	game.wave = 15
 	game.remaining = 1
 	game.approach()
-	check(game.enemies[0].kind == game.GARDENER,"Endless wraps to the Gardener after the carnival")
+	check(game.enemies[0].kind == game.CONDUCTOR,"Conductor follows the Ringmaster")
+	game.clear_round()
+	game.wave = 20
+	game.remaining = 1
+	game.approach()
+	check(game.enemies[0].kind == game.GARDENER,"Endless wraps after the station")
 	game.level = 0
 	game.start()
 	check(not game.district.city,"Normal streets remain intact")

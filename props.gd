@@ -23,6 +23,16 @@ func build(map):
 	kit.free()
 
 	_cart(map,Vector2(-0.9,2.88),-1.12)
+	if map.station:
+		# The platform edges and underpass ramps replace the suburban sidewalk.
+		for side in [-1,1]:
+			for x in [20.7,33.6,45.0]:
+				_lamp(map,Vector2(x*side,-4.5),0)
+				_lamp(map,Vector2(x*side,-51.5),PI)
+			_bin(map,Vector2(side*22,-4.4))
+			_bin(map,Vector2(side*22,-51.6))
+			_cart(map,Vector2(side*29,-5.7),side*1.3)
+		return
 	if map.city:
 		_cart(map,Vector2(4.16,-6.18),-0.7)
 		_cart(map,Vector2(6.7,-6.39),1.12)

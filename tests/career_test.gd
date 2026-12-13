@@ -38,7 +38,7 @@ func run():
 	game.armory = game.armory.get_script().new()
 	game.career = game.career.get_script().new()
 	var c = game.career
-	check(c.stars.size() == 5,"A star rating for each district including the carnival")
+	check(c.stars.size() == 6,"A star rating for each district including Central Station")
 	var hud = game.hud
 	var path = "user://test_career_%d.cfg" % OS.get_process_id()
 	var shop = "user://test_rewards_%d.cfg" % OS.get_process_id()
@@ -128,13 +128,17 @@ func run():
 	legacy.save(path)
 	var veteran = c.get_script().new()
 	veteran.open(path)
-	check(veteran.stars == [3,3,3,3,0] and veteran.earned() == 1,"Old stars and Queen of town survive the fifth district")
-	if veteran.stars.size() == 5:
+	check(veteran.stars == [3,3,3,3,0,0] and veteran.earned() == 1,"Old stars and Queen of town survive the fifth and sixth districts")
+	if veteran.stars.size() == 6:
 		veteran.stars[4] = 2
 		veteran.save()
 		var restored = c.get_script().new()
 		restored.open(path)
-		check(restored.stars == [3,3,3,3,2],"The carnival rating persists separately")
+		check(restored.stars == [3,3,3,3,2,0],"The carnival rating persists separately")
+		restored.stars[5] = 3
+		restored.save()
+		veteran.open(path)
+		check(veteran.stars == [3,3,3,3,2,3],"Station stars survive a separate reload")
 	var bad = ConfigFile.new()
 	bad.set_value("career","xp",100)
 	bad.set_value("stars","3",9)

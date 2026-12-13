@@ -11,10 +11,12 @@ var oil = preload("res://oil_barrels.gd").new()
 var vehicles = preload("res://vehicles.gd").new()
 var city
 var carnival
+var station
 
 func build(map):
 	city = map.city
 	carnival = map.carnival
+	station = map.station
 	var kit = KIT.instantiate()
 	for part in kit.find_children("*","MeshInstance3D",true,false):
 		map.models[part.name] = part.mesh
@@ -49,6 +51,10 @@ func build(map):
 
 	# Single-lane closures lead to a paired closure on the far street.
 	var w_offset = map.extent.x-1.82
+	if station:
+		_work(map,Vector2(25,2.1),Vector2.RIGHT)
+		_work(map,Vector2(-28,z-2.1),Vector2.LEFT)
+		return
 	_work(map,Vector2([16.0,10.5,9.3][map.road_layout],1.85),Vector2.RIGHT if map.road_layout == 2 else Vector2.LEFT)
 	_work(map,Vector2(-w_offset,-13.6),Vector2.DOWN)
 	_work(map,Vector2(w+1.82,2*z+13.4),Vector2.UP)
@@ -93,9 +99,12 @@ func reset(map):
 	# old grid cells before restoring the attraction's footprint.
 	if carnival:
 		carnival.reset(map)
+	if station:
+		station.reset(map)
+		map.railway.reset()
 	for side in [-1,1]:
 		_gate(map,Vector2(-7.48,side*1.72),true,side<0)
-		_gate(map,Vector2(map.avenues[-1]+side*1.72,-8.6),false,side>0)
+		_gate(map,Vector2(map.avenues[-1]+side*1.72,-16 if station else -8.6),false,side>0)
 		_gate(map,Vector2(map.extent.x+side*1.72,map.center.y+(4.65 if map.index==0 else 7.3)),false,side<0)
 		if map.index:
 			_gate(map,Vector2(-1.9,map.center.y+side*1.72),true,side>0)
@@ -137,6 +146,9 @@ func step(game, dt, motion):
 		city.step(game.clock)
 	if carnival:
 		carnival.step(game.clock,dt)
+	if station:
+		station.step(game.clock,dt,game.settings.values.flashes)
+		game.district.railway.step(game,dt)
 	props.step(game,dt,motion)
 	for gate in gates:
 		gate.lamp.light_energy = 0.25+1.92*pow(maxf(0,sin(game.clock*5.2+gate.phase)),4)
@@ -189,6 +201,8 @@ func first_hit(start, end):
 			distance = start.distance_squared_to(point)
 			closest = {gate=gate,point=point}
 	closest = vehicles.first_hit(start,end,closest)
+	if station:
+		return station.first_hit(start,end,closest)
 	if carnival:
 		return carnival.first_hit(start,end,closest)
 	return city.first_hit(start,end,closest) if city else closest
@@ -198,6 +212,8 @@ func projectile_hit(start, end):
 
 func blast(game,center,radius):
 	vehicles.blast(game,center,radius)
+	if station:
+		station.blast(game,center,radius)
 	if city:
 		city.blast(game,center,radius)
 	if carnival:
@@ -209,6 +225,9 @@ func blast(game,center,radius):
 	oil.ignite_nearby(game,center,radius)
 
 func hit(game,gate,amount):
+	if gate.has("booth"):
+		station.hit(game,gate,amount)
+		return
 	if gate.has("vehicle"):
 		vehicles.hit(game,gate,amount)
 		return

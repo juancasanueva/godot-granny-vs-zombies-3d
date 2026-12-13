@@ -59,6 +59,9 @@ const ENTRIES = [
 	{kind=19, title="The Ringmaster", wave=9, color="ff7299",
 	 behavior="Calls in miniature Clowns, then marks a lane for a straight charge.",
 	 tip="Dodge sideways out of the lane. Hit him while he recovers."},
+	{kind=20, title="The Conductor", wave=10, color="51fff0",
+	 behavior="Summons passengers, charges across the platform and calls in trains.",
+	 tip="Dodge sideways. Lead his passengers onto the tracks and let the train clear them out."},
 ]
 const PORTRAIT = 144
 const FIRST_BOSS = 14
@@ -102,7 +105,7 @@ func tile(i):
 		var slot = i-FIRST_BOSS if boss else i
 		var x = 552 if boss else 48
 		return Rect2(x+(slot%columns)*70,980+floori(float(slot)/columns)*78,60,60)
-	return Rect2(62+i*60+(24 if boss else 0),600,51,51)
+	return Rect2(32+i*60+(24 if boss else 0),600,51,51)
 
 func handle(hud, event, code, click):
 	if not is_open:
@@ -183,8 +186,8 @@ func make_portraits(hud):
 		var actor = hud.game.art.actor(atlas,kind)
 		actor.scale = Vector3.ONE
 		actor.position = Vector3((i-(count-1)*0.5)*span,-1.13 if kind == hud.game.DOG else -2.04,0)
-		if kind == hud.game.RINGMASTER:
-			# Leave room for his curls and the crown of the hat in a single cell.
+		if kind in [hud.game.RINGMASTER,hud.game.CONDUCTOR]:
+			# Keep both oversized hats inside their portrait cells.
 			actor.scale *= 0.88
 			actor.position.y = -1.94
 		actor.rotation.y = -0.18
@@ -202,7 +205,7 @@ func select(hud, i):
 		model.free()
 	model = hud.game.art.actor(stage,ENTRIES[index].kind)
 	model.scale = Vector3.ONE*(1.41 if ENTRIES[index].kind == hud.game.DOG else 1.0)
-	if ENTRIES[index].kind == hud.game.RINGMASTER:
+	if ENTRIES[index].kind in [hud.game.RINGMASTER,hud.game.CONDUCTOR]:
 		model.scale *= 0.95
 	animate(hud,0)
 
@@ -219,9 +222,9 @@ func animate(hud, dt):
 		game.art.dance(model,beat)
 	elif t > 1.3 and t < 2.5:
 		var progress = (t-1.3)/1.2
-		if kind == game.RINGMASTER and fposmod(age,7.2) >= 3.6:
+		if kind in [game.RINGMASTER,game.CONDUCTOR] and fposmod(age,7.2) >= 3.6:
 			game.art.shoulder_charge(model,sin(PI*progress),0)
-		elif kind in [game.GARDENER,game.FOREMAN,game.RINGMASTER]:
+		elif kind in [game.GARDENER,game.FOREMAN,game.RINGMASTER,game.CONDUCTOR]:
 			game.art.unearth(model,progress)
 		elif kind == game.BIG_JOE:
 			game.art.shoulder_charge(model,sin(PI*progress),0)

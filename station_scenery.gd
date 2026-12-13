@@ -102,7 +102,7 @@ func build(map):
 				shed.position = Vector3(s*i*11.55,0,z)
 	step(0.,0.)
 
-func step(time,dt):
+func step(time,dt,flicker := true):
 	for booth in booths:
 		if booth.wobble>0:
 			booth.wobble = maxf(0,booth.wobble-dt)
@@ -110,7 +110,7 @@ func step(time,dt):
 	if not powered:
 		return
 	for i in boards.size():
-		var phase = time+i*1.14
+		var phase = time+i*1.14 if flicker else 0.0
 		var dip = fposmod(phase,4.7)
 		var energy = 0.18 if dip>4.38 and dip<4.53 else 1.53+0.21*sin(phase*12)
 		boards[i].label.modulate = Color(energy,energy*0.69,energy*0.21)

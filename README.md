@@ -74,9 +74,9 @@ godot --path .
 
 ### Your first run
 
-On the title screen, select **Zombiepedia** or press **Z** to meet all 19 enemies and bosses. Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
+On the title screen, select **Zombiepedia** or press **Z** to meet the enemies and bosses. Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
 
-Choose **Play** and use **Q / R** at the depot to select a district. In the current source, each district adds one wave. The **v1.2.0 downloads** still have five waves per district.
+Choose **Play** and use **Q / R** at the depot to select a district. In the current source, each district adds one wave. The **v1.2.0 downloads** have five districts with five waves each and do not include Central Station.
 
 | District | Difficulty | Waves | Final boss |
 | --- | --- | ---: | --- |
@@ -85,6 +85,7 @@ Choose **Play** and use **Q / R** at the depot to select a district. In the curr
 | Hollow Hill | Nightmare | 7 | The Undertaker |
 | Downtown | Chaos | 8 | The Foreman |
 | Abandoned Carnival | Mayhem | 9 | The Ringmaster |
+| [Central Station](#central-station) | Last Stop | 10 | The Conductor |
 
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
@@ -129,7 +130,7 @@ Upgrades carry over between runs. They increase how much ammo or fuel you can ca
 
 ### Optional missions
 
-In **Play**, press **Tab** or click the mission card at the depot to cycle through five missions or select **No mission**. All five districts offer the same choices. Follow the mint arrow and minimap marker to the glowing ring. You can keep moving and attacking inside it.
+In **Play**, press **Tab** or click the mission card at the depot to cycle through five missions or select **No mission**. All districts offer the same choices. Follow the mint arrow and minimap marker to the glowing ring. You can keep moving and attacking inside it.
 
 | Mission | Objective | Bonus |
 | --- | --- | ---: |
@@ -161,11 +162,19 @@ The other blocks have boarded-up shops, gas stations, and construction sites. Wh
 
 ### Abandoned Carnival
 
-Press **Q** once from Willow Park to board for **Abandoned Carnival** (Mayhem). The Ferris wheel turns above the entrance. Follow the flickering lights to the haunted house, bumper cars, food trucks and ticket booths. Breaking an attraction opens a shortcut for Granny **and** the horde. The rides return on the next run.
+Select **Abandoned Carnival** (Mayhem) at the depot. The Ferris wheel turns above the entrance. Follow the flickering lights to the haunted house, bumper cars, food trucks and ticket booths. Breaking an attraction opens a shortcut for Granny **and** the horde. The rides return on the next run.
 
 Listen for *Last Ride at Midnight*, a music-box waltz that builds as the crowd closes in.
 
 **The Ringmaster** enters at the end of the Carnival’s final wave. This giant clown calls two miniature Clowns on arrival and three more at half health. When the pink and gold arrows appear, move sideways. He charges along the marked line and stops to recover.
+
+### Central Station
+
+Press **Q** once from Willow Park to reach **Central Station** in the source build. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
+
+When you hear the station announcement, look for arrows along the rails. The horn sounds one second before the express enters. Lead the horde onto the marked track: trains take out ordinary zombies, but spare Granny, bosses and anyone underground.
+
+On **wave 10**, **The Conductor** calls a train and summons three passengers. At half health he calls another train and four more passengers. Sidestep his charge, then strike while he recovers.
 
 ### Endless Mode
 

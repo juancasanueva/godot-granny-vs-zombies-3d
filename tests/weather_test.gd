@@ -41,6 +41,9 @@ func check_power(game, powered):
 		check(fixture.light.visible == powered, "Street light switches with the grid")
 		check(mesh.visible and mesh.get_active_material(fixture.surface).emission_enabled == powered,
 			"Bulbs switch off without hiding posts")
+	if game.district.station:
+		for kind in ["ClockHall","TicketBooth","WaitingRoom","VendingMachine"]:
+			check(models.erase(game.district.station.models[kind]),kind+" is wired to station power")
 	check(models.size() == 2, "Both lanterns and overhead fixtures are wired")
 	check_porches(game.district, powered)
 	for light in game.follow.get_children():

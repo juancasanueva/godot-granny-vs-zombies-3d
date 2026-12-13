@@ -102,7 +102,7 @@ func draw(h):
 		h.label(stats[i][0],at+Vector2(0,15),14,DIM,0)
 	h.label("DISTRICT STARS",Vector2(136,423),20,h.MINT,0,h.heavy)
 	for i in c.stars.size():
-		var at = Vector2(119,452+i*27)
+		var at = Vector2(119,449+i*23)
 		h.label(h.game.District.LEVELS[i].title,at,17,h.PAPER,0)
 		_stars(h,at+Vector2(205,0),c.stars[i])
 	h.label("Win   •   Mission done   •   50%+ HP",Vector2(219,590),16,h.GOLD,0)

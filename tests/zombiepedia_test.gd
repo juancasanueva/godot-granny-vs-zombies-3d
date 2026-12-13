@@ -48,7 +48,7 @@ func run():
 		check(book.ENTRIES.size() == game.art.CAST.size()-1,"Include every enemy")
 		var arrivals = {
 			14: ["Clown",2], 15: ["Screamer",3], 16: ["Burrower",3],
-			17: ["Medic",4], 18: ["Mime",4], 19: ["The Ringmaster",9],
+			17: ["Medic",4], 18: ["Mime",4], 19: ["The Ringmaster",9], 20: ["The Conductor",10],
 		}
 		var seen = []
 		for i in book.ENTRIES.size():
@@ -74,11 +74,14 @@ func run():
 			seen.append(entry.kind)
 			book.animate(hud,0.12)
 		check(arrivals.is_empty(),"All new enemies have profiles")
+		var ringmaster = book.ENTRIES[-2]
+		check(ringmaster.kind == 19 and "Clowns" in ringmaster.behavior and "charge" in ringmaster.behavior
+			and "sideways" in ringmaster.tip,"Explain the Ringmaster's summons, charge and dodge")
 		var last = book.ENTRIES.back()
-		check(last.kind == 19 and last.kind == game.BOSSES.back() and
-			game.District.LEVELS.back().title == "Abandoned Carnival","End with the Carnival boss")
-		check("Clowns" in last.behavior and "charge" in last.behavior and "sideways" in last.tip,
-			"Explain summons, the charge and how to dodge it")
+		check(last.kind == 20 and last.kind == game.BOSSES.back() and
+			game.District.LEVELS.back().title == "Central Station","End with the station boss")
+		check("passengers" in last.behavior and "charge" in last.behavior and "trains" in last.behavior
+			and "sideways" in last.tip,"Explain the Conductor's calls, charge and dodge")
 		key(view,KEY_RIGHT)
 		check(book.index == 0,"Next wraps to the first zombie")
 		click(view,hud.size/2,MOUSE_BUTTON_WHEEL_UP)

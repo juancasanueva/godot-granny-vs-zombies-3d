@@ -14,7 +14,7 @@ const BADGES = [
 ]
 
 var stats = {xp=0, kills=0, bosses=0, waves=0, missions=0, wins=0, endless=0}
-var stars := [0,0,0,0,0]
+var stars := [0,0,0,0,0,0]
 var run_xp := 0
 var run_cash := 0
 var run_stars := 0

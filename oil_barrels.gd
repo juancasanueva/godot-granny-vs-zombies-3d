@@ -15,6 +15,9 @@ func reset(map):
 	var north = map.center.y*2
 	var sites = [Vector2(-3.76,-0.55), Vector2(13.5 if map.index==0 else 10,-2.35), Vector2(-w-1.6,-10),
 		Vector2(-11.8,north+2.35), Vector2(w-1.8,north+9)]
+	if map.station:
+		sites = [Vector2(-5.4,0.5),Vector2(12,-2.35),Vector2(-w-1.6,-17),
+			Vector2(-11.8,north+2.35),Vector2(w-1.8,north+18)]
 	for at in sites:
 		var node = MODEL.instantiate()
 		node.name = "OilBarrel"

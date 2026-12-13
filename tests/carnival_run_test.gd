@@ -43,10 +43,12 @@ func run():
 		game.mix.setup(game)
 	key(KEY_Z)
 	key(KEY_LEFT)
+	key(KEY_LEFT)
 	var book = game.hud.book
 	check(book.is_open and book.ENTRIES[book.index].title == "The Ringmaster" and book.model.visible,"Missing guide entry")
 	key(KEY_Z)
 	key(KEY_ENTER)
+	key(KEY_Q)
 	key(KEY_Q)
 	board()
 	var map = game.district
@@ -111,7 +113,8 @@ func run():
 	if "career" in game:
 		check(game.career.stats.bosses == 1 and game.career.stars[4] > 0,"Credit one boss and the fifth district")
 	key(KEY_ENTER)
-	check(game.level == 4,"Advanced past carnival")
+	check(game.level == 5,"Win advances from carnival to Central Station")
+	key(KEY_Q)
 	key(KEY_ESCAPE)
 	key(KEY_E)
 	board()
@@ -121,7 +124,7 @@ func run():
 		game.wave = wave
 		game.remaining = 1
 		game.approach()
-		check(game.enemies[0].kind == (game.RINGMASTER if wave == 5 else game.GARDENER),"Unexpected Endless boss")
+		check(game.enemies[0].kind == (game.RINGMASTER if wave == 5 else game.CONDUCTOR),"Unexpected Endless boss")
 		game.damage(game.enemies[0],Vector3.RIGHT,100,1)
 		tick(1)
 		check(game.wave == wave+1 and game.mode == "play","Endless stopped")
