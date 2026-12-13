@@ -6,6 +6,7 @@ var flash: OmniLight3D
 var cloud := GradientTexture2D.new()
 var debris := []
 var rng := RandomNumberGenerator.new()
+var fragments = preload("res://fragments.gd").new()
 var pulse := 0.0
 var droplet := SphereMesh.new()
 var fire_cloud := QuadMesh.new()
@@ -274,6 +275,7 @@ func impact(pos: Vector3, direction: Vector3, fatal: bool):
 	_add(spray, "blood", 10.0 if fatal else 6.4)
 	debris.back().paths = paths
 	debris.back().stains = stains
+	debris.back().contacts = []
 	_blood_step(debris.back(), 0.0)
 	_puff(pos + Vector3.UP * 1.21, Color(0.76,0.022,0.075,0.55), 1.54 if fatal else 0.93,
 		direction * 1.8 + Vector3.UP * 0.58, 0.35)
@@ -301,6 +303,8 @@ func _blood_step(bit, age: float):
 			drop.landed = true
 			point.y = floor_y + (i % 5) * 0.001
 			basis = Basis(Vector3.UP, atan2(drop.v.x,drop.v.z)) * Basis.from_scale(Vector3(width*1.4,0.009,width*2.45))
+			if i < bit.stains:
+				_record_stain(bit,point+bit.node.position,basis)
 		else:
 			moving = true
 			var speed: Vector3 = drop.v - Vector3.UP * (17.0 * age)
@@ -309,6 +313,28 @@ func _blood_step(bit, age: float):
 		bit.node.multimesh.set_instance_transform(i, Transform3D(basis,point))
 	if not moving:
 		bit.paths.clear()
+
+# Keep the landed ellipse even after the flight paths retire. Expand by
+# half a boot width so the edge of a sole can catch a stain.
+func _record_stain(bit, pos: Vector3, basis: Basis):
+	var center = Vector2(pos.x,pos.z)
+	var x = Vector2(basis.x.x,basis.x.z)
+	var z = Vector2(basis.z.x,basis.z.z)
+	var patch = Transform2D(x*0.5+x.normalized()*0.12,z*0.5+z.normalized()*0.12,center)
+	bit.contacts.append(patch.affine_inverse())
+	var reach = Vector2.ONE*patch.y.length()
+	var bounds = Rect2(center-reach,reach*2)
+	bit.bounds = bounds if bit.contacts.size() == 1 else bit.bounds.merge(bounds)
+
+func blood_at(pos: Vector3) -> bool:
+	var foot := Vector2(pos.x,pos.z)
+	for bit in debris:
+		if bit.kind != "blood" or bit.contacts.is_empty() or not bit.bounds.has_point(foot):
+			continue
+		for contact in bit.contacts:
+			if (contact*foot).length_squared() <= 1.0:
+				return true
+	return false
 
 func detonate(pos: Vector3, radius: float):
 	if get_parent().district:
@@ -352,6 +378,7 @@ func detonate(pos: Vector3, radius: float):
 		sparks.append(v)
 	_add(embers,"embers",0.86)
 	debris.back().sparks = sparks
+	fragments.burst(self,blast.position,radius)
 
 func _ember_step(bit, t: float):
 	var age: float = t * bit.length
@@ -434,6 +461,8 @@ func step(dt):
 				node.scale = bit.size * (1.0 - t*t) * Vector3(1.0+expansion,0.2+expansion,1.0+expansion)
 			"embers":
 				_ember_step(bit,t)
+			"fragments":
+				fragments.step(self,bit,dt)
 			"breach":
 				var lift = smoothstep(0.0, 0.18, bit.length - bit.life)
 				var settle = smoothstep(0.0, 0.65, bit.life)

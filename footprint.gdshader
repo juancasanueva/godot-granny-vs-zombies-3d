@@ -4,6 +4,7 @@ render_mode unshaded, depth_draw_never, shadows_disabled;
 instance uniform float age = 0.0;
 instance uniform float lifetime = 2.45;
 instance uniform float water = 1.0;
+instance uniform float blood = 0.0;
 varying vec2 sole;
 
 void vertex() {
@@ -36,6 +37,10 @@ void fragment() {
 	float ripple = (wave+0.46*wake)*(1.0-t)*water;
 	vec3 reflection = vec3(0.14,0.27,0.39)*(0.55+water*0.45);
 	vec3 wet_sole = mix(vec3(0.008,0.02,0.038),reflection,0.38+rim*0.62);
+	// Fresh blood fills the tread and pools along the edge of the sole.
+	vec3 crimson = mix(vec3(0.48,0.002,0.012),vec3(0.99,0.022,0.041),rim);
+	wet_sole = mix(wet_sole,crimson,sqrt(blood));
+	ink = mix(ink,(1.0-smoothstep(-0.02,0.025,edge))*(0.39+0.61*tread)*fade,blood);
 	ALBEDO = mix(wet_sole,vec3(0.36,0.69,0.93),ripple);
 	ALPHA = max(ink,ripple*0.8);
 }

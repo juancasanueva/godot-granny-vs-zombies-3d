@@ -56,7 +56,7 @@ func _walk(game, actor: Node3D, dt: float, active: Dictionary):
 	var key := actor.get_instance_id()
 	var gait = walkers.get(key)
 	if not gait:
-		active[key] = {last=pos, remaining=stride*0.45, side=1.0}
+		active[key] = {last=pos, remaining=stride*0.45, side=1.0, blood=0.0}
 		return
 	var travel: Vector3 = pos-gait.last
 	travel.y = 0
@@ -66,6 +66,7 @@ func _walk(game, actor: Node3D, dt: float, active: Dictionary):
 		return
 	active[key] = gait
 	gait.last = pos
+	gait.blood = maxf(0.0,gait.blood-dt*0.12)
 	if distance < 0.0001:
 		return
 	gait.remaining -= distance
@@ -78,10 +79,13 @@ func _walk(game, actor: Node3D, dt: float, active: Dictionary):
 	var contact = pos + Vector3.UP.cross(heading)*gait.side*0.185*size
 	contact.y = game.ground(contact)+0.026
 	var yaw = atan2(heading.x,heading.z)+gait.side*0.09
-	_plant(game,contact,yaw,size,hero)
+	if not hero and game.effects.blood_at(contact):
+		gait.blood = 1.0
+	_plant(game,contact,yaw,size,hero,gait.blood)
+	gait.blood = maxf(0.0,gait.blood-0.18)
 	gait.side *= -1.0
 
-func _plant(game, pos: Vector3, yaw: float, size: float, hero: bool):
+func _plant(game, pos: Vector3, yaw: float, size: float, hero: bool, blood: float):
 	if not layer:
 		layer = game.art.group(game)
 		layer.name = "WetSteps"
@@ -95,6 +99,10 @@ func _plant(game, pos: Vector3, yaw: float, size: float, hero: bool):
 	stamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stamp.rotation.y = yaw
 	var lifetime = 2.45 if hero else 1.55
+	if blood > 0.0:
+		stamp.position.y += 0.01
+		lifetime += 1.9*blood
+		stamp.set_instance_shader_parameter("blood",blood)
 	stamp.set_instance_shader_parameter("lifetime",lifetime)
 	stamp.set_instance_shader_parameter("water",wet)
 	var batch := MultiMesh.new()
@@ -107,7 +115,7 @@ func _plant(game, pos: Vector3, yaw: float, size: float, hero: bool):
 	spray.material_override = game.art.material("+89cbf4")
 	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stamp.add_child(spray)
-	var mark = {node=stamp, age=0.0, lifetime=lifetime, spray=spray, water=wet}
+	var mark = {node=stamp, age=0.0, lifetime=lifetime, spray=spray, water=wet, blood=blood}
 	prints.append(mark)
 	_arc(mark)
 
