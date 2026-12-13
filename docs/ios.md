@@ -1,6 +1,6 @@
 # Granny vs Zombies on iPhone and iPad
 
-Use Godot **4.8** with matching export templates and Xcode on macOS for this prototype. Keep desktop on 4.7.2.
+Use the same **Godot 4.8 stable** editor and matching export templates as desktop. You also need Xcode on macOS.
 
 1. Open `project.godot` and let imports finish. In **Project → Export**, select
    **iOS** and **Export Project** with debug enabled. Choose a new empty directory

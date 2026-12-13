@@ -92,7 +92,7 @@ Each download includes all seven campaign districts and Endless Mode. You don't 
 
 ### Run from source
 
-Use **Godot 4.7** with the **Forward+** renderer. The game was tested with Godot 4.7.2. The 3D models are included, so you don't need Blender to play.
+Use **Godot 4.8 stable** for development, tests and exports on every platform. Desktop uses **Forward+**; [iPhone and iPad](docs/ios.md) use **Mobile**. The 3D models are included, so you don't need Blender to play.
 
 1. Download or clone this repository.
 2. In Godot's Project Manager, import [project.godot](project.godot) and wait for the assets to finish importing.
@@ -357,11 +357,26 @@ for test in tests/*.gd; do
 done
 ```
 
+### Export desktop builds
+
+Install the export templates matching your **Godot 4.8** editor under **Editor → Manage Export Templates**. You only need templates to export, not to play from source. After importing the project, use **Project → Export**. To build all three desktop versions on macOS, run these commands from the repository root with `godot` on your path:
+
+```sh
+out=$(mktemp -d)
+mkdir "$out/macos" "$out/linux" "$out/windows"
+godot --headless --path . --export-release "macOS" "$out/macos/Granny vs Zombies 3D.app"
+godot --headless --path . --export-release "Linux" "$out/linux/Granny-vs-Zombies-3D.x86_64"
+godot --headless --path . --export-release "Windows Desktop" "$out/windows/Granny-vs-Zombies-3D.exe"
+echo "$out"
+```
+
+The presets target Apple Silicon on macOS and x86_64 on Linux and Windows. Keep each executable with its companion files. These are local builds, not published releases. For iOS, [export an Xcode project](docs/ios.md) with the same editor and templates.
+
 ### Release a macOS build
 
 Godot signs macOS exports ad hoc, and Gatekeeper blocks those. [scripts/release-macos.sh](scripts/release-macos.sh) signs the export with a Developer ID, notarizes it, staples the ticket, zips it and checks the zip with Gatekeeper. It needs an App Store Connect API key with the Developer role.
 
-1. Export the macOS app from Godot into an empty folder, and add the files that ship next to it (`Controls.md`, `LICENSE.txt`, `Godot-LICENSE.txt`, `Godot-COPYRIGHT.txt`). The folder's contents become the root of the zip.
+1. Use the `$out/macos` export folder from the previous step and add the files that ship next to it (`Controls.md`, `LICENSE.txt`, `Godot-LICENSE.txt`, `Godot-COPYRIGHT.txt`). The folder's contents become the root of the zip.
 2. Run the script:
 
    ```sh
