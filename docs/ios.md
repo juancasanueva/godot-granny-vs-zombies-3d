@@ -1,4 +1,4 @@
-# Willow Park on iPhone and iPad
+# Granny vs Zombies on iPhone and iPad
 
 Use Godot **4.8** with matching export templates and Xcode on macOS for this prototype. Keep desktop on 4.7.2.
 
@@ -29,10 +29,15 @@ Xcode. Don't commit this override or use that export for device measurements.
 
 ## Touch preview
 
-iOS enables touch controls automatically. On desktop, run `godot --path . -- --touch-preview` with a touch display or enable **Emulate Touch From Mouse** in a disposable copy for single-pointer checks. For the automated multitouch route, run:
+iOS enables touch controls automatically. On desktop, run `godot --path . -- --touch-preview` with a touch display or enable **Emulate Touch From Mouse** in a disposable copy for single-pointer checks.
+
+Tap **Play**, choose a district with the depot arrows and tap **Board**. Move with the left stick while holding **Auto** for assisted play. Tap pause to resume or return to the title.
+
+Run the multitouch checks from the project root after import:
 
 ```sh
 godot --headless --path . -s tests/touch_play_test.gd -- --touch-preview
+godot --headless --path . -s tests/touch_districts_test.gd -- --touch-preview
 ```
 
-Tap Play and Board in the depot. Use the left stick for movement, hold Auto for assisted play, and tap the pause icon to resume or return to the title. This first pass targets Willow Park; secondary menus may still show desktop hints.
+The district test repeats this route for every district at 1560×720 (phone) and 1280×960 (4:3 iPad). It checks that pause clears both holds, then holds **Auto** again for up to 30 simulated seconds. Expect 14 reports of reaching wave 2 and returning to title. This checks first-wave survival, not a full campaign or on-device rendering and performance.
