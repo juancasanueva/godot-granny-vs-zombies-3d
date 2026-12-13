@@ -73,18 +73,19 @@ func run():
 			await process_frame
 			match task:
 				m.RESCUE:
-					check(m.HINTS[m.RESCUE] == "Rescue 3 survivors • 10s each","Rescue board matches the three stops")
+					check(m.HINTS[m.RESCUE] == "Rescue 3 survivors • 5s each","Rescue board matches the three stops")
+					check(m.detail(game).ends_with("Stay 5s"),"Rescue countdown starts at five seconds")
 					game.health = 50
-					tick(game,7.0)
+					tick(game,3.0)
 					game.hero.position = Vector3.ZERO
 					tick(game,0.2)
 					check(m.progress == 0,"Leaving interrupts rescue")
 					for i in m.points.size():
 						game.hero.position = m.points[i]
-						tick(game,9.9)
-						check(m.active and m.index == i and game.armory.cash == before,"Each rescue requires 10 uninterrupted seconds")
+						tick(game,4.9)
+						check(m.active and m.index == i and game.armory.cash == before,"Each rescue requires 5 uninterrupted seconds")
 						tick(game,0.1)
-						check(m.index == i+1, "Survivor rescued at 10 seconds")
+						check(m.index == i+1, "Survivor rescued at 5 seconds")
 					check(game.health == 75 and m.crew.members.size() == 3,"Crew reward and full party")
 				m.DEFEND:
 					tick(game,30)

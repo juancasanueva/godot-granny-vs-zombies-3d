@@ -46,14 +46,15 @@ func run():
 		m.step(g,0.01)
 		for p in r.points:
 			g.hero.position = p
-			m.step(g,9.999)
-			verify(r.active and r.crew.members.size() == r.index,"Rescue too early")
+			var rescued = r.index
+			m.step(g,4.999)
+			verify(r.active and r.index == rescued and r.crew.members.size() == rescued,"Rescue too early")
 			g.hero.position = Vector3.ZERO
 			m.step(g,0.1)
 			g.hero.position = p
 			m.step(g,0.001)
 			verify(r.progress < 0.002,"Interrupted rescue accumulated")
-			m.step(g,9.999)
+			m.step(g,4.999)
 		verify(r.completed and r.crew.members.size() == 3 and g.health == 45,"Final rescue")
 		var last = r.crew.members.back()
 		var start = last.position

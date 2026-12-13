@@ -52,7 +52,7 @@ func run():
 	var other = m.secondary
 	check(other.active and other.marker != m.marker,"Two independent markers")
 	game.hero.position = m.points[0]
-	tick(10)
+	tick(5)
 	check(m.crew.members.size() == 1 and m.index == 1,"First rescue joins Granny")
 	var first = m.crew.members.front()
 	var at = first.position

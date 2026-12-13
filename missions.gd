@@ -5,10 +5,10 @@ enum { RESCUE, DEFEND, SUPPLIES, POWER, EXTRACTION, ESCORT, OFF }
 const TITLES = ["Rescue crew","Hold the fort","Medical run","Lights on","Extraction","Safe passage","No mission"]
 const PAY = [150,300,200,125,175,225,0]
 const BONUSES = ["+25 HP","Ammo pack","Full heal","Ammo for all","+500 points","+50 XP",""]
-const HINTS = ["Rescue 3 survivors • 10s each","Defend the building for 1 minute",
+const HINTS = ["Rescue 3 survivors • 5s each","Defend the building for 1 minute",
 	"Collect 10 medical bags","Repair 5 units • 1 per blackout","Reach the helipad in 22s",
 	"Escort a survivor to the helipad","Play without objectives"]
-const HOLD = [10.0,60.0,0.0,1.5,0.0,0.0]
+const HOLD = [5.0,60.0,0.0,1.5,0.0,0.0]
 const RADII = [2.2,5.0,1.55,2.4,2.7,2.7]
 const GLOW = "+36eacf"
 const SECOND_GLOW = "+ffbf47"
