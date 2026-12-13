@@ -75,6 +75,13 @@ func run():
 		game.step(0.1,Vector2.ZERO,false,false)
 	check(mix.monster.playing,"Emerging enemies vocalize")
 	check(mix.layers[1].volume_db > -30,"Combat rises with the horde")
+	for kind in range(21,26):
+		var path = "res://audio/undead/%d.ogg" % kind
+		check(voices.has(path),"Missing undead call %d" % kind)
+		if voices.has(path):
+			mix.groan_delay = 0.0
+			mix.growl(kind,4.0,false)
+			check(mix.monster.playing and mix.monster.stream.resource_path == path,"Play undead call %d" % kind)
 	game.clear_round()
 	game.add_enemy(Vector3(4,0,2),game.BIG_JOE)
 	for i in 15:

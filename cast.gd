@@ -22,9 +22,19 @@ const CAST := [
 	preload("res://models/cast/mime.glb"),
 	preload("res://models/cast/ringmaster.glb"),
 	preload("res://models/cast/conductor.glb"),
+	preload("res://models/cast/firefighter.glb"),
+	preload("res://models/cast/spider.glb"),
+	preload("res://models/cast/magician.glb"),
+	preload("res://models/cast/thief.glb"),
+	preload("res://models/cast/necromancer.glb"),
 ]
 const DOG = 11
 const CONDUCTOR = 20
+const FIREFIGHTER = 21
+const SPIDER = 22
+const MAGICIAN = 23
+const THIEF = 24
+const NECROMANCER = 25
 const PASSENGER_KIT = {
 	"PassengerHat": "Body/Chest/Head",
 	"Suitcase": "Body/Chest/SleeveR/HandR",
@@ -38,11 +48,13 @@ const PROPS = [&"Preserver", &"Sherbet", &"Honeycomb", &"Blueberry", &"Pepper", 
 func actor(parent, kind: int) -> Node3D:
 	var root: Node3D = group(parent)
 	root.scale *= [1.0, 0.96, 0.80, 1.22, 1.75, 1.82, 1.65, 0.92, 0.99, 1.03, 1.09, 0.81, 0.92, 1.8,
-		0.94, 0.93, 0.89, 0.97, 0.96, 1.86, 1.9][kind]
+		0.94, 0.93, 0.89, 0.97, 0.96, 1.86, 1.9, 1.02, 0.83, 0.9, 0.89, 1.05][kind]
 	var shadow = shade(root, Vector3(0,0.038,0), 1.055, 0.88)
 	shadow.name = "FootShadow"
 	if kind == DOG:
 		shadow.scale.z = 1.72
+	if kind == SPIDER:
+		shadow.scale = Vector3(1.65, 1, 1.96)
 	if kind == 0:
 		hoop(root, Vector3(0,0.043,0), 0.69, 0.018, "+ffbb48").name = "FootRing"
 	var body: Node3D = CAST[kind].instantiate()
@@ -127,8 +139,11 @@ func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: flo
 		chest.get_node("HindL").rotation.x = -0.74*swing
 		chest.get_node("HindR").rotation.x = -0.74*swing-0.35*passing
 		return
+	if kind == SPIDER:
+		_crawl(body, chest, head, swing, passing, breath, attack)
+		return
 	var reach := [0.47, 0.37, 0.61, 0.32, 0.36, 0.44, 0.34, 0.38, 0.51, 0.35, 0.3, 0.0, 0.55, 0.34,
-		0.55, 0.38, 0.45, 0.42, 0.35, 0.41, 0.43][kind] as float
+		0.55, 0.38, 0.45, 0.42, 0.35, 0.41, 0.43, 0.33, 0.0, 0.43, 0.65, 0.34][kind] as float
 	# Lift the trailing heel just before the knee comes through.
 	_step(body.get_node("Left"), body.get_node("Left/BootL"), swing, passing, reach)
 	_step(body.get_node("Right"), body.get_node("Right/BootR"), -swing, -passing, reach)
@@ -151,9 +166,34 @@ func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: flo
 	if kind == CONDUCTOR:
 		var lantern = chest.get_node("SleeveL/HandL/Lantern")
 		lantern.rotation.x = -0.33*passing + 0.18*breath
+	if kind == MAGICIAN or kind == NECROMANCER:
+		chest.get_node("Cape").rotation.x = 0.12 + 0.18*stride + 0.06*breath
+	if kind == MAGICIAN:
+		chest.get_node("SleeveL/HandL/Wand").rotation.z = 0.22*breath - 0.45*attack
+	if kind == THIEF:
+		chest.get_node("LootSack").rotation.z = 0.24*swing
+	if kind == NECROMANCER:
+		var staff = chest.get_node("SleeveR/HandR/SkullStaff")
+		staff.rotation = Vector3(0.21*swing + 0.22*passing - 0.16, 0, -0.13)
 	var bell = chest.get_node_or_null("SleeveL/HandL/Bell")
 	if bell:
 		bell.rotation.x = -0.18*passing
+
+func _crawl(body, chest, head, swing: float, passing: float, breath: float, attack: float):
+	body.position = Vector3(0.026*passing, 0.026*swing*swing, 0.24*attack)
+	head.rotation = Vector3(-0.15 - 0.05*breath - 0.18*attack, 0.07*swing, 0.04*passing)
+	head.get_node("Jaw").rotation.x = 0.12*breath + 0.43*attack
+	# Alternating sets of four feet: lift on recovery, sweep back while planted.
+	for side in [-1, 1]:
+		var suffix = "L" if side < 0 else "R"
+		var legs = [chest.get_node("Sleeve"+suffix), chest.get_node("Middle"+suffix),
+			chest.get_node("Flank"+suffix), body.get_node("Left" if side < 0 else "Right")]
+		var direction := 1.0
+		for leg in legs:
+			var lift := maxf(0, passing * direction * side)
+			leg.rotation = Vector3(0, 0.31*direction*swing, side*0.23*lift)
+			leg.get_child(0).rotation.z = side*0.23*lift
+			direction = -direction
 
 func spit_pose(actor: Node3D, progress: float):
 	var chest = actor.get_node("Body/Chest")
