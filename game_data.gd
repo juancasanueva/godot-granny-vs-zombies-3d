@@ -64,7 +64,10 @@ func draw(h,mouse):
 		h.pill(Rect2(388,436,412,8),h.INK,4)
 		if elapsed > 0:
 			h.pill(Rect2(388,436,412*elapsed/SECONDS,8),DANGER,4)
-		h.label("Esc   Cancel     •     Hold Enter or the red button for 3 seconds",Vector2(470,565),18,h.PAPER,0)
+		var hint = "Esc   Cancel     •     Hold Enter or the red button for 3 seconds"
+		if game.touch:
+			hint = "Hold the red button for 3 seconds to reset. Lift your finger to stop."
+		h.label(hint,Vector2(470,565),18,h.PAPER,0)
 		return
 
 	var stats = [["CASH","$%d" % game.armory.cash,h.LIME],["CAREER LEVEL",str(game.career.level()),h.BLUE],
@@ -80,6 +83,7 @@ func draw(h,mouse):
 	h.label("Your settings and controls stay the same.",Vector2(470,401),17,h.MINT,0)
 	h.pill(RESET,DANGER.lightened(0.15) if RESET.has_point(mouse) else DANGER,15)
 	h.label("RESET ALL PROGRESS",RESET.get_center(),22,h.INK,0,h.heavy)
-	menu._left(h,message if message else "Enter   Review reset",Vector2(36,565),17,h.PAPER)
+	var review = "Tap Reset All Progress to review first" if game.touch else "Enter   Review reset"
+	menu._left(h,message if message else review,Vector2(36,565),17,h.PAPER)
 	h.pill(menu.DONE,h.PAPER if menu.DONE.has_point(mouse) else h.GOLD,16)
 	h.label("DONE",menu.DONE.get_center(),23,h.INK,0,h.heavy)

@@ -12,6 +12,15 @@ const HELP = ["Camera movement on hits and explosions",
 	"Use a larger, high-contrast aiming marker"]
 const ACTIONS = ["Forward","Back","Strafe left","Strafe right","Attack","Auto-attack","Interact / burst",
 	"Jam Burst","Slot 1","Slot 2","Slot 3","Slot 4","Pause","Mute"]
+const TOUCH_GUIDE = [
+	["Stick","Drag the stick on the left to move."],
+	["Auto","Hold Auto to aim and attack while you move."],
+	["Use","Stand by a crate or object, then tap Use."],
+	["Burst","Tap to send jam in all directions."],
+	["Slots","Tap a slot at the bottom to switch gear."],
+	["Pause","Tap the two bars at the top right."],
+	["Board","Tap Board in the depot to start a run."]
+]
 const FRAME = Vector2(940,616)
 const DONE = Rect2(706,538,198,54)
 const RESET = Rect2(36,542,180,46)
@@ -59,11 +68,19 @@ func _close(game):
 	dragging = false
 	is_open = false
 
-func _reset(options):
+func _read_only(game):
+	return game.touch and tab in [GRAPHICS,CONTROLS]
+
+func _access_count(game):
+	# The last option is the mouse crosshair. Leave its saved value alone on touch.
+	return OPTIONS.size()-1 if game.touch else OPTIONS.size()
+
+func _reset(game):
+	var options = game.settings
 	if tab == CONTROLS:
 		options.bindings.reset()
 	else:
-		var group = [options.AUDIO,["quality"],[],options.ACCESS][tab]
+		var group = [options.AUDIO,["quality"],[],options.ACCESS.slice(0,_access_count(game))][tab]
 		for id in group:
 			options.values[id] = options.DEFAULTS[id]
 		options.apply()
@@ -123,7 +140,7 @@ func handle(game,event,code,click):
 		return true
 	if confirming:
 		if code in [KEY_ENTER,KEY_KP_ENTER] or (click and DONE.has_point(event.position-origin(size))):
-			_reset(options)
+			_reset(game)
 		elif code == KEY_ESCAPE or click:
 			confirming = false
 		return true
@@ -137,7 +154,7 @@ func handle(game,event,code,click):
 			return true
 	if click:
 		_mouse(game,event.position)
-	elif code != KEY_NONE:
+	elif code != KEY_NONE and not game.touch:
 		_key(game,code,event.shift_pressed)
 	return true
 
@@ -148,9 +165,6 @@ func _mouse(game,point):
 	if DONE.has_point(local):
 		_close(game)
 		return
-	if tab != DATA and RESET.has_point(local):
-		confirming = true
-		return
 	for i in pages:
 		if tab_rect(i).has_point(local):
 			_select(i,game.settings)
@@ -159,7 +173,13 @@ func _mouse(game,point):
 		if data.RESET.has_point(local):
 			data.prompt()
 		return
-	for i in COUNTS[tab]:
+	if _read_only(game):
+		return
+	if RESET.has_point(local):
+		confirming = true
+		return
+	var count = _access_count(game) if tab == ACCESS else COUNTS[tab]
+	for i in count:
 		if not row(tab,i).has_point(local):
 			continue
 		selected = i
@@ -226,7 +246,7 @@ func draw(h):
 	h.label("SETTINGS",Vector2(196,45),38,h.PAPER,3,h.heavy)
 	var hint = "Changes save on close" if not options.save_error else "Could not save settings"
 	if tab == CONTROLS and not options.save_error:
-		hint = "In-run controls   •   Duplicates swap"
+		hint = "Touch controls" if h.game.touch else "In-run controls   •   Duplicates swap"
 	elif tab == DATA:
 		hint = "Local progress"
 	var hint_width = h.font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
@@ -248,15 +268,21 @@ func draw(h):
 	var prompt = ["← / →   Volume","← / →   Quality","Enter   Rebind","Enter   Toggle"][tab]
 	if not message.is_empty():
 		prompt = message
+	elif h.game.touch:
+		prompt = "Drag a slider to adjust volume" if tab == AUDIO else "Tap a setting to turn it on or off"
+		if confirming:
+			prompt = "Reset "+TABS[tab]+"?"
 	elif capture:
 		prompt = "Press a key or mouse button   •   Esc cancels"
 	elif confirming:
 		prompt = "Reset "+TABS[tab]+"?   Enter to confirm"
 	else:
 		prompt = "Tab   Switch     •     "+prompt
-	h.label(prompt,Vector2(462,565),17,tint if confirming or capture else MUTED,0)
-	h.pill(RESET,ROW.lightened(0.1) if RESET.has_point(mouse) else ROW,14)
-	h.label("Cancel" if confirming else "R   Reset tab",RESET.get_center(),18,h.PAPER,0)
+	if not _read_only(h.game):
+		h.label(prompt,Vector2(462,565),17,tint if confirming or capture else MUTED,0)
+		h.pill(RESET,ROW.lightened(0.1) if RESET.has_point(mouse) else ROW,14)
+		var reset = "Reset tab" if h.game.touch else "R   Reset tab"
+		h.label("Cancel" if confirming else reset,RESET.get_center(),18,h.PAPER,0)
 	h.pill(DONE, h.PAPER if DONE.has_point(mouse) else h.GOLD,16)
 	h.label("RESET" if confirming else ("LISTENING" if capture else "DONE"),DONE.get_center(),23,h.INK,0,h.heavy)
 	h.draw_set_transform(Vector2.ZERO)
@@ -286,6 +312,11 @@ func _audio(h,options,mouse):
 		h.label("%d%%" % value,Vector2(847,y),21,tint,0)
 
 func _graphics(h,options,mouse):
+	if h.game.touch:
+		h.pill(Rect2(36,184,868,296),ROW,18)
+		h.label("iOS GRAPHICS",Vector2(470,304),30,h.BLUE,0,h.heavy)
+		h.label("iPhone and iPad use the Low preset for smoother play.",Vector2(470,358),21,h.PAPER,0)
+		return
 	for i in PRESETS.size():
 		var rect = row(GRAPHICS,i)
 		var at = rect.get_center()
@@ -300,6 +331,14 @@ func _graphics(h,options,mouse):
 		h.label(["No anti-aliasing","2× anti-aliasing","4× AA + ambient shading"][i],at+Vector2(0,100),17,MUTED,0)
 
 func _controls(h,options,mouse):
+	if h.game.touch:
+		for i in TOUCH_GUIDE.size():
+			var line = row(CONTROLS,i)
+			line.size.x = 868
+			h.pill(line,ROW,12)
+			_left(h,TOUCH_GUIDE[i][0],Vector2(60,line.get_center().y),22,h.LIME)
+			_left(h,TOUCH_GUIDE[i][1],Vector2(204,line.get_center().y),21,h.PAPER)
+		return
 	var actions = options.bindings.DEFAULTS.keys()
 	for i in actions.size():
 		var rect = row(CONTROLS,i)
@@ -312,7 +351,7 @@ func _controls(h,options,mouse):
 		h.label(key,Vector2(rect.end.x-85,y),17,h.INK if waiting else h.LIME,0)
 
 func _access(h,options,mouse):
-	for i in OPTIONS.size():
+	for i in _access_count(h.game):
 		var rect = row(ACCESS,i)
 		_background(h,rect,i,mouse)
 		var y = rect.get_center().y
