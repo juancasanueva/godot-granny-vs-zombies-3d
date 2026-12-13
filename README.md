@@ -55,12 +55,6 @@ Each download includes all six campaign districts and Endless Mode. You don't ne
       <strong>Willow Park</strong> · Searching a house for supplies
     </td>
   </tr>
-</table>
-
-<details>
-<summary>More screenshots from the other districts</summary>
-
-<table>
   <tr>
     <td width="50%">
       <a href=".github/images/willow-park-roadblock.jpg"><img src=".github/images/willow-park-roadblock.jpg" alt="An oil barrel explodes beside a roadblock as zombies close in on Granny"></a>
@@ -94,8 +88,6 @@ Each download includes all six campaign districts and Endless Mode. You don't ne
     </td>
   </tr>
 </table>
-
-</details>
 
 ### Run from source
 
