@@ -32,8 +32,7 @@ func refresh(game):
 	vending.restore(game.armory)
 
 func _tag(h,i):
-	var top = h.game.camera.unproject_position(roots[i].global_position+Vector3.UP*2.7)
-	return Rect2(top-Vector2(78,36),Vector2(156,34))
+	return h.station_tag_rect(roots[i].global_position+Vector3.UP*2.7)
 
 func _hit(game,point,i):
 	var kiosk = roots[i]
@@ -144,20 +143,18 @@ func handle(game,code,click,point):
 func draw_tags(h):
 	var game = h.game
 	var nearby = _nearest(game)
-	var under_mouse = _pick(game,h.get_local_mouse_position())
+	var mouse = h.get_local_mouse_position()
+	var under_mouse = _pick(game,mouse)
+	h.station_tag(h.shop_button(),"E","Armory",h.GOLD,under_mouse < 0 and h.shop_hit(mouse))
+	h.station_tag(h.perks_button(),"F","Perks",Color("d4a3ff"),under_mouse < 0 and h.perks_hit(mouse))
+	h.station_tag(h.board_button(),"ENTER","Board",h.BLUE,under_mouse < 0 and h.board_hit(mouse))
 	for i in roots.size():
-		var rect = _tag(h,i)
-		var highlighted = nearby == i or under_mouse == i
-		var tint = COLORS[i]
-		h.pill(rect.grow(2),h.INK,12)
-		h.pill(rect,tint if highlighted else Color("211931ed"),11)
-		h.pill(Rect2(rect.position+Vector2(5,4),Vector2(28,26)),tint,8)
-		h.label(SHORTCUTS[i],rect.position+Vector2(19,17),16,h.INK,0,h.heavy)
-		h.label(NAMES[i].to_upper(),rect.get_center()+Vector2(14,0),15,h.INK if highlighted else tint,0,h.heavy)
+		h.station_tag(_tag(h,i),SHORTCUTS[i],NAMES[i],COLORS[i],nearby == i or under_mouse == i)
+	var hint = Vector2(h.size.x/2,h.depot_panel(-1).position.y-28)
 	if nearby >= 0:
-		h.label("Space   •   " + NAMES[nearby],Vector2(h.size.x/2,h.size.y-121),20,COLORS[nearby])
+		h.label("Space   •   " + NAMES[nearby],hint,20,COLORS[nearby])
 	else:
-		h.label("Mouse to face   •   W/S forward & back   •   A/D strafe   •   Step into the blue ring",Vector2(h.size.x/2,h.size.y-121),19)
+		h.label("Mouse to face   •   W/S forward & back   •   A/D strafe   •   Step into the blue ring",hint,19)
 	if vending.queued >= 0:
 		var soda = vending.DRINKS[vending.queued]
 		h.label("%s  •  Ready" % soda.title,Vector2(144,149),17,Color(soda.tint))

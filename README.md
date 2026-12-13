@@ -89,6 +89,7 @@ Choose **Play** and use **Q / R** at the depot to select a district. In the curr
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
 - **Enter** puts Granny in the blue boarding ring. Stay inside for three seconds to launch, or step out to cancel.
+- Press **Esc** or click **BACK ESC** in the top-right corner of the depot to return to the title screen.
 
 ### Around the depot
 

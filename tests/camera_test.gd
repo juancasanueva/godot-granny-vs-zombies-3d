@@ -67,6 +67,22 @@ func run():
 		game.visit_depot()
 		scroll(view,MOUSE_BUTTON_WHEEL_DOWN)
 		var lot = game.depot
+		var hud = game.hud
+		var footer = Rect2(0,size.y-100,size.x,100)
+		var mission = hud.mission_button()
+		check(footer.encloses(mission),"Mission card fits the bottom row")
+		for side in [-1,1]:
+			var arrow = hud.level_arrow(side)
+			check(footer.encloses(arrow) and arrow.end.x < mission.position.x,"Level arrows sit left of the mission")
+			check(arrow.get_center().y == mission.get_center().y,"Depot selectors share a baseline")
+		var tags = [hud.shop_button(),hud.perks_button(),hud.board_button()]
+		var anchors = [lot.WEAPONS,lot.PERKS,lot.HELIPAD]
+		for i in tags.size():
+			var tag = tags[i]
+			var anchor = cam.unproject_position(lot.position+anchors[i])
+			check(tag.size == game.stations._tag(hud,0).size,"Match the other station labels")
+			check(absf(tag.get_center().x-anchor.x) < tag.size.x/2 and tag.end.y < anchor.y,"Label sits above its destination")
+			check(view.get_visible_rect().encloses(tag) and not tag.intersects(hud.mission_button()),"Label stays visible and clear of missions")
 		for booth in [lot.WEAPONS,lot.PERKS]:
 			for offset in [Vector3(-1.9,3.3,0.28),Vector3(1.9,0.8,0.28)]:
 				var p = cam.unproject_position(lot.position+booth+offset)

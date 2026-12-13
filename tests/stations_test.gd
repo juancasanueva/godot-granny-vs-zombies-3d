@@ -42,6 +42,27 @@ func run():
 	hub.wardrobe.open(outfit_path,game.career,game.hero)
 	game.armory.open(path)
 	var home = game.hero.position
+	var hud = game.hud
+	click(hud.shop_button().get_center())
+	check(game.mode == "shop","Armory label opens the shop")
+	key(KEY_ESCAPE)
+	click(hud.perks_button().get_center())
+	check(game.mode == "perks","Perks label opens the perks stand")
+	key(KEY_ESCAPE)
+	click(hud.board_button().get_center())
+	check(game.boarding < 3 and game.hero.position == game.depot.position+game.depot.BOARDING,"Board label starts the countdown")
+	game.hero.position = home
+	game.depot_step(0.01,Vector2.ZERO)
+	var level = game.level
+	var contract = game.mission.choice
+	click(hud.level_arrow(1).get_center())
+	check(game.level == level+1,"Right footer arrow selects the next level")
+	click(hud.level_arrow(-1).get_center())
+	check(game.level == level and game.mission.choice == contract,"Left footer arrow returns without changing missions")
+	click(hud.mission_button().get_center())
+	check(game.mission.choice == game.mission.DEFEND,"Footer mission card changes the contract")
+	check(game.mode == "depot" and game.boarding == 3 and hub.current == -1,"Footer clicks do not open stands or board")
+	game.mission.choice = contract
 	for id in 4:
 		var pos = hub.roots[id].global_position + Vector3.UP*1.35
 		click(game.camera.unproject_position(pos))
@@ -169,6 +190,11 @@ func run():
 		check(remaining == hub.vending.remaining,"Results freeze the timer")
 		key(KEY_ENTER)
 		check(hub.vending.active == -1,"Unused drink time does not carry over")
+	click(Vector2(hud.size.x-90,49))
+	check(game.mode == "title" and not game.endless.active,"Depot Back button exits Endless to the title")
+	key(KEY_ENTER)
+	key(KEY_ESCAPE)
+	check(game.mode == "title","Escape still returns from the depot to the title")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(outfit_path)
 	game.free()

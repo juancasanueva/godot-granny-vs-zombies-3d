@@ -261,6 +261,9 @@ func open_shop():
 
 func depot_input(code, click, point):
 	if mode == "depot":
+		if code == KEY_ESCAPE or (click and hud.depot_back().has_point(point)):
+			title()
+			return
 		if boarding < 3.0:
 			return
 		if stations.interact(self,code,click,point):
@@ -456,7 +459,7 @@ func _unhandled_input(event):
 	if mode in ["shop","depot"] and code >= KEY_1 and code <= KEY_4:
 		use_slot(code-KEY_1)
 		return
-	if mode in ["shop","perks"] or (mode == "depot" and code != KEY_ESCAPE):
+	if mode in ["shop","perks","depot"]:
 		if key or click:
 			depot_input(code,click,event.position if click else Vector2.ZERO)
 		return

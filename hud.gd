@@ -674,14 +674,27 @@ func _draw():
 	if not game.endless.active:
 		controls()
 
+func station_tag_rect(top):
+	return Rect2(game.camera.unproject_position(top)-Vector2(78,36),Vector2(156,34))
+
+func station_tag(rect, shortcut, title, tint, highlighted):
+	var wide = shortcut.length() > 1
+	var key_width = 62 if wide else 28
+	var key = Rect2(rect.position+Vector2(5,4),Vector2(key_width,26))
+	pill(rect.grow(2),INK,12)
+	pill(rect,tint if highlighted else Color("211931ed"),11)
+	pill(key,tint,8)
+	label(shortcut,key.get_center(),13 if wide else 16,INK,0,heavy)
+	label(title.to_upper(),rect.get_center()+Vector2(key_width/2,0),15,INK if highlighted else tint,0,heavy)
+
 func shop_button():
-	return Rect2(size.x/2-469,size.y-91,290,63)
+	return station_tag_rect(game.depot.position+game.depot.WEAPONS+Vector3.UP*3.72)
 
 func perks_button():
-	return Rect2(size.x/2-145,size.y-91,290,63)
+	return station_tag_rect(game.depot.position+game.depot.PERKS+Vector3.UP*3.72)
 
 func board_button():
-	return Rect2(size.x/2+179,size.y-91,290,63)
+	return station_tag_rect(game.depot.position+game.depot.HELIPAD+Vector3.UP*2.9)
 
 func booth_hit(point, at):
 	var front = game.depot.position + at + Vector3.BACK*0.28
@@ -712,11 +725,19 @@ func chip(rect, text, tint, enabled := true):
 	pill(Rect2(area.position+Vector2(7,4),Vector2(area.size.x-14,4)),Color(1,1,1,0.38),3)
 	label(text,area.get_center(),22,INK,0,heavy)
 
+func depot_back():
+	return Rect2(size.x-169,27,145,44)
+
+func depot_panel(side):
+	var center = Vector2(size.x/2+side*196,size.y-60)
+	return Rect2(center-Vector2(186,34),Vector2(372,68))
+
 func level_arrow(side):
-	return Rect2(Vector2(size.x/2+85+side*155,51)-Vector2(23,21),Vector2(46,42))
+	var center = depot_panel(-1).get_center()+Vector2(side*155,0)
+	return Rect2(center-Vector2(23,21),Vector2(46,42))
 
 func mission_button():
-	return Rect2(size.x-338,78,316,68)
+	return depot_panel(1)
 
 func draw_mission():
 	var m = game.mission
@@ -800,54 +821,57 @@ func draw_depot():
 	pill(Rect2(24,22,166,54),Color("19142ad9"),17)
 	star(Vector2(51,49),16,GOLD,5)
 	label("$%d" % shop.cash,Vector2(120,49),25,LIME,0,heavy)
-	label("ESC   Title",Vector2(size.x-90,46),19)
+	var back = depot_back()
+	pill(back,GOLD if back.has_point(get_local_mouse_position()) else BLUE,13)
+	label("BACK ESC",back.get_center(),18,INK,0,heavy)
 	var item = shop.GEAR[shop.current()]
 	pill(Rect2(202,22,240,54),Color("19142acc"),15)
 	icon(shop.current(),Vector2(240,48),86)
 	label(item.title,Vector2(344,38),17)
 	var count = shop.ammo_left(shop.current())
 	label("%s  %d / %d" % ["FUEL" if item.has("reach") else "AMMO",count,shop.capacity(shop.current())],Vector2(344,60),15,BLUE if count else RED,0)
+	career_view.depot(self)
+	if game.boarding < 3:
+		var countdown = game.camera.unproject_position(game.hero.position+Vector3.UP*3.65)
+		label(str(ceili(game.boarding)),countdown,72,BLUE,7,heavy)
+		label("Step off the ring to cancel",Vector2(center.x,size.y-62),25)
+		return
+
+	var selector = depot_panel(-1)
 	var spec = game.District.LEVELS[game.level]
 	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT][game.level]
-	var at = level_arrow(-1).get_center()+Vector2(155,0)
-	pill(Rect2(at-Vector2(186,32),Vector2(372,64)),Color("19142aeb"),18)
+	var at = selector.get_center()
+	pill(selector,INK,14)
+	pill(selector.grow(-2),Color("19142a"),12)
 	var prefix = "ENDLESS" if game.endless.active else "LEVEL  %02d" % (game.level+1)
 	label("%s   /   %s" % [prefix,spec.rating],at-Vector2(0,13),15,accent,0,heavy)
 	label(spec.title.to_upper(),at+Vector2(0,10),17 if spec.title.length() > 14 else 22,PAPER,0,heavy)
-	career_view.depot(self)
+	for side in [-1,1]:
+		var arrow = level_arrow(side)
+		pill(arrow,accent if arrow.has_point(get_local_mouse_position()) else BLUE,12)
+		label("< Q" if side<0 else "R >",arrow.get_center(),17,INK,0,heavy)
+
+	var rect = mission_button()
+	var pos = rect.get_center()
+	var hover = not game.endless.active and rect.has_point(get_local_mouse_position())
+	pill(rect,MINT if hover else INK,14)
+	pill(rect.grow(-2),Color("19142a"),12)
 	if game.endless.active:
 		var record = "Boss every 5 waves"
 		if game.endless.best_wave(game.level) > 0:
 			record = "Best: %d pts   •   Wave %d" % [game.endless.best_score(game.level),game.endless.best_wave(game.level)]
 		if game.endless.save_error:
 			record = "Records are temporary"
-		pill(Rect2(at+Vector2(-155,36),Vector2(310,35)),Color("19142aeb"),13)
-		label(record,at+Vector2(0,53),17,BLUE,0)
-	elif game.boarding == 3:
-		var m = game.mission
-		var rect = mission_button()
-		var pos = rect.get_center()
-		pill(rect,MINT if rect.has_point(get_local_mouse_position()) else INK,14)
-		pill(rect.grow(-2),Color("19142a"),12)
-		pill(Rect2(rect.position+Vector2(10,9),Vector2(46,23)),MINT,7)
-		label("TAB",pos+Vector2(-125,-14),13,INK,0,heavy)
-		label(m.TITLES[m.choice].to_upper(),pos+Vector2(-6,-14),17,MINT,0,heavy)
-		label("+$%d" % m.reward() if m.choice != m.OFF else "OFF",pos+Vector2(117,-14),16,GOLD,0)
-		label(m.HINTS[m.choice],pos+Vector2(0,13),16,PAPER,0)
-	if game.boarding == 3:
-		for side in [-1,1]:
-			var arrow = level_arrow(side)
-			pill(arrow,accent if arrow.has_point(get_local_mouse_position()) else BLUE,12)
-			label("< Q" if side<0 else "R >",arrow.get_center(),17,INK,0,heavy)
-	if game.boarding < 3:
-		var pos = game.camera.unproject_position(game.hero.position+Vector3.UP*3.65)
-		label(str(ceili(game.boarding)),pos,72,BLUE,7,heavy)
-		label("Step off the ring to cancel",Vector2(center.x,size.y-62),25)
+		label(record,pos,17,BLUE,0)
 	else:
-		chip(shop_button(),"E    •    ARMORY",GOLD)
-		chip(perks_button(),"F    •    PERKS",Color("d4a3ff"))
-		chip(board_button(),"ENTER    •    BOARD",BLUE)
-		game.stations.draw_tags(self)
+		var m = game.mission
+		var key = Rect2(rect.position+Vector2(14,9),Vector2(46,23))
+		pill(key,MINT,7)
+		label("TAB",key.get_center(),13,INK,0,heavy)
+		label(m.TITLES[m.choice].to_upper(),pos+Vector2(0,-14),17,MINT,0,heavy)
+		label("+$%d" % m.reward() if m.choice != m.OFF else "OFF",pos+Vector2(141,-14),16,GOLD,0)
+		label(m.HINTS[m.choice],pos+Vector2(0,13),16,PAPER,0)
+	game.stations.draw_tags(self)
 
 func item_rect(id):
 	var gear = game.mode == "shop"
