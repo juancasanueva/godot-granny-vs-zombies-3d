@@ -313,7 +313,7 @@ func draw(hud):
 	hud.skull(Vector2(x+25,54),hud.PAPER)
 	text(hud,"ZOMBIEPEDIA",Vector2(x+64,71),424,48,hud.LIME,hud.heavy)
 	hud.pill(back(),hud.GOLD if back().has_point(mouse) else hud.PAPER,16)
-	hud.label("ESC    Back",back().get_center(),20,hud.INK,0)
+	hud.label("BACK ESC",back().get_center(),18,hud.INK,0,hud.heavy)
 	var panel = Rect2(48,100,704,832) if tall else Rect2(56,100,1168,434)
 	hud.pill(panel.grow(6),hud.INK,28)
 	hud.pill(panel,Color("302441"),24)
