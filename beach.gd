@@ -4,6 +4,8 @@ extends "res://carnival.gd"
 const LOW = 12.0
 const WARNING = 3.0
 const HIGH = 8.0
+const HOTEL_FADE = 0.99
+var hotels := []
 var channels: Array[Rect2] = []
 var high := false
 var warning := false
@@ -33,7 +35,8 @@ func _place(map,kind,at,yaw := 0.0):
 		half += Vector2.ONE*0.32
 	map._block(at,half)
 	map.shade(map.street,Vector3(at.x,0.148,at.y),half.x*1.41,half.y*1.37)
-	_watch(node,bounds)
+	# Include Granny's silhouette when she rounds a hotel corner.
+	_watch(node,bounds.grow(0.65) if kind == "Hotel" else bounds)
 	foreground.back().parts.append(node)
 	return node
 
@@ -55,6 +58,7 @@ func build_block(map,kind,mid):
 	match kind:
 		"hotel":
 			var hotel = _place(map,"Hotel",at)
+			hotels.append(foreground.back())
 			for i in 5:
 				var pos = Vector3(0,9.37-1.42*i,3.51)
 				signs.append(_sign(hotel,pos,"HOTEL"[i],1.22,"fff2aa"))
@@ -75,6 +79,14 @@ func build_block(map,kind,mid):
 			_place(map,"Parasol",mid+Vector2(side*11.62,side*4.4),-side*.25)
 			_place(map,"Palm",mid+Vector2(side*12.01,-side*3.36),side*2.7)
 	return mid+Vector2.DOWN*4.55
+
+func sight_lines(hero,camera):
+	super.sight_lines(hero,camera)
+	# Each balcony and glowing window blends separately over the player.
+	for hotel in hotels:
+		if hotel.faded and hotel.node.transparency < HOTEL_FADE:
+			for part in hotel.parts:
+				part.transparency = HOTEL_FADE
 
 func _plane(map,rect,mat,height):
 	var node := MeshInstance3D.new()
@@ -162,6 +174,8 @@ func advance(game,dt):
 		else:
 			game.district.remove_block(rect)
 	_dry(game,game.hero)
+	for ball in game.district.traffic.props.balls:
+		_dry(game,ball.root)
 	for enemy in game.enemies:
 		enemy.repath = 0.0
 		_dry(game,enemy.node)

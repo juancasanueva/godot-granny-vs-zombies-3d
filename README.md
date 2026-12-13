@@ -237,6 +237,8 @@ On **wave 10**, **The Conductor** calls a train and summons three passengers. At
 
 In the source build, press **Q** once from Willow Park to reach **Deadwater Beach** in Play or Endless. Look for the beachfront hotels and abandoned seafood restaurants.
 
+Walk into a striped beach ball to send it bouncing and rolling. Look near the landing spot and beside the parasols.
+
 Watch the minimap. When **TIDE RISING!** appears, the shortcuts turn gold. Move to the road before the water rises. Blue crossings are closed to Granny and the horde until the tide goes out.
 
 - **Wave 1 · Surfer** — Step sideways once the board lines up with you.

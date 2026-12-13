@@ -23,6 +23,8 @@ func build(map):
 	kit.free()
 
 	_cart(map,Vector2(-0.9,2.88),-1.12)
+	if map.beach:
+		_beach_balls(map)
 	if map.station:
 		# The platform edges and underpass ramps replace the suburban sidewalk.
 		for side in [-1,1]:
@@ -256,6 +258,22 @@ func _animate(time):
 			head.lens.position.y = 3.48-0.43*color
 			head.lens.material_override = head.colors[color]
 			head.glow.light_color = Color(COLORS[color])
+
+func _beach_balls(map):
+	var kit = preload("res://models/block/beach_ball.glb").instantiate()
+	var mesh = kit.get_node("BeachBall").mesh
+	mesh.surface_get_material(0).vertex_color_use_as_albedo = true
+	kit.free()
+	var spots = [Vector2(-2.4,-2.4),Vector2(2.65,-1.2)]
+	for block in map.blocks:
+		if block.kind == "beach":
+			for side in [-1,1]:
+				spots.append(block.rect.get_center()+Vector2(side,side*3.55))
+	for at in spots:
+		_movable(map,at,true)
+		var ball = balls.back()
+		ball.model.name = "BeachBall"
+		ball.model.mesh = mesh
 
 func _movable(map, at, ball):
 	var start = Vector3(at.x,map.elevation(at),at.y)
