@@ -84,15 +84,19 @@ func run():
 			game.update_shots(1.0/60)
 		match id:
 			1,4:
-				check(game.enemies[0].hp == 1 and game.enemies[1].hp == 2, "Single target hit")
+				check(game.enemies[0].hp == 2 and game.enemies[1].hp == 3, "Single target hit")
 			2:
 				check(game.enemies[0].chill > 0, "Frost chills")
 			3:
 				check(game.score == 100 and shop.cash == balance and game.loot.items.size() == 1, "A successful roll leaves one bundle")
 			5:
+				check(game.enemies.size() == 2 and game.enemies.all(func(e): return e.hp == 1), "Splash hits both Walkers for two")
+				game.fire(Vector3.RIGHT)
+				for i in 9:
+					game.update_shots(1.0/60)
 				check(game.enemies.is_empty() and game.score == 200 and shop.cash == balance and game.loot.items.size() == 1, "Splash rolls separately for each zombie")
 			6:
-				check(game.enemies.size() == 2 and game.enemies[0].hp == 1 and game.enemies[1].hp == 1, "Pierce hits each target once")
+				check(game.enemies.size() == 2 and game.enemies[0].hp == 2 and game.enemies[1].hp == 2, "Pierce hits each target once")
 		game.burst()
 		check(game.shots[-1].gear == 1, "Jam burst independent of equipped gear")
 	print("Shop and combat: ", "FAILED" if failed else "passed")

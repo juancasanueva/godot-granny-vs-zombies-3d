@@ -37,7 +37,7 @@ func run():
 		check(kinds.size() == game.WAVES[wave-1], "Specialists replace existing slots")
 		check(kinds.count(7) == [0,1,1,2][wave-1], "Introduce Spitters in wave two")
 		check(kinds.count(8) == [0,0,1,2][wave-1], "Introduce Disco in wave three")
-		check(game.enemies.all(func(e): return e.kind not in [7,8] or e.hp == 2), "Preserve walker HP")
+		check(game.enemies.all(func(e): return e.kind not in [7,8] or e.hp == game.LIFE[1]), "Preserve walker HP")
 	if failed:
 		quit(1)
 		return
@@ -65,7 +65,7 @@ func run():
 	spitter.cooldown = 0
 	tick(40)
 	check(shot.visible, "Spitters can attack again")
-	game.damage(spitter,Vector3.RIGHT,2,1)
+	game.damage(spitter,Vector3.RIGHT,spitter.hp,1)
 	check(not shot.visible, "Defeat clears a pending glob")
 	game.clear_round()
 	game.hero.position = origin
@@ -83,13 +83,13 @@ func run():
 	start = walker.node.position
 	tick(1)
 	check(is_equal_approx(start.distance_to(walker.node.position),fast), "Two DJs cannot stack")
-	game.damage(disco,Vector3.RIGHT,2,1)
+	game.damage(disco,Vector3.RIGHT,disco.hp,1)
 	second.node.position += Vector3.FORWARD*6
 	start = walker.node.position
 	tick(1)
 	check(is_equal_approx(start.distance_to(walker.node.position),normal), "Leaving the beat restores normal speed")
 	second.node.position = start+Vector3.BACK*2
-	game.damage(second,Vector3.RIGHT,2,1)
+	game.damage(second,Vector3.RIGHT,second.hp,1)
 	start = walker.node.position
 	tick(1)
 	check(is_equal_approx(start.distance_to(walker.node.position),normal), "Defeated DJs grant no boost")

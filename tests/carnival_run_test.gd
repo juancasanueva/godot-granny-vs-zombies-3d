@@ -79,7 +79,7 @@ func run():
 		check(ride.hp == ride.max_hp and ride.node.visible and map.obstacles.count(ride.rect) == 1,"Replay missing ride")
 	# Fast-forward scheduled groups, leaving the boss and its minions for real-time steps.
 	for frame in 1500:
-		if game.wave == 5 and game.remaining == 0:
+		if game.wave == 9 and game.remaining == 0:
 			break
 		remove_mobs()
 		game.delay = 0
@@ -95,12 +95,12 @@ func run():
 	check(boss.lane.visible,"Missing charge warning")
 	var origin = boss.node.position
 	var hp = game.health
-	game.damage(boss,Vector3.RIGHT,36,1)
+	game.damage(boss,Vector3.RIGHT,ceili(boss.hp*0.5),1)
 	tick(114)
 	check(game.health == hp-40 and origin.distance_to(boss.node.position) > 8 and boss.calls == 1,"Charge or deferred second act failed")
 	tick(160)
 	check(game.enemies.size() == 4 and game.remaining == 0,"Expected three extra clowns")
-	game.damage(boss,Vector3.RIGHT,36,1)
+	game.damage(boss,Vector3.RIGHT,boss.hp,1)
 	tick(1)
 	check(game.mode == "play" and game.collection_time == 0,"Premature finish")
 	remove_mobs()

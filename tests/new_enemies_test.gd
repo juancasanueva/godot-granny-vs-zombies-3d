@@ -46,6 +46,7 @@ func run():
 		quit(1)
 		return
 	game.start()
+	starting_health()
 	schedule()
 	clown()
 	endless_split()
@@ -57,6 +58,13 @@ func run():
 	await create_timer(0.2).timeout
 	print("New enemies: ", "FAILED" if failed else "OK")
 	quit(int(failed))
+
+func starting_health():
+	var expected = [0, 3, 2, 7, 33, 41, 51, 3, 3, 3, 3, 2, 3, 61, 3, 3, 4, 4, 3, 73]
+	reset()
+	for kind in range(1,expected.size()):
+		var enemy = put(kind,Vector3.ZERO)
+		check(enemy.hp == expected[kind], "Starting HP for zombie type %d" % kind)
 
 func schedule():
 	var debut = [2,3,3,4,4]
@@ -103,9 +111,9 @@ func clown():
 	game.damage(jester,Vector3.RIGHT,20,1)
 	check(game.enemies.size() == 2 and game.remaining == 1,"Clown splits without spending scheduled slots")
 	for child in game.enemies.duplicate():
-		check(child.node.scale.x < jester.node.scale.x and child.hp == 1,"Miniatures are small and fragile")
+		check(child.node.scale.x < jester.node.scale.x and child.hp == 2,"Miniatures are small and fragile")
 		tick(50)
-		game.damage(child,Vector3.FORWARD,1,1)
+		game.damage(child,Vector3.FORWARD,child.hp,1)
 	check(game.enemies.is_empty(),"No recursive splitting")
 
 func endless_split():
@@ -133,7 +141,7 @@ func endless_split():
 		for e in game.enemies.duplicate():
 			seen[e.kind] = true
 			if e.kind == game.CLOWN and not e.small:
-				game.damage(e,Vector3.RIGHT,2,1)
+				game.damage(e,Vector3.RIGHT,e.hp,1)
 		check(game.enemies.size() <= limit,"Splits respect the live cap during a boss wave")
 		if game.enemies.size() >= limit-1:
 			game.clear_round()
@@ -201,7 +209,7 @@ func medic():
 	var far = put(3,Vector3(0,0,8))
 	var full = put(1,Vector3(-2,0,-5))
 	var armored = put(game.ARMORED,Vector3(1,0,-6))
-	armored.hp = 1.5
+	armored.hp = game.LIFE[game.ARMORED]-0.5
 	for e in [healer,patient,far]:
 		game.damage(e,Vector3.RIGHT,1,1)
 	tick(110)

@@ -7,7 +7,14 @@ const TITLE_CENTER = Vector3(0,0,-2.36)
 const ZOOM_STEP = 0.05
 const MAX_ZOOM_OUT = 1.25
 const District = preload("res://district.gd")
-const WAVE_SETS = [[7,11,15,20,11],[9,14,19,24,15],[12,17,23,29,17],[14,20,26,32,22],[16,22,29,35,25]]
+# Each district ends with a smaller escort and a solo boss.
+const WAVE_SETS = [
+	[7,11,15,20,11],
+	[9,14,19,24,27,15],
+	[12,17,23,29,32,35,17],
+	[14,20,26,32,35,38,41,22],
+	[16,22,29,35,38,41,44,47,25],
+]
 var level := 0
 var district
 var WAVES = WAVE_SETS[0]
@@ -40,7 +47,7 @@ const BLAST_RADIUS = 2.85
 const GOLD_TIME = 14.0
 const BOSSES = [GARDENER,BIG_JOE,UNDERTAKER,FOREMAN,RINGMASTER]
 const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98, 1.54, 1.03, 1.12, 0.97, 1.09, 1.16]
-const LIFE = [0, 2, 1, 6, 32, 40, 50, 2, 2, 2, 2, 1, 2, 60, 2, 2, 3, 3, 2, 72]
+const LIFE = [0, 3, 2, 7, 33, 41, 51, 3, 3, 3, 3, 2, 3, 61, 3, 3, 4, 4, 3, 73]
 const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41, 0.82, 0.84, 0.87, 0.84, 0.84, 1.38]
 const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38, 12, 12, 18, 12, 14, 40]
 const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300, 20, 25, 30, 30, 25, 350]
@@ -661,6 +668,8 @@ func approach():
 			spawn(summon_spot(-NEAR.rotated(Vector3.UP,1.02),5.6),BOSSES[index])
 			shake = 0.24
 		return
+	# Longer campaigns grow the horde, not the spawn rate. Stage 5 is the boss escort.
+	var stage = 5 if has_boss else mini(wave,4)
 	# Rotate alternate approaches around Granny, even on the far side of the loop.
 	var count = 1
 	var population = enemies.size()
@@ -670,8 +679,8 @@ func approach():
 			if e.kind == CLOWN and not e.small:
 				population += 1
 		count = endless.batch_size(wave,population)
-	elif wave >= 3 and remaining % 5 == 0:
-		count = wave - 1
+	elif stage >= 3 and remaining % 5 == 0:
+		count = stage - 1
 	var angle = rng.randf_range(0,TAU)
 	for i in mini(count,remaining - int(has_boss)):
 		if endless.active and population >= endless.LIVE_LIMIT:
@@ -688,38 +697,38 @@ func approach():
 			if kind == CLOWN and population+2 > endless.LIVE_LIMIT:
 				kind = 1
 			population += 2 if kind == CLOWN else 1
-		elif wave >= 3 and remaining%5 == 0:
+		elif stage >= 3 and remaining%5 == 0:
 			kind = 3
-		elif wave in [2,3,4] and (remaining == 6 or (wave == 4 and remaining == 9)):
+		elif stage in [2,3,4] and (remaining == 6 or (stage == 4 and remaining == 9)):
 			kind = DOG
-		elif wave >= 2 and remaining%3 == 0:
+		elif stage >= 2 and remaining%3 == 0:
 			kind = 2
 		# Replace walkers only, leaving the boss waves and their HP budgets intact.
-		elif wave in [2,3,4] and (remaining == 8 or (wave == 4 and remaining == 19)):
+		elif stage in [2,3,4] and (remaining == 8 or (stage == 4 and remaining == 19)):
 			kind = SPITTER
-		elif wave in [3,4] and (remaining == 13 or (wave == 4 and remaining == 4)):
+		elif stage in [3,4] and (remaining == 13 or (stage == 4 and remaining == 4)):
 			kind = DISCO
-		elif wave in [2,3,4] and remaining == 7:
+		elif stage in [2,3,4] and remaining == 7:
 			kind = EXPLODER
-		elif wave in [3,4] and remaining == 14:
+		elif stage in [3,4] and remaining == 14:
 			kind = ARMORED
-		elif wave == 3 and remaining == 11:
+		elif stage == 3 and remaining == 11:
 			kind = GOLDEN
-		elif (wave == 2 and remaining == 4) or (wave == 4 and remaining == 2):
+		elif (stage == 2 and remaining == 4) or (stage == 4 and remaining == 2):
 			kind = CLOWN
-		elif (wave == 3 and remaining == 4) or (wave == 4 and remaining == 11):
+		elif (stage == 3 and remaining == 4) or (stage == 4 and remaining == 11):
 			kind = SCREAMER
-		elif (wave == 3 and remaining == 2) or (wave == 4 and remaining == 1):
+		elif (stage == 3 and remaining == 2) or (stage == 4 and remaining == 1):
 			kind = BURROWER
-		elif wave == 4 and remaining == 17:
+		elif stage == 4 and remaining == 17:
 			kind = MEDIC
-		elif wave == 4 and remaining == 16:
+		elif stage == 4 and remaining == 16:
 			kind = MIME
 		if kind == GOLDEN:
 			spot = summon_spot(RIGHT.rotated(Vector3.UP,angle),5.2)
 		spawn(spot,kind)
 		angle += 2.4
-	delay = endless.interval(wave,level) if endless.active else (1.54-wave*0.179)*(1.0-0.1*level)
+	delay = endless.interval(wave,level) if endless.active else (1.54-stage*0.179)*(1.0-0.1*level)
 
 func ground(p):
 	if district and mode != "title":

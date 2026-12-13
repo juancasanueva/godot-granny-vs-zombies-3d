@@ -48,7 +48,7 @@ func run():
 		check(book.ENTRIES.size() == game.art.CAST.size()-1,"Include every enemy")
 		var arrivals = {
 			14: ["Clown",2], 15: ["Screamer",3], 16: ["Burrower",3],
-			17: ["Medic",4], 18: ["Mime",4], 19: ["The Ringmaster",5],
+			17: ["Medic",4], 18: ["Mime",4], 19: ["The Ringmaster",9],
 		}
 		var seen = []
 		for i in book.ENTRIES.size():
@@ -63,6 +63,9 @@ func run():
 			var entry = book.ENTRIES[i]
 			check(book.index == i and book.model.get_meta("kind") == entry.kind,"Match portrait, model and entry")
 			check(entry.kind > 0 and entry.kind not in seen and entry.behavior and entry.tip,"Each enemy gets distinct advice")
+			if entry.kind in game.BOSSES:
+				var district = game.BOSSES.find(entry.kind)
+				check(entry.wave == game.WAVE_SETS[district].size(),"Show the final wave for %s" % entry.title)
 			if arrivals.has(entry.kind):
 				check([entry.title,entry.wave] == arrivals[entry.kind],"Match first encounter for %s" % entry.title)
 				arrivals.erase(entry.kind)

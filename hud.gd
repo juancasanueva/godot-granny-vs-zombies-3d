@@ -343,10 +343,12 @@ func status():
 		var boss_now = game.wave == next
 		label("BOSS WAVE" if boss_now else "Boss on wave %d" % next,at+Vector2(0,14),17,GOLD if boss_now else PAPER,0)
 	else:
-		var at = Vector2(size.x-84,33)
-		for i in 5:
-			skull(at+Vector2(50-i*25,0),PAPER if i<game.wave else Color("837a88"))
-		label("WAVE  %d / 5" % game.wave,at+Vector2(0,30),18,PAPER,3)
+		var total = game.WAVES.size()
+		var half_width = (total-1)*12.5
+		var at = Vector2(size.x-34-half_width,33)
+		for i in total:
+			skull(at+Vector2(half_width-i*25,0),PAPER if i<game.wave else Color("837a88"))
+		label("WAVE  %d / %d" % [game.wave,total],at+Vector2(0,30),18,PAPER,3)
 	draw_map()
 	if game.mode == "play":
 		draw_mission()
@@ -656,7 +658,7 @@ func _draw():
 			record = "Could not save your record"
 		label(record,center,20,GOLD,4,heavy)
 	else:
-		label("%s      •      Wave %d   /   5      •      %d points" % [district,game.wave,game.score],center-Vector2(0,36),27)
+		label("%s      •      Wave %d   /   %d      •      %d points" % [district,game.wave,game.WAVES.size(),game.score],center-Vector2(0,36),27)
 		var m = game.mission
 		if not m.points.is_empty():
 			var result = "Incomplete" if game.mode != "pause" else "In progress"

@@ -69,7 +69,7 @@ func run():
 	check(low < 0.45 and melon.node.position.y > low and game.score == 0, "Grenade bounces before bursting")
 	game.update_shots(0.2)
 	check(game.shots.is_empty() and game.effects.has_node("Blast") and game.score == 200, "Grenade explodes at the cursor after switching slots")
-	check(near.hp == 2 and buried.hp == 2 and game.loot.items.size() == 2, "Only surfaced zombies in the blast drop loot")
+	check(near.hp == game.LIFE[1] and buried.hp == game.LIFE[1] and game.loot.items.size() == 2, "Only surfaced zombies in the blast drop loot")
 	game.clear_round()
 	# Add the distant target first to catch order-dependent collisions.
 	var far = target(8,0)
@@ -81,7 +81,7 @@ func run():
 	check(game.shots.size() == 1 and game.shots.front().gear == 9, "Auto attack sends a rocket")
 	game.update_shots(0.65)
 	check(game.effects.has_node("Blast") and game.shots.is_empty(), "Rocket explodes on first contact even in a long frame")
-	check(game.score == 400 and far.hp == 2 and brute.hp == 2 and game.health == 100, "Rocket hits each nearby zombie once and spares Granny")
+	check(game.score == 400 and far.hp == game.LIFE[1] and brute.hp == game.LIFE[3]-4 and game.health == 100, "Rocket hits each nearby zombie once and spares Granny")
 	game.clear_round()
 	game.fire(Vector3.RIGHT)
 	game.update_shots(1.5)

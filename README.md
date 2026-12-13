@@ -1,6 +1,6 @@
 # <img src="icon.svg" width="96" height="96" align="middle" alt=""> Granny vs Zombies 3D
 
-Granny has a jar of jam, a helicopter on standby, and five waves of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
+Granny has a jar of jam, a helicopter on standby, and a horde of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
 
 ![Granny vs Zombies 3D title screen showing Granny and three zombies on a rainy street](.github/images/title.png)
 
@@ -76,7 +76,15 @@ godot --path .
 
 On the title screen, select **Zombiepedia** or press **Z** to meet all 19 enemies and bosses. Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
 
-Choose **Play** for five waves per district. Start with **Willow Park** (Normal). Use **Q / R** at the depot to cycle through districts. After Willow Park come **Motor Row** (Hard), **Hollow Hill** (Nightmare), **Downtown** (Chaos), and **Abandoned Carnival** (Mayhem).
+Choose **Play** and use **Q / R** at the depot to select a district. In the current source, each district adds one wave. The **v1.2.0 downloads** still have five waves per district.
+
+| District | Difficulty | Waves | Final boss |
+| --- | --- | ---: | --- |
+| Willow Park | Normal | 5 | The Gardener |
+| Motor Row | Hard | 6 | Big Joe |
+| Hollow Hill | Nightmare | 7 | The Undertaker |
+| Downtown | Chaos | 8 | The Foreman |
+| Abandoned Carnival | Mayhem | 9 | The Ringmaster |
 
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
@@ -119,7 +127,7 @@ In **Play**, press **Tab** or click the mission card at the depot to cycle throu
 | Lights On | Stay by the generator for 1.5 seconds during a blackout to restore streetlights. | $125 |
 | Extraction | Reach the helipad within 22 seconds of starting the run. | $175 |
 
-Completing a mission pays once and recharges Jam Burst. You still need to survive all five waves, even if you reach the helipad. Missing a mission doesn't stop the run. **Endless** has no missions.
+Completing a mission pays once and recharges Jam Burst. You still need to survive every wave, even if you reach the helipad. Missing a mission doesn't stop the run. **Endless** has no missions.
 
 ### Career and achievements
 
@@ -137,7 +145,7 @@ From Willow Park, press **R** three times at the depot to select **Downtown** (C
 
 The other blocks have boarded-up shops, gas stations, and construction sites. When the neon goes dark during a storm, the police and ambulance lights keep flashing.
 
-**The Foreman** closes wave five. When he lifts his fists, step between the orange lanes before the pavement erupts. At half health he marks five lanes instead of three. Back away to give yourself more room.
+**The Foreman** closes Downtown’s final wave. When he lifts his fists, step between the orange lanes before the pavement erupts. At half health he marks five lanes instead of three. Back away to give yourself more room.
 
 ### Abandoned Carnival
 
@@ -145,7 +153,7 @@ Press **Q** once from Willow Park to board for **Abandoned Carnival** (Mayhem). 
 
 Listen for *Last Ride at Midnight*, a music-box waltz that builds as the crowd closes in.
 
-**The Ringmaster** enters at the end of wave five. This giant clown calls two miniature Clowns on arrival and three more at half health. When the pink and gold arrows appear, move sideways. He charges along the marked line and stops to recover.
+**The Ringmaster** enters at the end of the Carnival’s final wave. This giant clown calls two miniature Clowns on arrival and three more at half health. When the pink and gold arrows appear, move sideways. He charges along the marked line and stops to recover.
 
 ### Endless Mode
 
@@ -228,7 +236,7 @@ The game saves cash, owned weapons, ammo, loadout, and perk upgrades in `user://
 
 [street.tscn](street.tscn) is the main scene. [street.gd](street.gd) runs the game loop, [district.gd](district.gd) builds the maps, and [hud.gd](hud.gd) draws the menus and HUD. The [art](art/) directory contains the Blender scripts for the exported [models](models/).
 
-After importing the project, run the five-wave playthrough from the repository root:
+After importing the project, run the five-wave Willow Park playthrough from the repository root:
 
 ```sh
 godot --headless --path . -s tests/play.gd

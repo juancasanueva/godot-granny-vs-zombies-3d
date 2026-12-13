@@ -78,7 +78,7 @@ func run():
 		check(game.enemies.size() == 3 and game.enemies.all(func(e): return e.kind == 1),
 			"Starting a district restores the opening walkers")
 		game.clear_round()
-		game.wave = 5
+		game.wave = game.WAVES.size()
 		game.remaining = 1
 		game.approach()
 		var last = game.enemies.front()

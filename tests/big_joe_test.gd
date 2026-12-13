@@ -23,7 +23,7 @@ func run():
 	game.level = 1
 	game.start()
 	game.clear_round()
-	game.wave = 4
+	game.wave = game.WAVES.size() - 1
 	game.remaining = 0
 	tick(1)
 	while game.remaining > 1:
@@ -40,7 +40,7 @@ func run():
 		game.damage(enemy,Vector3.RIGHT,enemy.hp,1)
 	tick(1)
 	var joe = game.enemies.front()
-	check(joe.kind == 5 and budget+joe.hp == 76, "Big Joe takes the last slot without inflating the wave HP")
+	check(joe.kind == 5 and budget+joe.hp == 91, "Big Joe takes the last slot in the final wave HP budget")
 	if failed:
 		quit(1)
 		return

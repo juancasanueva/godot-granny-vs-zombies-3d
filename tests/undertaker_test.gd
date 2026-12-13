@@ -23,7 +23,7 @@ func run():
 	game.level = 2
 	game.start()
 	game.clear_round()
-	game.wave = 4
+	game.wave = game.WAVES.size() - 1
 	game.remaining = 0
 	tick(1)
 	while game.remaining > 1:
@@ -40,7 +40,7 @@ func run():
 		game.damage(enemy,Vector3.RIGHT,enemy.hp,1)
 	tick(1)
 	var boss = game.enemies.front()
-	check(boss.kind == 6 and boss.hp == 50 and budget+boss.hp == 90, "Keep Hollow Hill's final HP budget")
+	check(boss.kind == 6 and boss.hp == 51 and budget+boss.hp == 107, "Keep Hollow Hill's final HP budget")
 	if failed:
 		quit(1)
 		return
@@ -61,7 +61,7 @@ func run():
 	check(mark.global_position.is_equal_approx(center), "The circle stays where the bell rang")
 	tick(50)
 	check(game.health == 100 and boss.marks.is_empty(), "Leaving the circle avoids damage")
-	game.damage(boss,Vector3.RIGHT,25,1)
+	game.damage(boss,Vector3.RIGHT,ceili(boss.hp*0.5),1)
 	boss.cooldown = 0
 	tick(2)
 	check(boss.marks.size() == 3, "At half health the spell covers three locations")

@@ -19,7 +19,7 @@ func run():
 	game.level = 3
 	game.start()
 	game.clear_round()
-	game.wave = 5
+	game.wave = game.WAVES.size()
 	game.remaining = 1
 	game.approach()
 	var boss = game.enemies.front()
@@ -46,7 +46,7 @@ func run():
 	for i in 70:
 		game.update_enemies(1.0/60)
 	check(game.health == 100 and boss.marks.is_empty(),"Moving between the cracks avoids damage")
-	game.damage(boss,Vector3.RIGHT,game.LIFE[boss.kind]/2,1)
+	game.damage(boss,Vector3.RIGHT,ceili(boss.hp*0.5),1)
 	boss.cooldown = 0.0
 	game.hero.position = boss.node.position+Vector3.LEFT*4.5
 	game.update_enemies(0.01)

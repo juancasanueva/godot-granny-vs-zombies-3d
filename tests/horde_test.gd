@@ -47,12 +47,12 @@ func run():
 	var origin = game.hero.position
 	var front = put(game.ARMORED,origin+Vector3.RIGHT*4)
 	game.damage(front,Vector3.RIGHT,1,1)
-	check(front.hp == 1.5, "Even a one-point frontal hit is halved")
+	check(front.hp == 2.5, "Even a one-point frontal hit is halved")
 	game.damage(front,Vector3.BACK,1,1)
-	check(front.hp == 0.5, "Side hits bypass the plate")
+	check(front.hp == 1.5, "Side hits bypass the plate")
 	var back = put(game.ARMORED,origin+Vector3.RIGHT*5)
 	game.damage(back,Vector3.LEFT,1,1)
-	check(back.hp == 1, "Rear hits deal full damage")
+	check(back.hp == 2, "Rear hits deal full damage")
 	game.clear_round()
 	var first = put(game.EXPLODER,origin+Vector3.RIGHT)
 	var second = put(game.EXPLODER,origin+Vector3.RIGHT*3)
@@ -61,10 +61,10 @@ func run():
 	var buried = put(1,origin+Vector3.RIGHT*2)
 	buried.rising = game.RISE_TIME
 	game.damage(first,Vector3.RIGHT,1,1)
-	check(near.hp == 2 and second.hp == 2 and game.health == 100, "No blast on a nonlethal hit")
+	check(near.hp == game.LIFE[1] and second.hp == game.LIFE[game.EXPLODER] and game.health == 100, "No blast on a nonlethal hit")
 	var score = game.score
-	game.damage(first,Vector3.RIGHT,1,1)
-	check(game.enemies.size() == 2 and near.hp <= 0 and buried.hp == 2 and far.hp == 2,
+	game.damage(first,Vector3.RIGHT,first.hp,1)
+	check(game.enemies.size() == 2 and near.hp <= 0 and buried.hp == game.LIFE[1] and far.hp == game.LIFE[1],
 		"Chain blasts hit nearby surfaced enemies only")
 	check(game.health == 100-game.CONTACT_DAMAGE[game.EXPLODER], "Nearby Granny takes blast damage")
 	game.damage(second,Vector3.RIGHT,2,1)

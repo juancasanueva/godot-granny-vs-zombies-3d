@@ -72,7 +72,7 @@ func run():
 		game.spawn(Vector3(1,0,0),1)
 		game.enemies[0].rising = 0
 		game.step(0.01,Vector2.ZERO,true,true)
-		check(game.shots.is_empty() and game.enemies[0].hp == 2 and game.cooldown <= 0 and shop.ammo_left(id) == 0, "Empty weapon cannot attack")
+		check(game.shots.is_empty() and game.enemies[0].hp == game.LIFE[1] and game.cooldown <= 0 and shop.ammo_left(id) == 0, "Empty weapon cannot attack")
 		shop.choose(id)
 		check(shop.ammo_left(id) == 0, "Re-equipping cannot refill")
 	game.burst()

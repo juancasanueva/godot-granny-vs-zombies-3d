@@ -20,9 +20,9 @@ func clear_minis(boss,count):
 	var children = game.enemies.filter(func(e): return e.node != boss.node)
 	check(children.size() == count and game.remaining == 0,"Summon the right number without spending wave slots")
 	for e in children:
-		check(e.kind == game.CLOWN and e.small and e.hp == 1 and e.node.scale.x < boss.node.scale.x*0.5,
+		check(e.kind == game.CLOWN and e.small and e.hp == 2 and e.node.scale.x < boss.node.scale.x*0.5,
 			"Only miniature Clowns answer the call")
-		game.damage(e,Vector3.RIGHT,1,1)
+		game.damage(e,Vector3.RIGHT,e.hp,1)
 	check(game.enemies.size() == 1,"Summoned Clowns do not split")
 
 func run():
@@ -41,7 +41,7 @@ func run():
 	game.start()
 	check(game.District.LEVELS[4].title == "Abandoned Carnival","Board the fifth district")
 	game.clear_round()
-	game.wave = 5
+	game.wave = game.WAVES.size()
 	game.remaining = 1
 	game.approach()
 	var boss = game.enemies.front()
@@ -65,7 +65,7 @@ func run():
 	check(game.health == game.max_health and boss.node.position.x > 1 and absf(boss.node.position.z) < 0.01,
 		"A sidestep dodges the committed charge")
 	check(boss.recovery > 0 and not boss.lane.visible,"Recover after overshooting")
-	game.damage(boss,Vector3.LEFT,game.LIFE[boss.kind]/2,1)
+	game.damage(boss,Vector3.LEFT,ceili(boss.hp*0.5),1)
 	boss.node.position = Vector3.LEFT*5
 	game.hero.position = Vector3.ZERO
 	for i in 200:

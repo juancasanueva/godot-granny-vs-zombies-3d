@@ -83,7 +83,7 @@ func run():
 	game.start()
 	check(pane.hp == 2 and pane.node.visible and map.grid.is_point_solid(cell),"Replay repairs glass and collision")
 	game.clear_round()
-	game.wave = 5
+	game.wave = game.WAVES.size()
 	game.remaining = 1
 	game.approach()
 	check(game.enemies[0].kind == game.FOREMAN,"The Foreman closes the Downtown campaign")

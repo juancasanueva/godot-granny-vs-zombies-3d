@@ -57,7 +57,7 @@ func run():
 		game.update_shots(0.25)
 		check(game.shots.is_empty() and game.effects.has_node("Blast"),"A crossing shot triggers a blast")
 		check(not game.enemies.has(near) and game.score==100,"Nearby kill awards score once")
-		check(heavy.hp==2 and far.hp==2 and buried.hp==2 and game.health==100,"Only exposed nearby zombies take four damage")
+		check(heavy.hp==game.LIFE[3]-4 and far.hp==game.LIFE[1] and buried.hp==game.LIFE[1] and game.health==100,"Only exposed nearby zombies take four damage")
 		check(not map.grid.is_point_solid(cell) and map.constrain(at).is_equal_approx(at),"Detonation opens the path")
 		game.explode(8,at,Vector3.RIGHT)
 		check(game.score==450,"Destroyed drum cannot detonate again")

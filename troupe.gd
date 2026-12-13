@@ -5,7 +5,7 @@ const CALL_RADIUS = 8.0
 const HEAL_RADIUS = 4.5
 const DIVE = 0.36
 const TUNNEL = 0.72
-const MINI_HP = 1
+const MINI_HP = 2
 
 func setup(game, e):
 	match e.kind:
