@@ -2,35 +2,34 @@
 
 Granny has a jar of jam, a helicopter on standby, and a horde of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
 
-**[Download v1.3.0](#prebuilt-downloads)** · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source)
+**[Download v1.4.0](#prebuilt-downloads)** · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source)
 
 ![Granny vs Zombies 3D main menu with Play, Endless, Career, Settings, Zombiepedia and About buttons](.github/images/title.png)
 
-**New in the source build:** [Deadwater Beach](#deadwater-beach) brings the campaign to seven districts and 56 waves. [Run from source](#run-from-source) to play it. The v1.3.0 downloads end at Central Station.
+## Play v1.4.0
 
-## Play v1.3.0
+**The tide is coming in.** [Deadwater Beach](#deadwater-beach) adds 11 waves to the campaign, bringing the total to **seven districts and 56 waves**. From Willow Park, press **Q** once at the depot to head straight to the beach.
 
-**The last train is still running.** In [Central Station](#central-station), listen for the horn, lead the horde onto the tracks and slip into an underpass. Face **The Conductor** on wave ten. The campaign now spans **six districts and 45 waves**, from five in Willow Park to ten at the station.
-
-- **Bring a [companion](#companions).** Take the Dog, Cat, Drone or Medic into either mode. Each has a different job, three upgrade tiers and a choice of colors.
-- **Meet [five new zombies](#new-enemies).** The Spider crawls under the crowd, the Thief runs off with your cash, and the Necromancer brings fallen enemies back. Watch for the Firefighter and the teleporting Magician, too.
-- **Take two [missions](#optional-missions) at once.** Escort survivors to safety, earn a daily bonus and use overtime to finish a contract after the last wave.
-- **[Go inside](#exploring-buildings).** Open garage doors, break windows, search cupboards and move furniture to uncover hidden supplies. Zombies can follow you in.
-- **Beat your [personal bests](#career-and-achievements).** Track survival time, favorite equipment, district completion and defeats by zombie type.
-
-Storms now bend the grass, blow leaves across wet streets and light up rooftops. The camera starts at its widest view. Scroll in for a closer look.
+- **Watch the crossings.** High tide cuts off shortcuts for Granny and the horde. When the water recedes, look for treasure chests along the banks.
+- **Make your own escape route.** Push loungers into gaps, send surfboards through a crowd or break a hotel window to slip into the lobby.
+- **Meet the [beach crew](#new-enemies).** Dodge the Surfer, listen for the Lifeguard’s whistle and face **The Captain** on wave 11.
+- **Listen to the Cherry Chainsaw.** Its motor now revs up, runs continuously while you hold the button and winds down when you let go.
 
 ### Prebuilt downloads
 
-Each download includes all six campaign districts and Endless Mode. You don't need Godot or Blender to play.
+Each download includes all seven campaign districts and Endless Mode. You don't need Godot or Blender to play.
 
-- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.3.0/Granny-vs-Zombies-3D-v1.3.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
-- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.3.0/Granny-vs-Zombies-3D-v1.3.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
-- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.3.0/Granny-vs-Zombies-3D-v1.3.0-macos-arm64.zip)** — The ZIP contains `Granny vs Zombies 3D.app`. This build is signed with a Developer ID and **notarized by Apple**, so it opens without Gatekeeper warnings.
+- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/Granny-vs-Zombies-3D-v1.4.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
+- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/Granny-vs-Zombies-3D-v1.4.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
+- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/Granny-vs-Zombies-3D-v1.4.0-macos-arm64.zip)** — The ZIP contains `Granny vs Zombies 3D.app`. This build is ad-hoc signed and has not been notarized by Apple.
 
-[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.3.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.3.0/SHA256SUMS.txt)
+[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.4.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/SHA256SUMS.txt)
 
 ## Gameplay
+
+<a href=".github/images/deadwater-beach.png"><img src=".github/images/deadwater-beach.png" alt="Granny faces a Surfer and a Lifeguard on the sand beside a lifeguard tower and an ice cream stand"></a>
+
+**Deadwater Beach** · On wave four, Granny has a Surfer on one side and a Lifeguard on the other. The spare surfboard at her feet can knock them down.
 
 <a href=".github/images/central-station.png"><img src=".github/images/central-station.png" alt="The express passes the clock hall as a Necromancer, a Spider Zombie and a Firefighter close in on Granny beside a blue-lit underpass"></a>
 
@@ -122,7 +121,7 @@ Choose **Play** and use **Q / R** at the depot to select a district. Each distri
 | Downtown | Chaos | 8 | The Foreman |
 | Abandoned Carnival | Mayhem | 9 | The Ringmaster |
 | [Central Station](#central-station) | Last Stop | 10 | The Conductor |
-| [Deadwater Beach](#deadwater-beach) (source only) | High Tide | 11 | The Captain |
+| [Deadwater Beach](#deadwater-beach) | High Tide | 11 | The Captain |
 
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
@@ -227,7 +226,7 @@ Listen for *Last Ride at Midnight*, a music-box waltz that builds as the crowd c
 
 ### Central Station
 
-From Willow Park, press **Q** twice in the source build or once in v1.3.0 to reach **Central Station**. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
+From Willow Park, press **Q** twice to reach **Central Station**. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
 
 When you hear the station announcement, look for arrows along the rails. The horn sounds one second before the express enters. Lead the horde onto the marked track: trains take out ordinary zombies, but spare Granny, bosses and anyone underground.
 
@@ -235,7 +234,7 @@ On **wave 10**, **The Conductor** calls a train and summons three passengers. At
 
 ### Deadwater Beach
 
-In the source build, press **Q** once from Willow Park to reach **Deadwater Beach** in Play or Endless. Look for the beachfront hotels and abandoned seafood restaurants.
+Press **Q** once from Willow Park to reach **Deadwater Beach** in Play or Endless. Look for the beachfront hotels and abandoned seafood restaurants.
 
 Walk into a striped beach ball to kick it, or send a surfboard or ice cream cart through a crowd to knock zombies down. Push a lounger across a gap for a temporary barricade. Knock over an umbrella and the wind can roll it away.
 
@@ -273,10 +272,12 @@ The theme picks up a driving rhythm as zombies close in, adds a third layer for 
 
 ### New enemies
 
-The **Spider Zombie**, **Firefighter**, **Thief**, **Magician** and **Necromancer** join the roster in v1.3.0. The table shows when each specialist can first appear in Play and Endless.
+The **Surfer** and **Lifeguard** join the horde at [Deadwater Beach](#deadwater-beach). Open the Zombiepedia with **Z** on the title screen to see each enemy up close.
 
 | First wave | Enemy | What to watch for |
 | --- | --- | --- |
+| 1 | Surfer | Sidestep the board when the Surfer lines up a charge. |
+| 2 | Lifeguard | The whistle speeds up nearby zombies. Watch for the red visor. |
 | 2 | Clown | Zigzags, then splits into two little Clowns when defeated. Leave room to back away. |
 | 2 | Spider Zombie | Crawls quickly toward Granny. Watch for it under the crowd and keep moving. |
 | 3 | Screamer | Takes a deep breath before calling nearby zombies into a rush. Stop it before it shrieks. |
@@ -364,7 +365,7 @@ Godot signs macOS exports ad hoc, and Gatekeeper blocks those. [scripts/release-
 2. Run the script:
 
    ```sh
-   VERSION=1.3.0 \
+   VERSION=1.4.0 \
    ASC_KEY_PATH=~/.private_keys/AuthKey_XXXXXXXXXX.p8 ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=<issuer-uuid> \
    scripts/release-macos.sh path/to/export
    ```
