@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Fade = preload("res://foreground_fade.gd")
+
 # Match the ribbon windows on the hotel shell in art/block/beach.py.
 const FRONT = 2.6
 const SPAN = 1.94
@@ -93,11 +95,11 @@ func sight_lines(hero,_camera):
 		var fade = 1.0 if reveal else (0.99 if room.hotel.faded else 0.0)
 		if not is_equal_approx(room.shell.transparency,fade):
 			for part in room.hotel.parts:
-				part.transparency = fade
+				Fade.apply(part,fade)
 
 func reset(map):
 	glazing.reset(map)
 	for room in glazing.rooms:
 		room.hotel.faded = false
 		for part in room.hotel.parts:
-			part.transparency = 0.0
+			Fade.apply(part,0.0)

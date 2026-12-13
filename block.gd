@@ -1,5 +1,7 @@
 extends "res://shapes.gd"
 
+const Fade = preload("res://foreground_fade.gd")
+
 const KIT := preload("res://models/block/neighborhood.glb")
 const COTTAGES := ["CottageBlue", "CottageOak", "CottageRed"]
 const LOT := 8.86
@@ -113,7 +115,7 @@ func set_power(powered: bool):
 	for fixture in streetlights:
 		fixture.light.visible = powered
 		# The mesh is shared across scenes; darken only this instance's glass.
-		fixture.mesh.set_surface_override_material(fixture.surface,null if powered else unlit_glass)
+		Fade.set_glass(fixture.mesh,fixture.surface,null if powered else unlit_glass)
 
 
 func _wire_porch(house: MeshInstance3D, bulb: OmniLight3D):

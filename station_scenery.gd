@@ -113,5 +113,6 @@ func step(time,dt,flicker := true):
 		var phase = time+i*1.14 if flicker else 0.0
 		var dip = fposmod(phase,4.7)
 		var energy = 0.18 if dip>4.38 and dip<4.53 else 1.53+0.21*sin(phase*12)
-		boards[i].label.modulate = Color(energy,energy*0.69,energy*0.21)
+		var label = boards[i].label
+		label.modulate = Color(energy,energy*0.69,energy*0.21,label.modulate.a)
 		boards[i].glow.light_energy = energy*1.36

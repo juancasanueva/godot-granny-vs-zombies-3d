@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Fade = preload("res://foreground_fade.gd")
+
 const KIT = preload("res://models/block/props.glb")
 const COLORS = ["ff252a","ffb413","36ff8a"]
 var cones := []
@@ -208,15 +210,16 @@ func _sight_lines(game):
 				var across = absf(cap.dot(game.RIGHT))
 				var height = absf(cap.y-ray.y*depth/ray.dot(game.NEAR))
 				fade = maxf(fade,(1.-smoothstep(0.66,1.24,across))*(1.-smoothstep(1.0,1.66,height)))
-		pole.transparency = 0.85*fade
+		Fade.apply(pole,0.85*fade)
 		if sign_text.has(pole):
-			sign_text[pole].transparency = pole.transparency
+			Fade.apply(sign_text[pole],pole.transparency)
 	for span in wires:
 		var t = (span.position.z-eye.z)/ray.z
 		var local = eye+ray*t-span.position
 		var u = local.x/(span.scale.x*14.0)
 		var y = 5.53-2.36*u*(1.0-u)
-		span.transparency = 0.84*(1.-smoothstep(1.35,2.12,absf(y-local.y))) if t>0 and t<1 and u>-0.15 and u<1.15 else 0.
+		var crosses = t>0 and t<1 and u>-0.15 and u<1.15
+		Fade.apply(span,0.84*(1.-smoothstep(1.35,2.12,absf(y-local.y))) if crosses else 0.)
 
 func _swings(map, at):
 	var frame = map._place("SwingFrame",at.x,at.y,0.124)

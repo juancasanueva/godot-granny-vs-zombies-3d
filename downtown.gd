@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Fade = preload("res://foreground_fade.gd")
+
 const KITS = [
 	preload("res://models/block/retail.glb"),
 	preload("res://models/block/worksites.glb"),
@@ -161,7 +163,7 @@ func wire_beacons(map, car):
 func sight_lines(hero, camera):
 	for b in buildings:
 		var blocked = b.bounds.intersects_segment(hero+Vector3.UP,camera) != null
-		b.mesh.transparency = 0.87 if blocked else 0.0
+		Fade.apply(b.mesh,0.87 if blocked else 0.0)
 	for room in rooms:
 		var blocked = room.bounds.intersects_segment(hero+Vector3.UP,camera) != null
 		Shop.cutaway(room,blocked,hero)

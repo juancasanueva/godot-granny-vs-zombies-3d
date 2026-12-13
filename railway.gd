@@ -1,5 +1,7 @@
 extends "res://shapes.gd"
 
+const Fade = preload("res://foreground_fade.gd")
+
 # Each line runs east/west. Its x coordinate marks the pedestrian tunnel.
 const LINES = [Vector2(8,-9), Vector2(-8,-47)]
 const SPEED = 25.0
@@ -110,7 +112,8 @@ func sight_lines(hero: Vector3,camera: Vector3):
 		for car in train.get_children():
 			var half = Vector3(4.3,1.85,1.7)
 			var bounds = AABB(car.global_position+Vector3.UP*1.65-half,half*2)
-			car.transparency = 0.78 if bounds.intersects_segment(hero+Vector3.UP,camera) != null else 0.0
+			var blocked = bounds.intersects_segment(hero+Vector3.UP,camera) != null
+			Fade.apply(car,0.78 if blocked else 0.0)
 
 func call_train(game):
 	if train.visible or warning > 0:

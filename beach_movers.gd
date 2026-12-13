@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Fade = preload("res://foreground_fade.gd")
+
 const BED_HALF = Vector2(.78,1.31)
 const FLAT = Vector3(1,0,1)
 const DRAG = {Flamingo=3.0,Surfboard=4.8,IceCart=2.35,Umbrella=5.8,Suitcase=7.6}
@@ -58,7 +60,7 @@ func _restore(item):
 	item.root.show()
 	item.root.transform = Transform3D(Basis(Vector3.UP,item.yaw),item.home)
 	item.model.transform = Transform3D.IDENTITY
-	item.model.transparency = 0.
+	Fade.apply(item.model,0.)
 	item.speed = Vector3.ZERO
 	item.height = 0.
 	item.lift = 0.
@@ -196,7 +198,7 @@ func step(game,dt,motion):
 			continue
 		var away = (item.root.position-next)*FLAT
 		if item.mover in ["Umbrella","IceCart"]:
-			item.model.transparency = .78*(1.-smoothstep(1.1,2.4,away.length()))
+			Fade.apply(item.model,.78*(1.-smoothstep(1.1,2.4,away.length())))
 		if item.ball or item.mover=="Surfboard":
 			if _current(game,item,dt):
 				continue

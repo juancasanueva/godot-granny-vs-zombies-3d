@@ -3,6 +3,7 @@ extends "res://carnival_art.gd"
 var attractions := []
 var foreground := []
 var powered := true
+var cutaway = preload("res://foreground_fade.gd").new()
 
 func _ride(map, kind, at, half, height, hp, variant := 0):
 	var node = group(map.street,Vector3(at.x,0.124,at.y))
@@ -114,6 +115,7 @@ func step(time,dt):
 		for i in circuits.size():
 			var t = fposmod(time+i*0.62,3.7)
 			circuits[i].emission_energy_multiplier = 0.1 if t>3.44 and t<3.56 else 2.8+0.6*sin(time*6+i)
+			cutaway.sync_bulb(circuits[i])
 
 func set_power(on):
 	powered = on
@@ -123,6 +125,7 @@ func set_power(on):
 		label.visible = on
 	for circuit in circuits:
 		circuit.emission_enabled = on
+		cutaway.sync_bulb(circuit)
 
 func sight_lines(hero,camera):
 	for prop in foreground:
@@ -132,7 +135,7 @@ func sight_lines(hero,camera):
 		if blocked != prop.faded:
 			prop.faded = blocked
 			for part in prop.parts:
-				part.transparency = 0.87 if blocked else 0.
+				cutaway.attraction(part,blocked)
 
 func first_hit(start,end,closest):
 	var distance = start.distance_squared_to(closest.point) if closest else INF
@@ -181,7 +184,7 @@ func reset(map):
 	for prop in foreground:
 		if prop.faded:
 			for part in prop.parts:
-				part.transparency = 0
+				cutaway.attraction(part,false)
 			prop.faded = false
 	set_power(true)
 	step(0.,0.)
