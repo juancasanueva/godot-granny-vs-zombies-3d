@@ -392,6 +392,7 @@ func start():
 		district.build_level(self,level)
 	district.street.show()
 	district.traffic.reset(district)
+	district.interiors.reset(district)
 	BOUNDS = Vector3(district.extent.x+district.EDGE,0,district.extent.y*2+district.EDGE)
 	WAVES = WAVE_SETS[level]
 	if endless.active:
@@ -523,7 +524,7 @@ func _unhandled_input(event):
 		else:
 			visit_depot()
 	elif mode == "play" and binds.matches("interact",event):
-		if not loot.open_nearby(self):
+		if not loot.open_nearby(self) and not district.interiors.interact(self):
 			burst()
 	elif mode == "play" and binds.matches("burst",event):
 		burst()
@@ -590,7 +591,7 @@ func face_target(dt: float, auto: bool, shoot_now: bool):
 			if e.rising > 0:
 				continue
 			var toward = e.node.position-hero.position
-			if toward.length_squared() < best:
+			if toward.length_squared() < best and not district.interiors.blocked(hero.position,e.node.position):
 				best = toward.length_squared()
 				direction = toward
 	else:
@@ -643,6 +644,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 		if e.kind == MIME and e.wall.active:
 			travel = e.wall.constrain(hero.position,hero.position+travel)-hero.position
 	district.traffic.step(self,dt,travel)
+	district.interiors.step(self,dt,travel)
 	hero.position = district.constrain(hero.position + travel)
 	hero.position.y = ground(hero.position)
 	loot.step(self,dt)
@@ -824,6 +826,7 @@ func track(dt):
 		focus += Vector3.UP*4.6*reveal
 		span += 8.5*reveal
 	frame_camera(focus,NEAR,30.0,span,1.25)
+	district.interiors.sight_lines(hero.position,camera.position)
 	if district.city:
 		district.city.sight_lines(hero.position,camera.position)
 	elif district.carnival:
@@ -1271,7 +1274,7 @@ func update_enemies(dt):
 			var sep = z.position - other.node.position
 			if sep.length_squared() < 1.21:
 				move += sep.normalized()*(1.1-sep.length())*5
-		if not fleeing and d.length() < CONTACT_RANGE[e.kind] and shield <= 0:
+		if not fleeing and d.length() < CONTACT_RANGE[e.kind] and shield <= 0 and not district.interiors.blocked(z.position,hero.position):
 			if e.kind == THIEF:
 				night.steal(self,e)
 				move = flee(e,d)*PACE[THIEF]
@@ -1310,7 +1313,7 @@ func sweep(gear, reach):
 		if delta.length_squared() > reach*reach:
 			continue
 		var direction = delta.normalized() if not delta.is_zero_approx() else aim
-		if aim.dot(direction) >= 0.6:
+		if aim.dot(direction) >= 0.6 and not district.interiors.blocked(hero.position,e.node.position):
 			spray(hero.position+Vector3.UP*1.16+delta*0.72,"+ffbc35",5)
 			damage(e,direction,1,gear)
 			shake = maxf(shake,0.07)
@@ -1318,6 +1321,8 @@ func sweep(gear, reach):
 func fire(dir, radial := false, aim_distance := 6.0):
 	# Keep the point-blank hit path independent from the longer animated prop.
 	var origin = hero.position+Vector3.UP*1.07+dir*0.52
+	if district.interiors.blocked(hero.position,hero.position+dir*0.52):
+		origin = hero.position+Vector3.UP*1.07
 	var ball = art.group(self,origin)
 	var id = 1 if radial else armory.current()
 	if id == armory.MELON:

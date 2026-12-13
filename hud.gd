@@ -153,7 +153,8 @@ func weather():
 	# Integrate the wind so each streak points along its own path.
 	var angle = -atan(0.27+0.055*sin(time*1.35))
 	var drift = 0.27*time-0.055/1.35*cos(time*1.35)
-	for i in rain_count():
+	var sheltered = game.mode in ["play","pause"] and game.district and game.district.interiors.indoor
+	for i in (0 if sheltered else rain_count()):
 		var drop = rain[i]
 		# Near drops fall faster and catch more light than the fine background rain.
 		var depth = drop.z*drop.z
@@ -239,7 +240,7 @@ func controls():
 	for id in ["forward","left","back","right"]:
 		movement.append(binds.label(id))
 	var items = [[" / ".join(movement),"Move"],[binds.label("attack"),"Attack"],
-		[binds.label("auto"),"Auto-attack"],[binds.label("interact"),"Crate / burst"],
+		[binds.label("auto"),"Auto-attack"],[binds.label("interact"),"Interact / burst"],
 		["Wheel","Zoom"],["Esc","Pause"],[binds.label("mute"),"Sound"]]
 	var width = 32.0
 	for item in items:
@@ -409,10 +410,14 @@ func status():
 		draw_circle(pos,36,Color("ba161125"))
 		label(str(ceili(game.jam)),pos,30)
 	var nearby = game.loot.nearby_crate(game.hero.position,true)
-	label(binds.label("burst" if nearby else "interact"),pos+Vector2(0,48),21)
+	var target = game.district.interiors.nearby(game.hero.position) if not nearby else {}
+	label(binds.label("burst" if nearby or target else "interact"),pos+Vector2(0,48),21)
 	draw_set_transform(Vector2.ZERO)
 	if game.mode == "play":
 		crate_feedback(nearby)
+		if target and not target.title.is_empty() and game.health>0:
+			var anchor = game.camera.unproject_position(game.hero.position+Vector3.UP*2.85)
+			interact_prompt(anchor-Vector2(0,18),target.title,MINT)
 	if game.remaining == game.wave_size() and game.delay > 0:
 		var boss_wave = game.endless.active and game.endless.boss_wave(game.wave)
 		label(("BOSS WAVE  %d" if boss_wave else "WAVE  %d") % game.wave,Vector2(size.x/2,122),41,GOLD,7,heavy)
@@ -452,18 +457,26 @@ func crate_feedback(nearby):
 			var center = at-Vector2(0,45+sin(crate.age*4)*3)
 			var above = game.camera.unproject_position(game.hero.position+Vector3.UP*2.9)
 			center.y = minf(center.y,above.y-18)
-			var key = game.settings.bindings.label("interact")
-			var w = heavy.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+20
-			var panel = Rect2(center-Vector2(76+w/2,25),Vector2(152+w,50))
-			pill(panel,GOLD,14)
-			pill(panel.grow(-3),INK,12)
-			pill(Rect2(center-Vector2(64+w/2,15),Vector2(w,30)),GOLD,7)
-			label(key,center-Vector2(64,0),19,INK,0,heavy)
-			label("OPEN CRATE",center+Vector2(w/2+2,0),17,PAPER,0,heavy)
-			draw_colored_polygon(PackedVector2Array([center+Vector2(-9,24),center+Vector2(9,24),center+Vector2(0,34)]),GOLD)
+			interact_prompt(center,"OPEN CRATE",GOLD)
 		else:
 			star(at+Vector2(0,4*sin(crate.age*4)),8+2*sin(crate.age*6),GOLD)
 			star(at+Vector2(10,-6),3,PAPER)
+
+func interact_prompt(center,title,tint):
+	var key = "" if title=="EMPTY" else game.settings.bindings.label("interact")
+	var w = heavy.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+20 if key else 0
+	var width = heavy.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+44+w
+	center.x = clampf(center.x,width/2+6,size.x-width/2-6)
+	center.y = maxf(center.y,32)
+	var panel = Rect2(center-Vector2(width/2,25),Vector2(width,50))
+	pill(panel,tint,14)
+	pill(panel.grow(-3),INK,12)
+	if key:
+		var chip = Rect2(panel.position+Vector2(12,10),Vector2(w,30))
+		pill(chip,tint,7)
+		label(key,chip.get_center(),19,INK,0,heavy)
+	label(title,center+Vector2(w/2,0),17,PAPER,0,heavy)
+	draw_colored_polygon(PackedVector2Array([center+Vector2(-9,24),center+Vector2(9,24),center+Vector2(0,34)]),tint)
 
 func pickup_feedback():
 	var caption = game.mix.station_caption() if game.district.railway else ""
@@ -813,6 +826,11 @@ func draw_map():
 			draw_line(Vector2(x,-map.extent.y),Vector2(x,map.extent.y),tint,width,true)
 		if map.index:
 			draw_line(Vector2(-map.extent.x,0),Vector2(map.extent.x,0),tint,width,true)
+	for room in map.interiors.rooms:
+		var footprint = Rect2(room.floor_area.position-map.center,room.floor_area.size)
+		draw_rect(footprint,INK)
+		draw_rect(footprint.grow(-0.65),Color("477e81"))
+		draw_line(room.at-map.center-Vector2(1.5,0),room.at-map.center+Vector2(1.5,0),MINT,1.9)
 	if map.railway:
 		var rail = map.railway
 		for i in rail.LINES.size():

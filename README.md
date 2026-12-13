@@ -163,9 +163,17 @@ In **Play**, win a district for one star. Earn one extra star for completing at 
 
 Career tracking starts in v1.2.0. Progress saves locally in `user://career.cfg` at wave checkpoints and when you leave a run. Your existing gear and Endless records stay separate.
 
+### Exploring buildings (source build)
+
+Look for the teal house with a red garage northeast of the **Willow Park** fountain or east of the fountain in **Motor Row**’s northern park. Walk through the open front door. The roof cuts away, but the wave keeps going and zombies can follow you inside.
+
+- **E** operates the garage from either side. Clear the doorway before closing it. The bay window also breaks after two hits.
+- Search a lit fridge for health or a cabinet for ammo and cash. Walk over the supplies to collect them. Each container restocks on your next run.
+- Push the red ottoman by walking into it. If you spot brass tracks under a bookcase, slide it aside with **E** and step inside for a hidden cache.
+
 ### Downtown
 
-From Willow Park, press **R** three times at the depot to select **Downtown** (Chaos) in either mode. Look for the police cruiser outside Night Mart. Two hits from the Preserver break a storefront pane, opening a way into the display area for Granny **and** the horde. Explosions can take out several panes at once. Starting a new run restores the glass.
+From Willow Park, press **R** three times at the depot to select **Downtown** (Chaos) in either mode. Look for the police cruiser outside Night Mart. Two hits from the Preserver break a storefront pane, opening a way into the shop for Granny **and** the horde. Explosions can take out several panes at once. All five shops have searchable storage. Check Night Mart for a secret room. Starting a new run restores the glass.
 
 The other blocks have boarded-up shops, gas stations, and construction sites. When the neon goes dark during a storm, the police and ambulance lights keep flashing.
 
@@ -261,7 +269,7 @@ These are the defaults. Remaps apply during runs; depot and menu shortcuts stay 
 | Left mouse button | Hold to attack |
 | Space | Hold to auto-attack the nearest surfaced zombie |
 | 1–4 | Switch loadout slots |
-| E | Open a nearby crate, or use Jam Burst if no crate is in reach |
+| E | Interact with nearby crates, storage, bookcases or garages; otherwise use Jam Burst |
 | Right mouse button | Use Jam Burst |
 | Mouse wheel | Gameplay starts at the widest view. Scroll up to zoom in, down to zoom out. |
 | Esc / P | Pause or resume |

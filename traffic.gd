@@ -10,11 +10,13 @@ var props = preload("res://props.gd").new()
 var oil = preload("res://oil_barrels.gd").new()
 var vehicles = preload("res://vehicles.gd").new()
 var city
+var interiors
 var carnival
 var station
 
 func build(map):
 	city = map.city
+	interiors = map.interiors
 	carnival = map.carnival
 	station = map.station
 	var kit = KIT.instantiate()
@@ -205,7 +207,7 @@ func first_hit(start, end):
 		return station.first_hit(start,end,closest)
 	if carnival:
 		return carnival.first_hit(start,end,closest)
-	return city.first_hit(start,end,closest) if city else closest
+	return interiors.first_hit(start,end,closest)
 
 func projectile_hit(start, end):
 	return oil.projectile_hit(start,end,first_hit(start,end))
@@ -214,8 +216,8 @@ func blast(game,center,radius):
 	vehicles.blast(game,center,radius)
 	if station:
 		station.blast(game,center,radius)
-	if city:
-		city.blast(game,center,radius)
+	if interiors.glass:
+		interiors.glass.blast(game,center,radius)
 	if carnival:
 		carnival.blast(game,center,radius)
 	props.blast(center,radius)
@@ -234,8 +236,10 @@ func hit(game,gate,amount):
 	if gate.has("attraction"):
 		carnival.hit(game,gate,amount)
 		return
+	if gate.has("wall"):
+		return
 	if gate.has("pane"):
-		city.hit(game,gate,amount)
+		interiors.glass.hit(game,gate,amount)
 		return
 	var pos = gate.node.position+Vector3.UP
 	game.spray(pos,"+ffbc35",6)

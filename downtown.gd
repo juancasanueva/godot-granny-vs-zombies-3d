@@ -213,7 +213,7 @@ func hit(game,pane,amount):
 	if pane.hp > 0:
 		game.spray(pos,"+9cffff",5)
 		return
-	_remove(game.district,pane.rect)
+	game.district.remove_block(pane.rect)
 	if pane.has("room"):
 		pane.rail.hide()
 		if not pane.room.open:
@@ -228,16 +228,9 @@ func hit(game,pane,amount):
 			"995536" if wood else "97e9f4")
 		game.effects._add(piece,"chip",1.3,offset*2.3+Vector3(0,2.2,1.2+(i%5)*0.58))
 
-func _remove(map,rect):
-	map.remove_block(rect)
-	# Grid rounding shares edge cells with jambs, panes and furnishings.
-	for obstacle in map.obstacles:
-		if obstacle.intersects(rect.grow(0.2)):
-			map._mark_cells(obstacle,true)
-
 func _reseal(map):
 	for rect in seals:
-		_remove(map,rect)
+		map.remove_block(rect)
 	seals = Shop.closed_areas(rooms)
 	for rect in seals:
 		map.add_block(rect)

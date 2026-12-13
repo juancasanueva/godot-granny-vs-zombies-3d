@@ -17,6 +17,8 @@ var shutter: Node3D
 var _front: Node3D
 var _back: Node3D
 var _opening := false
+var closed: bool:
+	get: return not _opening or not is_equal_approx(shutter.position.y,LIFT)
 
 func build(map, front: Vector2):
 	at = front
@@ -173,8 +175,11 @@ func sight_lines(hero: Vector3,camera: Vector3):
 	var cut = bounds.intersects_segment(hero+Vector3.UP,camera) != null
 	_cutaway(cut,cut and not bounds.has_point(hero+Vector3.UP))
 
+func near_gate(pos: Vector3) -> bool:
+	return gate.grow_individual(0.24,1.34,0.24,1.34).has_point(Vector2(pos.x,pos.z))
+
 func prompt(pos: Vector3) -> String:
-	if not gate.grow_individual(0.24,1.34,0.24,1.34).has_point(Vector2(pos.x,pos.z)):
+	if not near_gate(pos):
 		return ""
 	if not is_equal_approx(shutter.position.y,LIFT if _opening else 0.0):
 		return ""
@@ -215,9 +220,6 @@ func step(game,dt):
 	shutter.scale.y = 1.0-shutter.position.y/2.4
 	if _opening and is_equal_approx(shutter.position.y,LIFT):
 		game.district.remove_block(gate)
-		for rect in game.district.obstacles:
-			if rect.intersects(gate.grow(0.2)):
-				game.district._mark_cells(rect,true)
 
 func reset(map):
 	glazing.reset(map)

@@ -10,6 +10,7 @@ var seat_rect: Rect2
 var slide_area: Rect2
 var secret: Rect2
 var divider: Rect2
+var partition: Node3D
 var track: Rect2
 var shelf: Node3D
 var bookcase: Dictionary
@@ -24,8 +25,19 @@ func build(map, root, front: Vector2, half: float):
 	floor_area = Rect2(at-Vector2(half,7),Vector2(2*half,7)).grow(-0.31)
 	_container(map,root,half-1.28,true)
 	_container(map,root,half-2.85 if half>4 else -1.28,false)
+	# Storage spans the rear wall: no inaccessible gap behind a shifted shelf.
+	var left = -half+2.35 if half>4 else -half-0.38
+	map.obstacles.append(Rect2(at+Vector2(left,-7.38),Vector2(half+0.38-left,2.38)))
 	if half < 4:
 		return
+	var desk = map.group(root,Vector3(left+1.33,0,-5.95))
+	map.box(desk,Vector3(0,0.44,0),Vector3(2.42,0.88,1.0),"7c4237")
+	map.box(desk,Vector3(0,0.91,0),Vector3(2.52,0.09,1.08),"d89459")
+	for x in [-0.59,0.59]:
+		map.box(desk,Vector3(x,0.5,0.52),Vector3(1.11,0.62,0.08),"b96b44")
+		map.box(desk,Vector3(x,0.6,0.6),Vector3(0.35,0.064,0.1),"f8c779")
+		map.tube(desk,Vector3(x,1.14,0),0.17,0.16,0.36,"75b3bc",10)
+		map.tube(desk,Vector3(x,1.33,0),0.17,0.17,0.05,"d1a353",10)
 	_hideaway(map,root,half)
 	# Keep the approach to the front door and the bookcase track clear.
 	slide_area = Rect2(at+Vector2(1.46,-3.18),Vector2(half-2.7,1.93))
@@ -73,15 +85,15 @@ func _container(map,root,x,fridge):
 	var led = map.box(node,Vector3(0,height+0.051,0.39),Vector3(0.44,0.068,0.12),"+80ffbf")
 	units.append({node=node,door=door,led=led,open=false,fridge=fridge,
 		title="SEARCH FRIDGE" if fridge else "SEARCH CABINET"})
-	map.obstacles.append(Rect2(at+Vector2(x-0.94,-7),Vector2(1.88,2.0)))
 
 func _hideaway(map,root,half):
 	var left = -half
-	secret = Rect2(at+Vector2(left,-7),Vector2(3.13,3.37))
-	divider = Rect2(at+Vector2(left+2.35,-7),Vector2(0.78,3.1))
-	track = Rect2(at+Vector2(left+2.35,-4.88),Vector2(3.29,1.25))
+	secret = Rect2(at+Vector2(left-0.38,-7.38),Vector2(3.51,3.75))
+	divider = Rect2(at+Vector2(left+2.35,-7.38),Vector2(0.78,3.48))
+	track = Rect2(at+Vector2(left+2.35,-5.0),Vector2(3.29,1.37))
 	map.obstacles.append(secret)
-	map.box(root,Vector3(left+2.74,1.1,-5.55),Vector3(0.18,2.2,2.91),"643e41")
+	partition = map.group(root,Vector3(left+2.74,0,-5.55))
+	map.box(partition,Vector3.UP*1.1,Vector3(0.18,2.2,2.91),"643e41")
 	var x = left+1.41
 	cache = map.group(root,Vector3(x,0,-5.52))
 	cache.name = "SecretCache"
@@ -166,12 +178,6 @@ func _occupied(game,rect):
 			return true
 	return false
 
-func _remove(map,rect):
-	map.remove_block(rect)
-	for neighbor in map.obstacles:
-		if neighbor.intersects(rect.grow(0.2)):
-			map._mark_cells(neighbor,true)
-
 func _push(game,movement):
 	var p = seat_rect.get_center()
 	var player = Vector2(game.hero.position.x,game.hero.position.z)
@@ -181,7 +187,7 @@ func _push(game,movement):
 	var target = _seat((p+delta).clamp(slide_area.position,slide_area.end))
 	if target == seat_rect or _occupied(game,target):
 		return
-	_remove(game.district,seat_rect)
+	game.district.remove_block(seat_rect)
 	seat_rect = target
 	game.district.add_block(target)
 	var to = target.get_center()-at
@@ -199,10 +205,14 @@ func step(game,dt,movement):
 		travel = minf(1,travel+dt*1.65)
 		shelf.position.x = bookcase.x+SLIDE*smoothstep(0,1,travel)
 		if travel == 1:
-			_remove(game.district,secret)
+			game.district.remove_block(secret)
 			game.district.add_block(divider)
 			bookcase.cover.hide()
+			partition.scale.y = 0.18
 			cache.show()
+	if travel == 1:
+		var cut = secret.grow(0.42).has_point(Vector2(game.hero.position.x,game.hero.position.z))
+		shelf.scale.y = move_toward(shelf.scale.y,0.24 if cut else 1.0,dt*5)
 	if travel == 1 and not claimed:
 		var p = Vector2(game.hero.position.x,game.hero.position.z)
 		if secret.grow(-0.54).has_point(p):
@@ -222,16 +232,18 @@ func reset(map):
 	if not shelf:
 		return
 	if travel > 0:
-		_remove(map,track)
+		map.remove_block(track)
 	if travel == 1:
-		_remove(map,divider)
+		map.remove_block(divider)
 		map.add_block(secret)
 	travel = 0.0
 	claimed = false
 	cache.hide()
 	bookcase.cover.show()
+	partition.scale.y = 1.0
+	shelf.scale.y = 1.0
 	shelf.position.x = bookcase.x
-	_remove(map,seat_rect)
+	map.remove_block(seat_rect)
 	stool.position = seat_origin
 	seat_rect = _seat(at+Vector2(seat_origin.x,seat_origin.z))
 	map.add_block(seat_rect)

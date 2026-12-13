@@ -11,10 +11,6 @@ func check(ok, rule):
 		failed = true
 
 func run():
-	var cottage = load("res://cottage.gd")
-	if not cottage:
-		quit(1)
-		return
 	var game = load("res://street.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
@@ -22,13 +18,7 @@ func run():
 	game.start()
 	game.clear_round()
 	var map = game.district
-	var house
-	if "interiors" in map:
-		house = map.interiors.house
-	else:
-		house = cottage.new()
-		house.build(map,Vector2(-6,-20.5))
-		map._build_grid()
+	var house = map.interiors.house
 	var door = Vector3(house.at.x,0,house.at.y)
 	var camera = door + Vector3(12,10,14)
 	house.sight_lines(door+Vector3.BACK,camera)

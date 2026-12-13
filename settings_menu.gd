@@ -10,7 +10,7 @@ const HELP = ["Camera movement on hits and explosions",
 	"Storm lighting and bright flashes on raindrops",
 	"Show Granny’s one-liners on screen",
 	"Use a larger, high-contrast aiming marker"]
-const ACTIONS = ["Forward","Back","Strafe left","Strafe right","Attack","Auto-attack","Crate / burst",
+const ACTIONS = ["Forward","Back","Strafe left","Strafe right","Attack","Auto-attack","Interact / burst",
 	"Jam Burst","Slot 1","Slot 2","Slot 3","Slot 4","Pause","Mute"]
 const FRAME = Vector2(940,616)
 const DONE = Rect2(706,538,198,54)

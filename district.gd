@@ -12,6 +12,7 @@ const LEVELS = [
 const RADIUS = 12.0
 const BLOCK_INSET = 5.65
 const EDGE = 5.18
+var interiors = preload("res://interiors.gd").new()
 var traffic = preload("res://traffic.gd").new()
 var marks = preload("res://damage_marks.gd").new()
 var index: int
@@ -79,6 +80,7 @@ func build_level(parent, selected):
 		carnival.perimeter(self)
 	elif not station:
 		_perimeter()
+	interiors.build(self)
 	traffic.build(self)
 	_build_grid()
 
@@ -110,6 +112,13 @@ func constrain(pos: Vector3) -> Vector3:
 	var bounds = extent - Vector2.ONE*RADIUS
 	var base = center + (p-center).clamp(-bounds,bounds)
 	p = base + (p-base).limit_length(RADIUS+EDGE)
+	var projected = _project(p)
+	# A spawn inside a shelf can project into its adjoining rear wall.
+	if projected != p and interiors.near_building(p):
+		projected = _project(projected)
+	return Vector3(projected.x,0,projected.y)
+
+func _project(p: Vector2) -> Vector2:
 	for rect in obstacles:
 		if not rect.has_point(p):
 			continue
@@ -119,7 +128,7 @@ func constrain(pos: Vector3) -> Vector3:
 			p.x = rect.end.x if offset.x > 0 else rect.position.x-0.001
 		else:
 			p.y = rect.end.y if offset.y > 0 else rect.position.y-0.001
-	return Vector3(p.x,0,p.y)
+	return p
 
 func _build_grid():
 	var r = (Vector2i(extent)+Vector2i(6,6))*GRID_SCALE
@@ -142,6 +151,10 @@ func add_block(rect: Rect2):
 func remove_block(rect: Rect2):
 	obstacles.erase(rect)
 	_mark_cells(rect,false)
+	# Adjacent obstacles can share edge cells after rounding to the grid.
+	for neighbor in obstacles:
+		if neighbor.intersects(rect.grow(0.2)):
+			_mark_cells(neighbor,true)
 
 func _cell_projection(p: Vector2):
 	return Vector2i((p*GRID_SCALE).round())
