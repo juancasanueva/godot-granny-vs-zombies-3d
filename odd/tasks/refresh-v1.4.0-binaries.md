@@ -10,7 +10,7 @@ S3. “yes, go ahead” Use official Godot 4.7.2 tools and templates, existing A
 ## Tasks
 - T1 S1–S3: inline preflight; delegated long build; verified from d7ed180.
 - T2 S1–S3: signed and notarized; independent release verification (items 2 and 5) passed on all local packages.
-- T3 S2–S3: inline GitHub asset replacement and readback; pending release checks.
+- T3 S2–S3: completed inline, GitHub release 480653847, four downloads verified; disabled/unmanaged review.
 
 ## Log
 L1. since the title has changes, can you replace the binaries for Linux, windows and Mac?
@@ -26,3 +26,7 @@ L9. User supplied the issuer privately. scripts/release-macos.sh completed, stap
     6d56c0965858b593dc00a4d9286c56c478b6ebc576e6b44bcfd45c52c7db7a52
     b73eb69699fafb3030afb60df595e58449441460df5c45e0e2d6569a4f13b243
 L10. Independent archive checks passed: original layouts and file modes, PCK digests, new title, version, Mac signature and smoke test. Preserve the old tag and download names; verify the uploaded bytes against the local hashes.
+L11. T1/T2 evidence commit 8c9242d. Assessment after staging and committed-only assessment both reported high risk (item 5). Native STATUS offered START, which refused the selected lenses as low risk (invalid_request, not_started); no consent or decline issued. Waiting for provider-defect disposition. Verified copies retained in build/refresh-v1.4.0/{originals,packages}. GitHub assets untouched.
+L12. 2026-12-13. “2” — continue without reporting. No report filed. START returned failure/v2 rather than consent/v3, so there is no provider-issued decline invocation. No substitute command or GitHub mutation performed. Local checksums reverified 3/3. T3 requires a published fix or documented maintainer-authorized recovery.
+L13. 2026-12-13. “disable gentle-ai review and replace the binaries” — global mode disabled by explicit request. All four remote digests matched verified local backups before replacement.
+L14. Uploaded and checked staged assets, swapped names, downloaded the four replacements and compared them byte-for-byte; all three SHA-256 checks passed. Removed superseded remote assets after verification. Final release contains exactly the three packages and SHA256SUMS.txt (cc4ad84a60c4d65e09c07614edd2ee182d0ae36f8baba87e254575838ab3d93a). Remote tag remains at e4d13a9, builds from d7ed180. Local originals retained.
