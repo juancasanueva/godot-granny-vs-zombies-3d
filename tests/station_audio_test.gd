@@ -68,8 +68,11 @@ func run():
 	for player in players:
 		check(not player.playing,"Returning to title clears station cues")
 	check(mix.station_caption().is_empty(),"No stale announcement on title")
+	# Audio cleanup runs on real time, not the headless simulation clock.
+	var freed_at := Time.get_ticks_msec()
 	game.queue_free()
 	await process_frame
-	await create_timer(0.2).timeout
+	while Time.get_ticks_msec() - freed_at < 200:
+		await process_frame
 	print("Station audio: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)

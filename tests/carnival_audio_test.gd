@@ -63,8 +63,11 @@ func run():
 	for i in mix.layers.size():
 		check(mix.layers[i].stream == mix.SCORE[i] and not mix.layers[i].stream_paused,"Downtown keeps its original score")
 	game.title()
+	# Audio cleanup runs on real time, not the headless simulation clock.
+	var freed_at := Time.get_ticks_msec()
 	game.queue_free()
 	await process_frame
-	await create_timer(0.2).timeout
+	while Time.get_ticks_msec() - freed_at < 200:
+		await process_frame
 	print("Carnival audio: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
