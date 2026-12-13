@@ -1169,6 +1169,36 @@ func dispatch(boss,delta,dt):
 		district.railway.call_train(self)
 	return 2+boss.calls
 
+func separate_from_granny(e):
+	# Protection prevents damage, not contact. Leave a small margin inside attack reach.
+	if e.rising > 0 or (e.kind in CHARGERS and e.dash > 0 and e.windup <= 0):
+		return
+	var spacing = CONTACT_RANGE[e.kind]-0.02
+	if e.kind == GOLDEN:
+		spacing = 0.8 # Fleeing zombies have no attack range.
+	elif e.kind == CLOWN and e.small:
+		spacing = 0.69
+	var away = e.node.position-hero.position
+	away.y = 0
+	var best_gap = away.length_squared()
+	if best_gap >= spacing*spacing:
+		return
+	away = hero.basis.z if away.is_zero_approx() else away.normalized()
+	# Slide around Granny if the direct correction would put the zombie in a wall.
+	var best = e.node.position
+	for turn in [0,1,-1,2,-2]:
+		var pos = district.constrain(hero.position+away.rotated(Vector3.UP,turn*PI/4)*spacing)
+		var gap = ((pos-hero.position)*Vector3(1,0,1)).length_squared()
+		if gap <= best_gap:
+			continue
+		pos.y = ground(pos)
+		if not district.interiors.blocked(e.node.position,pos):
+			best = pos
+			best_gap = gap
+			if gap >= spacing*spacing-0.0001:
+				break
+	e.node.position = best
+
 func update_enemies(dt):
 	night.age(dt)
 	var reinforcements = 0
@@ -1289,6 +1319,8 @@ func update_enemies(dt):
 	for e in escaped:
 		enemies.erase(e)
 		e.node.queue_free()
+	for e in enemies:
+		separate_from_granny(e)
 	# These are additional enemies, not scheduled slots. Append only after iteration.
 	for i in passengers:
 		var direction = RIGHT.rotated(Vector3.UP,TAU*i/passengers)
@@ -1323,9 +1355,10 @@ func sweep(gear, reach):
 
 func fire(dir, radial := false, aim_distance := 6.0):
 	# Keep the point-blank hit path independent from the longer animated prop.
-	var origin = hero.position+Vector3.UP*1.07+dir*0.52
+	var center = hero.position+Vector3.UP*1.07
+	var origin = center+dir*0.52
 	if district.interiors.blocked(hero.position,hero.position+dir*0.52):
-		origin = hero.position+Vector3.UP*1.07
+		origin = center
 	var ball = art.group(self,origin)
 	var id = 1 if radial else armory.current()
 	if id == armory.MELON:
@@ -1345,7 +1378,9 @@ func fire(dir, radial := false, aim_distance := 6.0):
 	var trail = art.ball(ball,Vector3.ZERO,Vector3(width,width,0.56),tint)
 	trail.rotation.y = atan2(dir.x,dir.z)
 	var offset = Vector3.ZERO if radial else art.muzzle(hero)-origin
-	shots.append({node=ball, velocity=dir*17.0, life=0.95, trail=trail, offset=offset, gear=id, struck=[]})
+	# The first sweep includes the gap between Granny and the visible projectile.
+	shots.append({node=ball, trace_start=center, velocity=dir*17.0,
+		life=0.95, trail=trail, offset=offset, gear=id, struck=[]})
 
 func burst():
 	if jam > 0:
@@ -1502,6 +1537,16 @@ func advance_fizz(shot, dt):
 		shot.smoke = 0.035
 	return false
 
+func shot_entry(start: Vector3, direction: Vector3, e) -> float:
+	var delta = e.node.position-start
+	delta.y = 0
+	var along = delta.dot(direction)
+	if along < 0:
+		return INF
+	var radius = 0.56*e.node.scale.x
+	var gap = radius*radius-(delta-direction*along).length_squared()
+	return INF if gap < 0 else maxf(0,along-sqrt(gap))
+
 func update_shots(dt):
 	for shot in shots.duplicate():
 		if shot.gear in [armory.MELON,armory.FIZZ]:
@@ -1510,43 +1555,49 @@ func update_shots(dt):
 				shot.node.queue_free()
 				shots.erase(shot)
 			continue
-		var barrier = district.traffic.projectile_hit(shot.node.position,shot.node.position+shot.velocity*dt)
-		if barrier:
-			if shot.gear == 5:
-				explode(shot.gear,barrier.point,shot.velocity.normalized())
-			elif barrier.has("drum"):
-				district.traffic.oil.detonate(self,barrier.drum)
-			else:
-				district.traffic.hit(self,barrier.gate,1)
-			shot.node.queue_free()
-			shots.erase(shot)
-			continue
-		shot.node.position += shot.velocity*dt
-		shot.life -= dt
-		shot.trail.position = shot.offset * smoothstep(0.75,0.95,shot.life)
+		var start = shot.trace_start
+		var end = shot.node.position+shot.velocity*dt
+		var direction = shot.velocity.normalized()
+		var barrier = district.traffic.projectile_hit(start,end)
+		var distance = start.distance_to(barrier.point if barrier else end)
+		var target = null
 		# A piercing bolt may remove a target and keep going in the same step.
 		var targets = enemies.duplicate() if shot.gear == 6 else enemies
 		for e in targets:
 			if e.rising > 0 or e.node.get_instance_id() in shot.struck:
 				continue
-			var diff = shot.node.position-e.node.position
-			diff.y = 0
-			if diff.length() > 0.56*e.node.scale.x:
+			var entry = shot_entry(start,direction,e)
+			if entry > distance or (entry == distance and (barrier or target)):
 				continue
-			var direction = shot.velocity.normalized()
-			if shot.gear == 5:
-				explode(shot.gear,e.node.position,direction)
-			else:
-				if shot.gear == 6:
-					shot.struck.append(e.node.get_instance_id())
+			if district.interiors.blocked(start-Vector3.UP,e.node.position):
+				continue
+			if shot.gear == 6:
+				shot.struck.append(e.node.get_instance_id())
 				damage(e,direction,1,shot.gear)
-				if shot.gear == 6:
-					continue
-			shot.life = 0
-			break
-		if shot.life <= 0:
-			shot.node.queue_free()
-			shots.erase(shot)
+			else:
+				target = e
+				distance = entry
+		if target:
+			if shot.gear == 5:
+				explode(shot.gear,target.node.position,direction)
+			else:
+				damage(target,direction,1,shot.gear)
+		elif barrier:
+			if shot.gear == 5:
+				explode(shot.gear,barrier.point,direction)
+			elif barrier.has("drum"):
+				district.traffic.oil.detonate(self,barrier.drum)
+			else:
+				district.traffic.hit(self,barrier.gate,1)
+		else:
+			shot.node.position = end
+			shot.trace_start = end
+			shot.life -= dt
+			shot.trail.position = shot.offset * smoothstep(0.75,0.95,shot.life)
+			if shot.life > 0:
+				continue
+		shot.node.queue_free()
+		shots.erase(shot)
 
 func spray(pos,tint,count):
 	for i in count:
