@@ -33,7 +33,8 @@ const VOICES = [
 	preload("res://audio/undead/19.ogg"), preload("res://audio/undead/20.ogg"),
 	preload("res://audio/undead/21.ogg"), preload("res://audio/undead/22.ogg"),
 	preload("res://audio/undead/23.ogg"), preload("res://audio/undead/24.ogg"),
-	preload("res://audio/undead/25.ogg"),
+	preload("res://audio/undead/25.ogg"), preload("res://audio/undead/26.ogg"),
+	preload("res://audio/undead/27.ogg"), preload("res://audio/undead/28.ogg"),
 ]
 const QUIPS = {
 	"start": [
