@@ -4,7 +4,7 @@ Granny has a jar of jam, a helicopter on standby, and a horde of zombies between
 
 **[Download v1.3.0](#prebuilt-downloads)** · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source)
 
-![Granny vs Zombies 3D title screen showing Granny and three zombies on a rainy street](.github/images/title.png)
+![Granny vs Zombies 3D main menu with Play, Endless, Career, Settings, Zombiepedia and About buttons](.github/images/title.png)
 
 ## Play v1.3.0
 
