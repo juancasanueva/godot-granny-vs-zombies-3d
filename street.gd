@@ -45,6 +45,19 @@ const MEDIC = 17
 const MIME = 18
 const RINGMASTER = 19
 const CONDUCTOR = 20
+const Cast = preload("res://cast.gd")
+const FIREFIGHTER = Cast.FIREFIGHTER
+const SPIDER = Cast.SPIDER
+const MAGICIAN = Cast.MAGICIAN
+const THIEF = Cast.THIEF
+const NECROMANCER = Cast.NECROMANCER
+# Keyed by remaining slots, including the longer campaigns' extra spawns.
+const NIGHT_SLOTS = {
+	2: {5: SPIDER},
+	3: {12: FIREFIGHTER, 1: THIEF, 27: SPIDER},
+	4: {18: NECROMANCER, 12: MAGICIAN, 21: FIREFIGHTER, 24: THIEF, 27: SPIDER},
+}
+var night = preload("res://night_shift.gd").new()
 const CHARGERS = [BIG_JOE,RINGMASTER,CONDUCTOR]
 const MimeWall = preload("res://mime_wall.gd")
 var troupe = preload("res://troupe.gd").new()
@@ -52,11 +65,11 @@ const CRACK_WIDTH = 1.16
 const BLAST_RADIUS = 2.85
 const GOLD_TIME = 14.0
 const BOSSES = [GARDENER,BIG_JOE,UNDERTAKER,FOREMAN,RINGMASTER,CONDUCTOR]
-const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98, 1.54, 1.03, 1.12, 0.97, 1.09, 1.16, 1.2]
-const LIFE = [0, 3, 2, 7, 33, 41, 51, 3, 3, 3, 3, 2, 3, 61, 3, 3, 4, 4, 3, 73, 85]
-const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41, 0.82, 0.84, 0.87, 0.84, 0.84, 1.38, 1.42]
-const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38, 12, 12, 18, 12, 14, 40, 42]
-const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300, 20, 25, 30, 30, 25, 350, 400]
+const PACE = [0.0, 1.02, 2.0, 0.82, 0.94, 1.05, 0.91, 1.0, 1.13, 1.1, 0.82, 3.04, 2.42, 0.98, 1.54, 1.03, 1.12, 0.97, 1.09, 1.16, 1.2, 1.01, 3.55, 1.34, 2.52, 0.88]
+const LIFE = [0, 3, 2, 7, 33, 41, 51, 3, 3, 3, 3, 2, 3, 61, 3, 3, 4, 4, 3, 73, 85, 5, 2, 3, 3, 4]
+const CONTACT_RANGE = [0, 0.84, 0.84, 1.01, 1.46, 1.29, 1.23, 0.84, 0.84, 0.88, 0.94, 0.83, 0, 1.41, 0.82, 0.84, 0.87, 0.84, 0.84, 1.38, 1.42, 0.94, 0.85, 0.84, 0.9, 0.9]
+const CONTACT_DAMAGE = [0, 16, 16, 27, 32, 34, 36, 12, 16, 22, 18, 12, 0, 38, 12, 12, 18, 12, 14, 40, 42, 18, 11, 14, 0, 14]
+const BOUNTY = [0, 10, 15, 35, 150, 200, 250, 20, 20, 25, 30, 15, 100, 300, 20, 25, 30, 30, 25, 350, 400, 30, 15, 30, 20, 35]
 const SPIT_RADIUS = 1.08
 const SPIT_WINDUP = 0.44
 const SPIT_FLIGHT = 0.72
@@ -337,6 +350,7 @@ func use_slot(index):
 		armory.save()
 
 func clear_round():
+	night.clear()
 	companions.clear()
 	sidekick.clear()
 	stations.close(self)
@@ -681,6 +695,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 				finish("won")
 		else:
 			career.wave_done(self)
+			night.clear()
 			wave += 1
 			mix.say("wave")
 			checkpoint()
@@ -692,6 +707,14 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 
 func wave_size():
 	return endless.wave_size(wave,level) if endless.active else WAVES[wave-1]
+
+func horde_size():
+	var population = enemies.size()
+	# Each full-sized clown needs one spare place when it splits into two.
+	for e in enemies:
+		if e.kind == CLOWN and not e.small:
+			population += 1
+	return population
 
 func approach():
 	# Save the last scheduled slot for a solo entrance, not a second victory check.
@@ -706,12 +729,8 @@ func approach():
 	var stage = 5 if has_boss else mini(wave,4)
 	# Rotate alternate approaches around Granny, even on the far side of the loop.
 	var count = 1
-	var population = enemies.size()
+	var population = horde_size() if endless.active else enemies.size()
 	if endless.active:
-		# Each full-sized clown needs one spare place when it splits into two.
-		for e in enemies:
-			if e.kind == CLOWN and not e.small:
-				population += 1
 		count = endless.batch_size(wave,population)
 	elif stage >= 3 and remaining % 5 == 0:
 		count = stage - 1
@@ -735,6 +754,8 @@ func approach():
 			kind = 3
 		elif stage in [2,3,4] and (remaining == 6 or (stage == 4 and remaining == 9)):
 			kind = DOG
+		elif NIGHT_SLOTS.has(stage) and NIGHT_SLOTS[stage].has(remaining):
+			kind = NIGHT_SLOTS[stage][remaining]
 		elif stage >= 2 and remaining%3 == 0:
 			kind = 2
 		# Replace walkers only, leaving the boss waves and their HP budgets intact.
@@ -837,6 +858,8 @@ func add_enemy(pos, kind):
 		enemies.back().merge({escape=GOLD_TIME, glint=0.0})
 	elif kind == MIME:
 		enemies.back().wall = MimeWall.new()
+	elif kind >= FIREFIGHTER:
+		night.setup(self,enemies.back())
 	elif kind >= CLOWN:
 		troupe.setup(self,enemies.back())
 
@@ -1128,6 +1151,7 @@ func dispatch(boss,delta,dt):
 	return 2+boss.calls
 
 func update_enemies(dt):
+	night.age(dt)
 	var reinforcements = 0
 	var clowns = 0
 	var passengers = 0
@@ -1171,12 +1195,19 @@ func update_enemies(dt):
 			continue
 		if e.kind == MEDIC:
 			troupe.tend(self,e,dt)
+		if e.kind == MAGICIAN and night.blink(self,e,d,dt):
+			continue
+		if e.kind == NECROMANCER and night.reanimate(self,e,dt):
+			continue
 		var v: Vector3
-		if e.kind == GOLDEN:
+		var fleeing = e.kind == GOLDEN or (e.kind == THIEF and e.stolen >= 0)
+		if fleeing:
 			e.escape -= dt
 			e.glint -= dt
 			if e.escape <= 0:
 				spray(z.position+Vector3.UP,"+ffde36",18)
+				if e.kind == THIEF and e.stolen > 0:
+					night.notice(self,"THIEF ESCAPED")
 				escaped.append(e)
 				continue
 			if e.glint <= 0:
@@ -1211,7 +1242,7 @@ func update_enemies(dt):
 		if e.kind == UNDERTAKER and haunt(e,dt):
 			continue
 		var reach = 1.0-smoothstep(0.84,1.92,d.length())
-		var stride = 0.1 if e.kind == GOLDEN and v.is_zero_approx() else 0.92
+		var stride = 0.1 if fleeing and v.is_zero_approx() else 0.92
 		art.pose(z,e.phase,stride,0,reach*(0.62+0.38*sin(e.phase*1.5)))
 		if e.kind == DISCO:
 			art.dance(z,e.phase)
@@ -1227,9 +1258,13 @@ func update_enemies(dt):
 			var sep = z.position - other.node.position
 			if sep.length_squared() < 1.21:
 				move += sep.normalized()*(1.1-sep.length())*5
-		if d.length() < CONTACT_RANGE[e.kind] and shield <= 0:
-			strike_granny(e.kind,v)
-			move -= v*35
+		if not fleeing and d.length() < CONTACT_RANGE[e.kind] and shield <= 0:
+			if e.kind == THIEF:
+				night.steal(self,e)
+				move = flee(e,d)*PACE[THIEF]
+			else:
+				strike_granny(e.kind,v)
+				move -= v*35
 		z.position = district.constrain(z.position + move*dt)
 		z.position.y = ground(z.position)
 	for e in escaped:
@@ -1246,6 +1281,7 @@ func update_enemies(dt):
 	for i in clowns:
 		var direction = RIGHT.rotated(Vector3.UP,TAU*i/clowns)
 		troupe.miniature(self,summon_spot(direction,4.4),-1 if i%2 else 1)
+	night.flush(self)
 
 func sweep(gear, reach):
 	sound("buzz")
@@ -1318,12 +1354,16 @@ func detonate_exploder(center: Vector3):
 	for other in enemies.duplicate():
 		var delta = (other.node.position-center)*Vector3(1,0,1)
 		if other.rising <= 0 and delta.length() < BLAST_RADIUS:
-			damage(other,delta.normalized(),3,1)
+			damage(other,delta.normalized(),3,1,true)
 
-func damage(e, direction, amount, gear):
+func damage(e, direction, amount, gear, blast := false):
 	# An earlier hit in the same area attack may already have set off a chain.
 	if e.hp <= 0 or (e.kind == BURROWER and e.rising > 0):
 		return
+	if blast and e.kind == FIREFIGHTER:
+		amount *= 0.25
+		spray(e.node.position+Vector3.UP,"+ffbc35",7)
+		sound("clang")
 	if e.kind == ARMORED and e.node.basis.z.normalized().dot(direction.normalized()) <= -0.5:
 		amount *= 0.5
 		spray(e.node.position+Vector3.UP*1.35-direction*0.48,"+ffe576",7)
@@ -1349,12 +1389,14 @@ func damage(e, direction, amount, gear):
 		effects.detonate(e.node.position,3.0 if e.kind in BOSSES else 1.96)
 		shake = maxf(shake,0.19)
 		sound("boom")
-	var reward = 5 if e.kind == CLOWN and e.small else BOUNTY[e.kind]
-	loot.drop(self,e.node.position,reward,e.kind == GOLDEN)
-	score += reward*10
-	career.defeat(self,e.kind in BOSSES)
-	if health > 0:
-		mix.say("kill")
+	night.defeated(self,e)
+	if not e.get("revived",false):
+		var reward = 5 if e.kind == CLOWN and e.small else BOUNTY[e.kind]
+		loot.drop(self,e.node.position,reward,e.kind == GOLDEN)
+		score += reward*10
+		career.defeat(self,e.kind in BOSSES)
+		if health > 0:
+			mix.say("kill")
 	spray(e.node.position+Vector3.UP,"+ff993e",12)
 	effects.fall(e.node,direction)
 	enemies.erase(e)
@@ -1379,7 +1421,7 @@ func explode(id, center, direction):
 			continue
 		delta.y = 0
 		var outward = direction if id == 5 or delta.is_zero_approx() else delta.normalized()
-		damage(e,outward,item.power,id)
+		damage(e,outward,item.power,id,true)
 
 func advance_melon(shot, dt):
 	var previous = shot.age

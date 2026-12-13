@@ -49,6 +49,15 @@ func run():
 		var arrivals = {
 			14: ["Clown",2], 15: ["Screamer",3], 16: ["Burrower",3],
 			17: ["Medic",4], 18: ["Mime",4], 19: ["The Ringmaster",9], 20: ["The Conductor",10],
+			21: ["Firefighter",3], 22: ["Spider Zombie",2], 23: ["Magician",4],
+			24: ["Thief",3], 25: ["Necromancer",4],
+		}
+		var advice = {
+			21: ["explosions","75%","direct"],
+			22: ["crawls","fast","low"],
+			23: ["teleports","short","purple"],
+			24: ["$25","runs","10 seconds"],
+			25: ["nearby","fallen","once"],
 		}
 		var seen = []
 		for i in book.ENTRIES.size():
@@ -63,6 +72,13 @@ func run():
 			var entry = book.ENTRIES[i]
 			check(book.index == i and book.model.get_meta("kind") == entry.kind,"Match portrait, model and entry")
 			check(entry.kind > 0 and entry.kind not in seen and entry.behavior and entry.tip,"Each enemy gets distinct advice")
+			check((i >= book.FIRST_BOSS) == (entry.kind in game.BOSSES),"Only bosses go under the boss heading")
+			if advice.has(entry.kind):
+				var copy = (entry.behavior+" "+entry.tip).to_lower()
+				for cue in advice[entry.kind]:
+					check(cue in copy,"%s profile explains %s" % [entry.title,cue])
+				check(book.wrap_lines(entry.behavior,635).size() <= 2 and book.wrap_lines(entry.tip,512).size() <= 2,
+					"Keep %s text inside the card" % entry.title)
 			if entry.kind in game.BOSSES:
 				var district = game.BOSSES.find(entry.kind)
 				check(entry.wave == game.WAVE_SETS[district].size(),"Show the final wave for %s" % entry.title)
@@ -73,7 +89,8 @@ func run():
 				check(entry.wave >= book.ENTRIES[i-1].wave,"Browse by wave, ending with the bosses")
 			seen.append(entry.kind)
 			book.animate(hud,0.12)
-		check(arrivals.is_empty(),"All new enemies have profiles")
+		for missing in arrivals.values():
+			check(false,"Missing profile for %s" % missing[0])
 		var ringmaster = book.ENTRIES[-2]
 		check(ringmaster.kind == 19 and "Clowns" in ringmaster.behavior and "charge" in ringmaster.behavior
 			and "sideways" in ringmaster.tip,"Explain the Ringmaster's summons, charge and dodge")

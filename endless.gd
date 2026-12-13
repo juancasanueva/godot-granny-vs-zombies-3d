@@ -66,4 +66,11 @@ func pick(game):
 		pool.append_array([3,game.ARMORED,game.DISCO,game.SCREAMER,game.BURROWER])
 	if game.wave >= 4:
 		pool.append_array([game.MEDIC,game.MIME])
+	# Append newcomers after the original roster so existing indices stay stable.
+	if game.wave >= 2:
+		pool.append(game.SPIDER)
+	if game.wave >= 3:
+		pool.append_array([game.FIREFIGHTER,game.THIEF])
+	if game.wave >= 4:
+		pool.append_array([game.MAGICIAN,game.NECROMANCER])
 	return pool[rng.randi_range(0,pool.size()-1)]

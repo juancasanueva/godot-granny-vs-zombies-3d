@@ -203,15 +203,20 @@ The theme picks up a driving rhythm as zombies close in, adds a third layer for 
 
 ### New enemies
 
-These five join the campaign and enter the Endless spawn pool in the same waves.
+These enemies join the campaign and enter the Endless spawn pool in the same waves.
 
 | First wave | Enemy | What to watch for |
 | --- | --- | --- |
 | 2 | Clown | Zigzags, then splits into two little Clowns when defeated. Leave room to back away. |
+| 2 | Spider Zombie | Crawls quickly toward Granny. Watch for it under the crowd and keep moving. |
 | 3 | Screamer | Takes a deep breath before calling nearby zombies into a rush. Stop it before it shrieks. |
 | 3 | Burrower | Dives underground. Move off the orange warning ring before it surfaces near Granny. |
+| 3 | Firefighter | Takes only a quarter of normal explosion damage. Direct hits still do full damage. |
+| 3 | Thief | Grabs up to $25 on contact and flees. Defeat it within 10 seconds to get the money back. |
 | 4 | Medic | Green crosses show which nearby zombies it healed. Separate it from the crowd. |
 | 4 | Mime | Casts a temporary invisible wall. Follow the blue markers around either end, or defeat the Mime to drop it. |
+| 4 | Magician | Blinks toward Granny. A purple ring marks its landing spot. |
+| 4 | Necromancer | A green ring signals a revival. Stop the caster before the zombie rises. Revived zombies give no extra rewards and cannot rise again. |
 
 Granny’s synthesized one-liners have on-screen captions. Press **M** to mute or restore all audio. Music, voices, and ambience are bundled with the game and play offline.
 

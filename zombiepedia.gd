@@ -20,6 +20,9 @@ const ENTRIES = [
 	{kind=14, title="Clown", wave=2, color="ff779e",
 	 behavior="Zigzags wildly. When it goes down, two smaller zombies take its place.",
 	 tip="Back up before the last hit. The little ones won't split again."},
+	{kind=22, title="Spider Zombie", wave=2, color="ff8973",
+	 behavior="Crawls low and fast, straight at you. It can hide in a crowd of taller zombies.",
+	 tip="Watch the gaps between their feet. Back away before the spider gets close."},
 	{kind=3, title="Brute", wave=3, color="7fe3ff",
 	 behavior="A slow, heavy hitter with a long reach. It has more than twice the health of a Walker.",
 	 tip="Clear the fast ones first. Keep circling the Brute and stay out of arm's reach."},
@@ -38,12 +41,24 @@ const ENTRIES = [
 	{kind=16, title="Burrower", wave=3, color="eab178",
 	 behavior="Dives underground and tunnels toward you. A warning marks where it will surface.",
 	 tip="Step clear of the mark. Turn around and hit it as soon as it pops up."},
+	{kind=21, title="Firefighter", wave=3, color="ffc450",
+	 behavior="The suit cuts damage from explosions by 75%. Direct hits still do full damage.",
+	 tip="Save the blasts for the crowd. Go for direct hits on the Firefighter."},
+	{kind=24, title="Thief", wave=3, color="72d8ff",
+	 behavior="Steals up to $25 on contact, then turns and runs away.",
+	 tip="You have 10 seconds to take down the Thief and get your money back."},
 	{kind=17, title="Medic", wave=4, color="6af1bd",
 	 behavior="Keeps patching up wounded zombies nearby. It can't heal itself.",
 	 tip="Take out the Medic first so the damage you deal to the horde sticks."},
 	{kind=18, title="Mime", wave=4, color="98cdff",
 	 behavior="Puts up an invisible wall that briefly blocks your path.",
 	 tip="Slide along the wall to get around either end, or take down the Mime to clear it."},
+	{kind=23, title="Magician", wave=4, color="d194ff",
+	 behavior="Teleports a short distance. A purple mark shows where the Magician will appear.",
+	 tip="Step away from the purple mark. Be ready for the Magician to pop up there."},
+	{kind=25, title="Necromancer", wave=4, color="80ffb9",
+	 behavior="Revives nearby ordinary zombies that have just fallen. Each can rise only once.",
+	 tip="Take out the Necromancer first, before it can bring back the ones you just beat."},
 	{kind=4, title="The Gardener", wave=5, color="c6ef49",
 	 behavior="Slams the ground to call two Walkers on arrival and three more at half health.",
 	 tip="Use Jam Burst when the Walkers surface. Keep moving and finish off every last one."},
@@ -64,7 +79,7 @@ const ENTRIES = [
 	 tip="Dodge sideways. Lead his passengers onto the tracks and let the train clear them out."},
 ]
 const PORTRAIT = 144
-const FIRST_BOSS = 14
+const FIRST_BOSS = 19
 var is_open := false
 var index := 0
 var origin := Vector2.ZERO
@@ -100,12 +115,14 @@ func arrow(side):
 
 func tile(i):
 	var boss = i >= FIRST_BOSS
+	var slot = i-FIRST_BOSS if boss else i
 	if tall:
-		var columns = 3 if boss else 7
-		var slot = i-FIRST_BOSS if boss else i
-		var x = 552 if boss else 48
-		return Rect2(x+(slot%columns)*70,980+floori(float(slot)/columns)*78,60,60)
-	return Rect2(32+i*60+(24 if boss else 0),600,51,51)
+		var columns = 2 if boss else 7
+		var x = 614 if boss else 60
+		return Rect2(x+(slot%columns)*77,975+floori(float(slot)/columns)*60,52,52)
+	var columns = 3 if boss else 10
+	var x = 984 if boss else 56
+	return Rect2(x+(slot%columns)*90,574+floori(float(slot)/columns)*72,60,60)
 
 func handle(hud, event, code, click):
 	if not is_open:
@@ -186,8 +203,14 @@ func make_portraits(hud):
 		var actor = hud.game.art.actor(atlas,kind)
 		actor.scale = Vector3.ONE
 		actor.position = Vector3((i-(count-1)*0.5)*span,-1.13 if kind == hud.game.DOG else -2.04,0)
-		if kind in [hud.game.RINGMASTER,hud.game.CONDUCTOR]:
-			# Keep both oversized hats inside their portrait cells.
+		if kind == hud.game.art.SPIDER:
+			actor.position.y = -0.58
+			# The low crop also catches the rear legs and their shadow.
+			actor.get_node("Body/Left").hide()
+			actor.get_node("Body/Right").hide()
+			actor.get_node("FootShadow").hide()
+		elif kind in [hud.game.RINGMASTER,hud.game.CONDUCTOR,hud.game.art.MAGICIAN]:
+			# Keep oversized hats inside their portrait cells.
 			actor.scale *= 0.88
 			actor.position.y = -1.94
 		actor.rotation.y = -0.18
@@ -200,12 +223,17 @@ func select(hud, i):
 	index = wrapi(i,0,ENTRIES.size())
 	age = 0
 	dragging = false
-	yaw = -0.36 if ENTRIES[index].kind == hud.game.DOG else 0.36
+	var kind = ENTRIES[index].kind
+	yaw = -0.36 if kind in [hud.game.DOG,hud.game.art.SPIDER] else 0.36
 	if model:
 		model.free()
-	model = hud.game.art.actor(stage,ENTRIES[index].kind)
-	model.scale = Vector3.ONE*(1.41 if ENTRIES[index].kind == hud.game.DOG else 1.0)
-	if ENTRIES[index].kind in [hud.game.RINGMASTER,hud.game.CONDUCTOR]:
+	model = hud.game.art.actor(stage,kind)
+	model.scale = Vector3.ONE*(1.41 if kind == hud.game.DOG else 1.0)
+	if kind == hud.game.art.SPIDER:
+		# Tilt the low crawler toward the camera so the leg motion stays visible.
+		model.position.y = 0.68
+		model.rotation.x = 0.32
+	elif kind in [hud.game.RINGMASTER,hud.game.CONDUCTOR,hud.game.art.MAGICIAN]:
 		model.scale *= 0.95
 	animate(hud,0)
 
@@ -213,7 +241,7 @@ func animate(hud, dt):
 	age += dt
 	var kind = ENTRIES[index].kind
 	var game = hud.game
-	var beat = age*(7.8 if kind in [game.DOG,game.DISCO,2] else 3.9)
+	var beat = age*(7.8 if kind in [game.DOG,game.DISCO,game.art.SPIDER,game.art.THIEF,2] else 3.9)
 	var attack = smoothstep(0.65,1.0,sin(age*2.7))
 	model.rotation.y = yaw+0.12*sin(age*1.6)
 	game.art.pose(model,beat,0.64,0,attack)
@@ -241,16 +269,21 @@ func text(hud, words, at, width, px, color, face):
 	var fit = mini(px,floori(px*width/maxf(1,face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)))
 	hud.draw_string(face,at,words,HORIZONTAL_ALIGNMENT_LEFT,-1,fit,color)
 
-func lines(hud, words, at, width, color):
+func wrap_lines(words, width):
+	var wrapped = []
 	var line = ""
-	var y = at.y
 	for word in words.split(" "):
 		if body_font.get_string_size(line+" "+word,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x > width:
-			text(hud,line,Vector2(at.x,y),width,21,color,body_font)
+			wrapped.append(line)
 			line = ""
-			y += 28
 		line += (" " if line else "")+word
-	text(hud,line,Vector2(at.x,y),width,21,color,body_font)
+	wrapped.append(line)
+	return wrapped
+
+func lines(hud, words, at, width, color):
+	for line in wrap_lines(words,width):
+		text(hud,line,at,width,21,color,body_font)
+		at.y += 28
 
 func showcase(hud, rect, accent, mouse):
 	var mid = rect.get_center()
@@ -322,7 +355,7 @@ func draw(hud):
 	hud.pill(panel,Color("302441"),24)
 	showcase(hud,frame(),accent,mouse)
 	profile(hud,Vector2(80,498) if tall else Vector2(544,100),ENTRIES[index],accent)
-	var y = 964 if tall else 584
+	var y = 961 if tall else 562
 	text(hud,"MEET THE ZOMBIES",Vector2(tile(0).position.x,y),300,20,hud.PAPER,hud.font)
 	text(hud,"BOSSES",Vector2(tile(FIRST_BOSS).position.x,y),140,20,hud.GOLD,hud.font)
 	hud.label("A / D   •   Browse",Vector2(433 if tall else 814,y-7),16,Color("d1c5df"),0)

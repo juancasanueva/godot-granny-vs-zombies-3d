@@ -68,4 +68,4 @@ func detonate(game, drum):
 		if enemy.rising>0 or delta.length_squared()>=RADIUS*RADIUS:
 			continue
 		var outward = game.aim if delta.is_zero_approx() else delta.normalized()
-		game.damage(enemy,outward,POWER,1)
+		game.damage(enemy,outward,POWER,1,true)
