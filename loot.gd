@@ -181,6 +181,16 @@ func step(game, dt):
 		else:
 			_animate(item)
 
+func landed_cash(item) -> bool:
+	return item.kind == "Cash" and item.age >= LAND_TIME and item.age < LIFETIME
+
+func fetch_cash(game, item) -> bool:
+	if not landed_cash(item) or not items.has(item) or not _collect(game,item):
+		return false
+	items.erase(item)
+	item.node.queue_free()
+	return true
+
 func cash_left() -> bool:
 	for item in items:
 		if item.kind == "Cash":
