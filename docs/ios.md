@@ -1,4 +1,4 @@
-# Willow Park on iPhone
+# Willow Park on iPhone and iPad
 
 Use Godot **4.8** with matching export templates and Xcode on macOS for this prototype. Keep desktop on 4.7.2.
 
@@ -9,8 +9,11 @@ Use Godot **4.8** with matching export templates and Xcode on macOS for this pro
 2. Open the generated `.xcodeproj`. In the app target's **Signing & Capabilities**,
    check automatic signing, team `Z3S5JK8E38` and bundle ID
    `com.github.juancasanueva.grannyvszombies3d.ios`. Keep signing material local.
-3. Select a paired iPhone with Developer Mode enabled and choose **Product → Run**.
-   Check landscape launch and measure frame time during a Willow Park wave.
+3. Confirm **Supported Destinations** includes both iPhone and iPad. If you have
+   an older iPhone-only export, regenerate it before testing on iPad.
+4. Select a paired device with Developer Mode enabled and choose **Product → Run**.
+   On both devices, check that the game fills the screen in both landscape
+   orientations. Test touch controls and measure frame time during a Willow Park wave.
 
 The device uses Mobile. The main viewport uses Low even when the saved preference
 is High: no MSAA, SSAO, SSR, glow or directional shadows. Desktop still defaults
@@ -21,12 +24,12 @@ to Forward+ and High. Compare on hardware before increasing quality.
 Godot 4.8 requires Compatibility for the iOS simulator. In a disposable copy of
 this project, change `renderer/rendering_method.ios` under `[rendering]` in
 `project.godot` from `"mobile"` to `"gl_compatibility"`. Reimport and export
-that copy to a separate empty directory, then run it on an iPhone simulator in
+that copy to a separate empty directory, then run it on iPhone and iPad simulators in
 Xcode. Don't commit this override or use that export for device measurements.
 
 ## Touch preview
 
-iPhone enables touch controls automatically. On desktop, run `godot --path . -- --touch-preview` with a touch display or enable **Emulate Touch From Mouse** in a disposable copy for single-pointer checks. For the automated multitouch route, run:
+iOS enables touch controls automatically. On desktop, run `godot --path . -- --touch-preview` with a touch display or enable **Emulate Touch From Mouse** in a disposable copy for single-pointer checks. For the automated multitouch route, run:
 
 ```sh
 godot --headless --path . -s tests/touch_play_test.gd -- --touch-preview
