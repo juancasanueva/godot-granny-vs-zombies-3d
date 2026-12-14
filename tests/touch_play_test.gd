@@ -89,8 +89,18 @@ func run():
 	start = game.hero.position
 	game._physics_process(DT)
 	check(game.hero.position == start, "Shop interrupts movement")
-	tap(pad.rects.interact.get_center())
-	check(game.boarding < 3, "Context button boards away from kiosks")
+	var corner = pad.rects.interact.get_center()
+	var hub = game.stations
+	game.hero.position = hub.roots[hub.VENDING].global_position
+	tap(corner)
+	check(hub.current == hub.VENDING, "Nearby kiosk still has a corner action")
+	tap(hub._back(h).get_center())
+	game.hero.position = start
+	tap(corner)
+	check(game.boarding == 3 and game.hero.position == start and hub.current == -1,
+		"Tapping the empty corner does not board or reopen a kiosk")
+	tap(h.board_button().get_center())
+	check(game.boarding < 3, "Helicopter button starts boarding")
 	finger(1,stick)
 	drag(stick + Vector2.LEFT*180)
 	for i in 25:

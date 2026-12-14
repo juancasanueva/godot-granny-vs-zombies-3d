@@ -72,7 +72,6 @@ func draw_depot(h):
 	if game.boarding < 3:
 		return
 	var stations = game.stations
-	var nearest = stations._nearest(game)
 	h.chip(h.shop_button(),"ARMORY",h.GOLD)
 	h.chip(h.perks_button(),"PERKS",Color("d4a3ff"))
 	h.chip(h.board_button(),"BOARD",h.BLUE)
@@ -80,10 +79,13 @@ func draw_depot(h):
 		var box = stations._tag(h,i)
 		h.pill(box,Color("211931ed"),12)
 		h.label(stations.NAMES[i].to_upper(),box.get_center(),18,stations.COLORS[i],0,h.heavy)
+	var nearest = stations._nearest(game)
+	if nearest < 0:
+		return
 	var action = rects.interact
 	h.pill(action,h.INK,40)
-	h.pill(action.grow(-5),h.BLUE if nearest < 0 else stations.COLORS[nearest],36)
-	h.label("BOARD" if nearest < 0 else stations.NAMES[nearest].to_upper(),action.get_center(),19,h.INK,0,h.heavy)
+	h.pill(action.grow(-5),stations.COLORS[nearest],36)
+	h.label(stations.NAMES[nearest].to_upper(),action.get_center(),19,h.INK,0,h.heavy)
 
 func draw_play(h, nearby):
 	draw_stick(h)

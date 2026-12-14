@@ -476,8 +476,7 @@ func _unhandled_input(event):
 			if event.pressed and not event.canceled and hud.finish_rect().has_point(event.position):
 				finish("won")
 	elif action == "interact":
-		var nearby = stations._nearest(self) >= 0
-		depot_input(KEY_SPACE if nearby else KEY_ENTER,false,event.position)
+		depot_input(KEY_SPACE,false,event.position)
 	elif action.is_empty():
 		var pointer = touch.menu_pointer(event)
 		if pointer:
