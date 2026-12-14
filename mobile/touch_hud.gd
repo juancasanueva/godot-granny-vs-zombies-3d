@@ -66,6 +66,25 @@ func draw_stick(h):
 	h.draw_circle(knob,radius*0.36,h.BLUE if arrows else h.PAPER)
 	h.star(knob,radius*0.21,h.INK)
 
+# Resolve the same nearby counter for drawing and tapping, including the
+# overlap between the Armory and Wardrobe.
+func depot_action(game) -> Dictionary:
+	var stations = game.stations
+	var nearest = stations._nearest(game)
+	var distance = stations.INTERACT_RANGE
+	if nearest >= 0:
+		distance = game.hero.position.distance_to(stations.roots[nearest].global_position)
+	var local = game.hero.position - game.depot.position
+	var armory = local.distance_to(game.depot.WEAPONS)
+	var perks = local.distance_to(game.depot.PERKS)
+	if armory < distance and armory <= perks:
+		return {key=KEY_E, title="ARMORY", tint=game.hud.GOLD}
+	if perks < distance:
+		return {key=KEY_F, title="PERKS", tint=Color("d4a3ff")}
+	if nearest >= 0:
+		return {key=stations.KEYS[nearest], title=stations.NAMES[nearest].to_upper(), tint=stations.COLORS[nearest]}
+	return {}
+
 func draw_depot(h):
 	draw_stick(h)
 	var game = h.game
@@ -79,13 +98,13 @@ func draw_depot(h):
 		var box = stations._tag(h,i)
 		h.pill(box,Color("211931ed"),12)
 		h.label(stations.NAMES[i].to_upper(),box.get_center(),18,stations.COLORS[i],0,h.heavy)
-	var nearest = stations._nearest(game)
-	if nearest < 0:
+	var target = depot_action(game)
+	if target.is_empty():
 		return
 	var action = rects.interact
 	h.pill(action,h.INK,40)
-	h.pill(action.grow(-5),stations.COLORS[nearest],36)
-	h.label(stations.NAMES[nearest].to_upper(),action.get_center(),19,h.INK,0,h.heavy)
+	h.pill(action.grow(-5),target.tint,36)
+	h.label(target.title,action.get_center(),19,h.INK,0,h.heavy)
 
 func draw_play(h, nearby):
 	draw_stick(h)

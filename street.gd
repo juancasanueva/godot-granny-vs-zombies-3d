@@ -476,7 +476,9 @@ func _unhandled_input(event):
 			if event.pressed and not event.canceled and hud.finish_rect().has_point(event.position):
 				finish("won")
 	elif action == "interact":
-		depot_input(KEY_SPACE,false,event.position)
+		var target = touch.depot_action(self)
+		if not target.is_empty():
+			depot_input(target.key,false,event.position)
 	elif action.is_empty():
 		var pointer = touch.menu_pointer(event)
 		if pointer:

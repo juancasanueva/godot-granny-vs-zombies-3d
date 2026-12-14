@@ -1,6 +1,7 @@
 extends RefCounted
 
 enum { WARDROBE, VENDING, BOARD, TROPHIES }
+const INTERACT_RANGE := 2.25
 const NAMES = ["Wardrobe", "Soda Pop", "Missions", "Trophies"]
 const KEYS = [KEY_G, KEY_V, KEY_B, KEY_T]
 const SHORTCUTS = ["G", "V", "B", "T"]
@@ -71,7 +72,7 @@ func _pick(game,point):
 
 func _nearest(game):
 	var closest = -1
-	var distance = 2.25
+	var distance = INTERACT_RANGE
 	for i in roots.size():
 		var gap = game.hero.position.distance_to(roots[i].global_position)
 		if gap < distance:

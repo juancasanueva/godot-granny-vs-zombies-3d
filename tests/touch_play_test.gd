@@ -91,13 +91,28 @@ func run():
 	check(game.hero.position == start, "Shop interrupts movement")
 	var corner = pad.rects.interact.get_center()
 	var hub = game.stations
+	# Both the Armory and Wardrobe are within reach along the left counter.
+	for booth in [[Vector3(-5.4,0,0.68),"shop",game.armory.current()], [Vector3(-0.7,0,0),"perks",1]]:
+		game.hero.position = game.depot.position + booth[0]
+		tap(corner)
+		check(game.mode == booth[1] and game.selection == booth[2] and hub.current == -1,
+			"Corner opens the nearest shop: "+booth[1])
+		if hub.current >= 0:
+			tap(hub._back(h).get_center())
+		else:
+			tap(h.centered(h.EXIT).get_center())
+		check(game.mode == "depot","Leave the shop without boarding")
+	game.hero.position = game.depot.position + Vector3(-6.02,0,0.68)
+	tap(corner)
+	check(hub.current == hub.WARDROBE,"Wardrobe wins when closer than Armory")
+	tap(hub._back(h).get_center())
 	game.hero.position = hub.roots[hub.VENDING].global_position
 	tap(corner)
 	check(hub.current == hub.VENDING, "Nearby kiosk still has a corner action")
 	tap(hub._back(h).get_center())
 	game.hero.position = start
 	tap(corner)
-	check(game.boarding == 3 and game.hero.position == start and hub.current == -1,
+	check(game.mode == "depot" and game.boarding == 3 and game.hero.position == start and hub.current == -1,
 		"Tapping the empty corner does not board or reopen a kiosk")
 	tap(h.board_button().get_center())
 	check(game.boarding < 3, "Helicopter button starts boarding")
