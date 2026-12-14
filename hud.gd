@@ -34,7 +34,10 @@ const BLUE = Color("7fe3ff")
 const REPO = "github.com/juancasanueva/godot-granny-vs-zombies-3d"
 const REPO_LINK = Rect2(-271,88,542,58)
 const MIT_LINK = Rect2(46,30,162,42)
+const MORE_GAMES_LINK = Rect2(-130,88,260,58)
+const APP_STORE_URL = "https://apps.apple.com/developer/juan-casanueva/id427769040"
 const ABOUT_BACK = Rect2(-130,181,260,56)
+var ios := OS.has_feature("ios")
 var about_open := false
 var career_open := false
 var career_view = preload("res://career_view.gd").new()
@@ -572,6 +575,8 @@ func license_rect():
 	return rect.grow_individual(0,6,0,6) if game.touch else rect
 
 func about_link(point):
+	if ios:
+		return APP_STORE_URL if centered(MORE_GAMES_LINK).has_point(point) else ""
 	if centered(REPO_LINK).has_point(point):
 		return "https://"+REPO
 	if license_rect().has_point(point):
@@ -619,19 +624,27 @@ func draw_about():
 	label("v"+ProjectSettings.get_setting("application/config/version"),c+Vector2(0,-85),18,LIME,0)
 	label("CREATED BY",c+Vector2(0,-35),15,GOLD,0)
 	label("Juan Casanueva",c,32,PAPER,2,heavy)
-	label("Made with Godot Engine",c+Vector2(-96 if game.touch else -84,51),17,PAPER,0)
-	if game.touch:
-		pill(license_rect(),INK,16)
+	if ios:
+		label("Made with Godot Engine",c+Vector2(0,51),17,PAPER,0)
+		var more = centered(MORE_GAMES_LINK)
+		var tint = GOLD if more.has_point(mouse) else BLUE
+		pill(more,INK,16)
+		label("More Games",more.get_center()-Vector2(13,0),22,tint,0,heavy)
+		link_arrow(more.get_center()+Vector2(87,0),tint)
 	else:
-		label("•",c+Vector2(38,51),17,GOLD,0)
-	var license_tint = GOLD if license_rect().has_point(mouse) else BLUE
-	label("MIT License",c+Vector2(114,51),17,license_tint,0)
-	link_arrow(c+Vector2(184,51),license_tint)
-	var repo = centered(REPO_LINK)
-	var tint = GOLD if repo.has_point(mouse) else BLUE
-	pill(repo,INK,16)
-	label(REPO,repo.get_center()-Vector2(12,0),16,tint,0)
-	link_arrow(repo.get_center()+Vector2(245,0),tint)
+		label("Made with Godot Engine",c+Vector2(-96 if game.touch else -84,51),17,PAPER,0)
+		if game.touch:
+			pill(license_rect(),INK,16)
+		else:
+			label("•",c+Vector2(38,51),17,GOLD,0)
+		var license_tint = GOLD if license_rect().has_point(mouse) else BLUE
+		label("MIT License",c+Vector2(114,51),17,license_tint,0)
+		link_arrow(c+Vector2(184,51),license_tint)
+		var repo = centered(REPO_LINK)
+		var tint = GOLD if repo.has_point(mouse) else BLUE
+		pill(repo,INK,16)
+		label(REPO,repo.get_center()-Vector2(12,0),16,tint,0)
+		link_arrow(repo.get_center()+Vector2(245,0),tint)
 	if link_error:
 		label("Could not open the browser.",c+Vector2(0,163),15,RED,0)
 	var back = centered(ABOUT_BACK)

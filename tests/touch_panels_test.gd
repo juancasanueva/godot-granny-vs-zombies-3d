@@ -45,7 +45,16 @@ func run():
 		check_insets(h)
 		tap(h.about_button().get_center())
 		check(h.about_open and h.about_link(h.centered(h.MIT_LINK).get_center()+Vector2.DOWN*24) == "https://opensource.org/license/mit","About license touch target")
+		h.set("ios",true)
+		var more = h.centered(h.REPO_LINK).get_center()
+		var store = "https://apps.apple.com/developer/juan-casanueva/id427769040"
+		check(h.about_link(more) == store and h.about_link(more+Vector2.DOWN*24) == store,
+			"More Games links to the developer’s App Store page")
+		check(h.about_link(h.centered(h.MIT_LINK).get_center()).is_empty(),"No iOS license target")
+		check(h.about_link(more+Vector2.RIGHT*240).is_empty(),"No leftover GitHub hit area")
 		tap(h.centered(h.ABOUT_BACK).get_center())
+		check(not h.about_open and game.mode == "title","Back closes iOS About")
+		h.set("ios",false)
 		tap(h.career_button().get_center())
 		tap(h.career_view.tab(h.size,2).get_center()+Vector2.DOWN*25)
 		check(h.career_open and h.career_view.page == 2,"Tap the lower edge of the Zombies tab")
