@@ -2,7 +2,7 @@
 
 Granny has a jar of jam, a helicopter on standby, and a horde of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
 
-**[Build v1.5.0](#run-from-source)** · [iPhone and iPad](#iphone-and-ipad) · [Desktop downloads](#prebuilt-downloads) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Website](https://granny3d-web.vercel.app/)
+**[Download v1.5.0](#prebuilt-downloads)** · [iPhone and iPad](#iphone-and-ipad) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source) · [Website](https://granny3d-web.vercel.app/)
 
 ## What's new in v1.5.0
 
@@ -49,15 +49,15 @@ Tap **Play** to visit the depot or **Endless** for a survival run. Use the arrow
 
 ## Prebuilt downloads
 
-For **v1.5.0**, [run from source](#run-from-source) on macOS, Windows or Linux, or [build for iOS](docs/ios.md).
+The **v1.5.0 desktop downloads** include all seven campaign districts and Endless Mode. You don't need Godot or Blender to play. For iPhone and iPad, follow the [iOS build guide](docs/ios.md).
 
-The **v1.4.0 desktop downloads** below include all seven campaign districts and Endless Mode. You don't need Godot or Blender to play.
+- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.5.0/Granny-vs-Zombies-3D-v1.5.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned.
+- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.5.0/Granny-vs-Zombies-3D-v1.5.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
+- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.5.0/Granny-vs-Zombies-3D-v1.5.0-macos-arm64.zip)** — Extract the ZIP and open `Granny vs Zombies 3D.app`. The app is signed with a Developer ID and **notarized by Apple**.
 
-- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/Granny-vs-Zombies-3D-v1.4.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
-- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/Granny-vs-Zombies-3D-v1.4.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
-- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/Granny-vs-Zombies-3D-v1.4.0-macos-arm64.zip)** — The ZIP contains `Granny vs Zombies 3D.app`. This build is signed with a Developer ID and **notarized by Apple**, so it opens without Gatekeeper warnings.
+On Windows and Linux, keep the `.pck` file next to the executable. Both packages were inspected but not tested natively.
 
-[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.4.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/SHA256SUMS.txt)
+[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.5.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.5.0/SHA256SUMS.txt)
 
 ## Gameplay
 
