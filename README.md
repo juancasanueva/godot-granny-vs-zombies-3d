@@ -6,7 +6,9 @@ Granny has a jar of jam, a helicopter on standby, and a horde of zombies between
 
 ![Granny vs Zombies 3D main menu with Play, Endless, Career, Settings, Zombiepedia and About buttons](.github/images/title.png)
 
-## Play v1.4.0
+## Play v1.5.0
+
+The [source build](#run-from-source) is v1.5.0 on macOS, Windows, Linux, and [iOS](docs/ios.md). On iPhone and iPad, move with the left stick and aim and fire with the right, or hold **Auto** for assisted play.
 
 **The tide is coming in.** [Deadwater Beach](#deadwater-beach) adds 11 waves to the campaign, bringing the total to **seven districts and 56 waves**. From Willow Park, press **Q** once at the depot to head straight to the beach.
 
@@ -380,7 +382,7 @@ Godot signs macOS exports ad hoc, and Gatekeeper blocks those. [scripts/release-
 2. Run the script:
 
    ```sh
-   VERSION=1.4.0 \
+   VERSION=1.5.0 \
    ASC_KEY_PATH=~/.private_keys/AuthKey_XXXXXXXXXX.p8 ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=<issuer-uuid> \
    scripts/release-macos.sh path/to/export
    ```
