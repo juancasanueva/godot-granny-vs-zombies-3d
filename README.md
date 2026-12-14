@@ -2,24 +2,43 @@
 
 Granny has a jar of jam, a helicopter on standby, and a horde of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
 
-**[Download v1.4.0](#prebuilt-downloads)** · [Website](https://granny3d-web.vercel.app/) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source)
+**[Build v1.5.0](#run-from-source)** · [iPhone and iPad](#iphone-and-ipad) · [Desktop downloads](#prebuilt-downloads) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Website](https://granny3d-web.vercel.app/)
 
-![Granny vs Zombies 3D main menu with Play, Endless, Career, Settings, Zombiepedia and About buttons](.github/images/title.png)
+## What's new in v1.5.0
 
-## Play v1.5.0
+**Granny now runs on iPhone and iPad.** Play all 56 campaign waves across seven districts in landscape, or see how long you can last in [Endless Mode](#endless-mode). Move and aim independently with two thumbsticks, or hold **Auto** while you dodge the horde.
 
-The [source build](#run-from-source) is v1.5.0 on macOS, Windows, Linux, and [iOS](docs/ios.md). On iPhone and iPad, move with the left stick and aim and fire with the right, or hold **Auto** for assisted play.
+<table>
+  <tr>
+    <td width="62%"><a href=".github/images/ios-iphone-title.png"><img src=".github/images/ios-iphone-title.png" alt="Granny and three zombies beside the Play and Endless buttons on the wide iPhone title screen"></a></td>
+    <td width="38%"><a href=".github/images/ios-ipad-title.png"><img src=".github/images/ios-ipad-title.png" alt="The iPad title screen in landscape, with Career, Settings, Zombiepedia and About along the top"></a></td>
+  </tr>
+  <tr>
+    <td align="center">iPhone 17 simulator</td>
+    <td align="center">iPad simulator</td>
+  </tr>
+</table>
 
-**The tide is coming in.** [Deadwater Beach](#deadwater-beach) adds 11 waves to the campaign, bringing the total to **seven districts and 56 waves**. From Willow Park, press **Q** once at the depot to head straight to the beach.
+### iPhone and iPad
 
-- **Watch the crossings.** High tide cuts off shortcuts for Granny and the horde. When the water recedes, look for treasure chests along the banks.
-- **Make your own escape route.** Push loungers into gaps, send surfboards through a crowd or break a hotel window to slip into the lobby.
-- **Meet the [beach crew](#new-enemies).** Dodge the Surfer, listen for the Lifeguard’s whistle and face **The Captain** on wave 11.
-- **Listen to the Cherry Chainsaw.** Its motor now revs up, runs continuously while you hold the button and winds down when you let go.
+[Build for iOS with Godot 4.8 and Xcode](docs/ios.md). The iOS export creates an Xcode project on your Mac, not an installable IPA.
 
-### Prebuilt downloads
+Tap **Play** to visit the depot or **Endless** for a survival run. Use the arrows to pick a district. Walk up to a shop and tap the button at the bottom right to gear up. Tap **Board** on the helicopter and stay inside the blue ring for three seconds to launch.
 
-Each download includes all seven campaign districts and Endless Mode. You don't need Godot or Blender to play.
+| Touch control | What it does |
+| --- | --- |
+| Left stick | Move in any direction, even while firing the other way. |
+| Right stick | Drag to aim and fire. Center or release the stick to stop manual fire. |
+| **Auto** above the right stick | Hold to aim and fire automatically. The right stick overrides Auto until you let go of the stick. |
+| **Use** above Burst | Tap to interact with a nearby crate or object. The button appears only when an action is available. |
+| **Burst** | Tap to send jam in every direction. The ring and countdown show when it's ready again. |
+| Bottom slots and pause | Tap a slot to switch gear. Tap the two bars at the top right to pause. |
+
+## Prebuilt downloads
+
+For **v1.5.0**, [run from source](#run-from-source) on macOS, Windows or Linux, or [build for iOS](docs/ios.md).
+
+The **v1.4.0 desktop downloads** below include all seven campaign districts and Endless Mode. You don't need Godot or Blender to play.
 
 - **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/Granny-vs-Zombies-3D-v1.4.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned and hasn't been tested on Windows.
 - **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.4.0/Granny-vs-Zombies-3D-v1.4.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
@@ -31,7 +50,7 @@ Each download includes all seven campaign districts and Endless Mode. You don't 
 
 <a href=".github/images/deadwater-beach.png"><img src=".github/images/deadwater-beach.png" alt="Granny faces a Surfer and a Lifeguard on the sand beside a lifeguard tower and an ice cream stand"></a>
 
-**Deadwater Beach** · On wave four, Granny has a Surfer on one side and a Lifeguard on the other. The spare surfboard at her feet can knock them down.
+**[Deadwater Beach](#deadwater-beach)** · On wave four, Granny has a Surfer on one side and a Lifeguard on the other. The spare surfboard at her feet can knock them down.
 
 <a href=".github/images/central-station.png"><img src=".github/images/central-station.png" alt="The express passes the clock hall as a Necromancer, a Spider Zombie and a Firefighter close in on Granny beside a blue-lit underpass"></a>
 
@@ -98,7 +117,7 @@ Use **Godot 4.8 stable** for development, tests and exports on every platform. D
 
 1. Download or clone this repository.
 2. In Godot's Project Manager, import [project.godot](project.godot) and wait for the assets to finish importing.
-3. Press **F5** to run the game, then **Enter** to visit the depot.
+3. On desktop, press **F5** to run the game, then **Enter** to visit the depot. For iPhone or iPad, follow the [iOS export and signing instructions](docs/ios.md).
 
 If `godot` is on your path, you can also start from a terminal:
 
@@ -111,9 +130,9 @@ godot --path .
 
 ### Your first run
 
-On the title screen, select **Zombiepedia** or press **Z** to meet the enemies and bosses. Choose a portrait, scroll, or use **A/D** or the arrow keys to browse. Drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. Press **Esc** to return.
+On the title screen, select **Zombiepedia** to meet the enemies and bosses. Choose a portrait and drag the model to turn it. Each entry shows when the enemy appears, its stats, and Granny’s advice. On the [desktop title screen](.github/images/title.png), press **Z** to open it, use **A/D** or the arrow keys to browse, and press **Esc** to return.
 
-Choose **Play** and use **Q / R** at the depot to select a district. Each district adds one wave. You can start in any district.
+Choose **Play** and use **Q / R** on desktop or tap the arrows on iOS to select a district at the depot. Each district adds one wave. You can start in any district.
 
 | District | Difficulty | Waves | Final boss |
 | --- | --- | ---: | --- |
@@ -272,6 +291,8 @@ Cars on the road and in parking lots start smoking when hit and explode on the e
 
 The theme picks up a driving rhythm as zombies close in, adds a third layer for bosses, then settles back down when the street clears. Listen for the helicopter at the depot and nighttime sounds in town. Each enemy type has a distinct call.
 
+The Cherry Chainsaw revs up, runs continuously while you hold the button and winds down when you let go.
+
 ### New enemies
 
 The **Surfer** and **Lifeguard** join the horde at [Deadwater Beach](#deadwater-beach). Open the Zombiepedia with **Z** on the title screen to see each enemy up close.
@@ -313,7 +334,7 @@ This permanently clears your local career, stars, achievements, Endless records,
 
 ### Street controls
 
-These are the defaults. Remaps apply during runs; depot and menu shortcuts stay fixed. The arrow keys, mouse wheel and Esc remain available for screen-relative movement, zoom and pause.
+On iOS, see [touch controls for iPhone and iPad](#iphone-and-ipad). These are the desktop defaults. Remaps apply during runs; depot and menu shortcuts stay fixed. The arrow keys, mouse wheel and Esc remain available for screen-relative movement, zoom and pause.
 
 **Granny moves relative to where she's facing.** Point the mouse at a zombie and hold **S** to back away without turning around.
 
