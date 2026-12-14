@@ -22,6 +22,21 @@ func tap(at):
 	finger(7,at)
 	finger(7,at,false)
 
+# Use the rendered touch preview to check the raised caps, not just their hit areas.
+func check_caps():
+	await RenderingServer.frame_post_draw
+	var image = root.get_texture().get_image()
+	var pixels = Vector2(image.get_size()) / game.hud.size
+	for action in ["auto","interact","burst"]:
+		var rect: Rect2 = pad.rects[action]
+		var center = rect.get_center() * pixels
+		var radius = rect.size.y * pixels.y / 2
+		var shine = image.get_pixelv(Vector2i(center + Vector2.UP * radius * 0.74))
+		var face = image.get_pixelv(Vector2i(center + Vector2.UP * radius * 0.51))
+		var rim = image.get_pixelv(Vector2i(center + Vector2.DOWN * radius * 0.81))
+		check(shine.get_luminance() > face.get_luminance() and face.get_luminance() > rim.get_luminance(),
+			action + " has a bright highlight and a darker lower rim")
+
 func drag(at, id := 1):
 	var event := InputEventScreenDrag.new()
 	event.index = id
@@ -205,6 +220,8 @@ func run():
 	check(not crate.opened and game.jam == 0, "Hidden USE does nothing")
 	game.hero.position = crate.node.position
 	check(game.touch.can_use(game,crate,{}), "USE is available beside an unopened crate")
+	if DisplayServer.get_name() != "headless":
+		await check_caps()
 	tap(use)
 	check(not game.touch.can_use(game,crate,{}), "USE hides as soon as the crate opens")
 	check(game.loot.crates[0].opened and game.jam == 0, "Interact opens crate without spending burst")
@@ -213,5 +230,8 @@ func run():
 	tap(pause)
 	tap(h.back_to_title_button().get_center())
 	check(game.mode == "title", "Back to title")
+	if DisplayServer.get_name() != "headless":
+		game.free()
+		await create_timer(0.25).timeout
 	print("Touch play: ", "FAILED" if failed else "passed")
 	quit(int(failed))

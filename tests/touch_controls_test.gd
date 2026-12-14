@@ -40,9 +40,17 @@ func geometry():
 		var gap: float = safe.end.y - burst.end.y
 		check(gap > 0 and gap < burst.size.y * 0.15, "Burst sits just above the bottom safe edge")
 		check(auto.position.x > safe.get_center().x, "Right thumb assists")
-		check(auto.end.y < burst.position.y and auto.get_center().distance_to(burst.get_center()) < auto.size.x * 1.5,
-			"Auto sits just above Burst")
+		var aim: Rect2 = controls.rects.aim
+		var use: Rect2 = controls.rects.interact
+		check(auto.end.y < aim.position.y and is_equal_approx(auto.get_center().x, aim.get_center().x),
+			"Auto sits above the aim stick")
+		check(use.end.y < burst.position.y and is_equal_approx(use.get_center().x, burst.get_center().x),
+			"Use sits above Burst")
 	controls.layout(Rect2(0, 0, 1140, 650), "play", 4)
+	check(touch(3, Vector2(1012, 344)) == "auto" and controls.assisted, "Hold Auto at the former Use center")
+	touch(3, Vector2(1012, 344), false)
+	check(touch(3, Vector2(836, 448)) == "interact" and not controls.assisted, "Tap Use at the former Auto center")
+	touch(3, Vector2(836, 448), false)
 	check(touch(3, Vector2(1012, 514)) == "aim", "Aim occupies the old Auto center")
 	touch(3, Vector2(1012, 514), false)
 

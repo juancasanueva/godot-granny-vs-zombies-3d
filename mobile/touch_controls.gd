@@ -44,8 +44,8 @@ func layout(safe: Rect2, mode: String, slot_count: int) -> void:
 		return
 	_button("aim", hand, 200 * scale)
 	var burst := safe.end - Vector2(304, 66) * scale
-	_button("auto", burst - Vector2(0, 136) * scale, 120 * scale)
-	_button("interact", hand - Vector2(0, 170) * scale, 108 * scale)
+	_button("auto", hand - Vector2(0, 170) * scale, 120 * scale)
+	_button("interact", burst - Vector2(0, 136) * scale, 108 * scale)
 	_button("burst", burst, 108 * scale)
 	_button("pause", Vector2(safe.end.x, safe.position.y) + Vector2(-72, 72) * scale, 96 * scale)
 	var row := Vector2(safe.get_center().x, safe.end.y) - Vector2(36, 78) * scale

@@ -35,7 +35,7 @@ On iPhone and iPad, **About → More Games** opens Juan Casanueva’s App Store 
 
 Tap **Play** to enter the depot. Walk up to the Armory, Perks or a kiosk and tap the lower-right button to open the nearest one. Choose a district with the depot arrows and tap **Board** on the helicopter.
 
-Move with the left stick. Drag the right stick to aim and fire in that direction. Center it or lift your thumb to stop firing. For assisted play, hold **Auto** next to **Burst**. The right stick takes priority while you aim manually. Tap pause to resume or return to the title.
+Move with the left stick. Drag the right stick to aim and fire in that direction. Center it or lift your thumb to stop manual fire. For assisted play, hold **Auto** above the right stick. Manual aim takes priority until you release the stick. **Use** appears above **Burst** when you can interact with an object. Tap pause to resume or return to the title.
 
 Run the multitouch checks from the project root after import:
 

@@ -2,6 +2,7 @@ extends "res://mobile/touch_controls.gd"
 
 var safe := Rect2()
 var pointer_id := -1
+var _burst_duration := 0.0
 
 func sync(game):
 	var view = game.get_viewport()
@@ -128,6 +129,49 @@ func can_use(game, crate, target) -> bool:
 		return not target.room._occupied(game,target.room.track)
 	return not target.action.open
 
+# The cap artwork uses a 108-unit diameter, independent of the touch target.
+func _cap_arc(h, center, radius, angle, spread, tint, width):
+	h.draw_arc(center,radius,angle-spread,angle+spread,24,tint,width,true)
+	for end in [angle-spread,angle+spread]:
+		h.draw_circle(center+Vector2.RIGHT.rotated(end)*radius,width/2,tint)
+
+func _arcade_cap(h, center, scale, face, rim, shine, shade):
+	h.draw_circle(center,54*scale,h.INK)
+	h.draw_circle(center,48*scale,rim)
+	h.draw_circle(center+Vector2.UP*4*scale,44*scale,face)
+	_cap_arc(h,center+Vector2.UP*3*scale,37*scale,-PI/2,0.86,shine,6*scale)
+	_cap_arc(h,center+Vector2.UP*8*scale,43*scale,PI/2,0.54,shade,5*scale)
+
+func _draw_auto(h):
+	var center = rects.auto.get_center()
+	var scale = rects.auto.size.x/108.0
+	if assisted:
+		scale *= 0.96
+		center.y += 2*scale
+		_arcade_cap(h,center,scale,h.LIME,Color("508c35"),Color("f4ffc3"),Color("95c727"))
+	else:
+		_arcade_cap(h,center,scale,h.GOLD,Color("bc6216"),Color("fff398"),Color("ee9c19"))
+	h.label("AUTO",center+Vector2.UP*10*scale,roundi(23*scale),h.PAPER,6,h.heavy)
+	h.label("ACTIVE" if assisted else "HOLD",center+Vector2.DOWN*15*scale,roundi(15*scale),h.INK,0,h.heavy)
+
+func _draw_burst(h):
+	var center = rects.burst.get_center()
+	var scale = rects.burst.size.x/108.0
+	var remaining = h.game.jam
+	if remaining <= 0:
+		_burst_duration = 0.0
+		_arcade_cap(h,center,scale,h.RED,Color("a81942"),Color("ffac94"),Color("dd2443"))
+		h.label("BURST",center,roundi(21*scale),h.PAPER,6,h.heavy)
+		return
+	# Berry Rush can shorten a cooldown and expire before the ring fills.
+	_burst_duration = maxf(_burst_duration,remaining)
+	var progress = 1.0-remaining/_burst_duration
+	h.draw_circle(center,54*scale,h.INK)
+	h.draw_circle(center,47*scale,Color("54465e"))
+	if progress > 0:
+		h.draw_arc(center,44*scale,-PI/2,-PI/2+TAU*progress,64,h.RED,7*scale,true)
+	h.label(str(ceili(remaining)),center,roundi(48*scale),h.PAPER,3,h.heavy)
+
 func draw_play(h, show_use):
 	draw_stick(h)
 	draw_stick(h,true)
@@ -145,18 +189,10 @@ func draw_play(h, show_use):
 		h.pill(box.grow(-5),h.INK,15)
 		h.icon(id,box.get_center()-Vector2(0,12),box.size.x*0.83)
 		h.label(str(count),box.get_center()+Vector2(0,26),21,h.PAPER if count else h.RED,2,h.heavy)
-	var hand = rects.auto.get_center()
-	var radius = rects.auto.size.x/2
-	h.draw_circle(hand,radius,h.INK)
-	h.draw_circle(hand,radius-6,h.LIME if assisted else h.GOLD)
-	h.label("AUTO",hand-Vector2(0,10),24,h.INK,0,h.heavy)
-	h.label("ACTIVE" if assisted else "HOLD",hand+Vector2(0,16),16,h.INK,0,h.heavy)
+	_draw_auto(h)
 	if show_use:
-		var use = rects.interact
-		h.pill(use,h.INK,30)
-		h.pill(use.grow(-5),h.MINT,26)
-		h.label("USE",use.get_center(),22,h.INK,0,h.heavy)
-	var jam = rects.burst.get_center()
-	h.draw_circle(jam,rects.burst.size.x/2,h.INK)
-	h.star(jam,rects.burst.size.x*0.47,h.RED if game.jam <= 0 else Color("615974"),9)
-	h.label(str(ceili(game.jam)) if game.jam > 0 else "BURST",jam,20,h.PAPER,3,h.heavy)
+		var center = rects.interact.get_center()
+		var scale = rects.interact.size.x/108.0
+		_arcade_cap(h,center,scale,h.MINT,Color("128c89"),Color("c9fff1"),Color("18d8b8"))
+		h.label("USE",center,roundi(28*scale),h.PAPER,6,h.heavy)
+	_draw_burst(h)
