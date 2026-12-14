@@ -25,6 +25,19 @@ Granny has a jar of jam, a helicopter on standby, and a horde of zombies between
 
 Tap **Play** to visit the depot or **Endless** for a survival run. Use the arrows to pick a district. Walk up to a shop and tap the button at the bottom right to gear up. Tap **Board** on the helicopter and stay inside the blue ring for three seconds to launch.
 
+<table>
+  <tr>
+    <td width="62%"><a href=".github/images/ios-iphone-gameplay.png"><img src=".github/images/ios-iphone-gameplay.png" alt="Willow Park on the iPhone layout. The blue movement stick points up and right while the green aiming stick points left. Auto and Burst are ready."></a></td>
+    <td width="38%"><a href=".github/images/ios-ipad-gameplay.png"><img src=".github/images/ios-ipad-gameplay.png" alt="Deadwater Beach on the iPad layout. Auto is active above the right stick, and Use appears above Burst beside a crate."></a></td>
+  </tr>
+  <tr>
+    <td><strong>iPhone · Willow Park</strong><br>Move right while firing left with the two sticks.</td>
+    <td><strong>iPad · Deadwater Beach</strong><br>Hold Auto and tap Use to open a crate.</td>
+  </tr>
+</table>
+
+*Captured in Godot’s touch preview. Tap either screenshot to see the controls at full size.*
+
 | Touch control | What it does |
 | --- | --- |
 | Left stick | Move in any direction, even while firing the other way. |
