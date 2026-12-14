@@ -27,11 +27,19 @@ func find_drop(kind):
 			return item
 	return null
 
+func check_ring(item, enabled):
+	var rings = item.node.get_children().filter(func(child): return child is MeshInstance3D and child.mesh is TorusMesh)
+	check(rings.size() == 1 and rings[0].visible == enabled, item.kind+" ring follows Ground Indicators")
+	for child in item.node.get_children():
+		if child not in rings:
+			check(child.visible, item.kind+" model and shadow stay visible")
+
 func run():
 	game = load("res://street.tscn").instantiate()
 	root.add_child(game)
 	game.armory = preload("res://armory.gd").new()
 	game.set_physics_process(false)
+	game.settings.load_file("")
 	game.loot.rng.seed = 14 # Successful rolls for the pickup and timeout checks.
 	game.start()
 	game.clear_round()
@@ -45,7 +53,24 @@ func run():
 		return
 	var cash = find_drop("Cash")
 	check(cash != null and cash.model.mesh != null, "A painted cash bundle drops")
+	check_ring(cash,false)
 	game.mode = "pause"
+	var menu = game.hud.menu
+	var origin = menu.origin(game.hud.size)
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	event.position = game.hud.settings_button().get_center()
+	game._unhandled_input(event)
+	event.position = origin+menu.tab_rect(menu.ACCESS).get_center()
+	game._unhandled_input(event)
+	event.position = origin+menu.row(menu.ACCESS,3).get_center()
+	for enabled in [true,false,true]:
+		game._unhandled_input(event)
+		check(game.hero.get_node("FootRing").visible == enabled,"Toggle Granny immediately during pause")
+		check_ring(cash,enabled)
+	event.position = origin+menu.DONE.get_center()
+	game._unhandled_input(event)
 	tick(60)
 	check(cash.age == 0.0, "Pause freezes loot")
 	game.mode = "play"
@@ -59,6 +84,7 @@ func run():
 	tick(36)
 	var kit = find_drop("Medkit")
 	check(kit != null, "Defeats can drop health")
+	check_ring(kit,true)
 	game.hero.position = kit.node.position
 	tick(3)
 	check(find_drop("Medkit") != null, "Full health leaves kit available")

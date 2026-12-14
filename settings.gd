@@ -1,10 +1,13 @@
 extends RefCounted
 
+signal ground_indicators_changed(enabled: bool)
+
 const AUDIO = ["master","music","effects","voices","ambience"]
-const ACCESS = ["shake","flashes","captions","reticle"]
+const ACCESS = ["shake","flashes","captions","ground_indicators","reticle"]
 const DEFAULTS = {
 	"master":100, "music":100, "effects":100, "voices":100, "ambience":100,
-	"quality":2, "shake":true, "flashes":true, "captions":true, "reticle":false
+	"quality":2, "shake":true, "flashes":true, "captions":true,
+	"ground_indicators":false, "reticle":false
 }
 
 var values := DEFAULTS.duplicate()
@@ -58,3 +61,7 @@ func reset():
 func apply():
 	audio.apply(values)
 	video.apply(values.quality,values.flashes)
+	apply_ground_indicators()
+
+func apply_ground_indicators():
+	ground_indicators_changed.emit(values.ground_indicators)

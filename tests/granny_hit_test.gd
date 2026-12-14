@@ -34,6 +34,7 @@ func run():
 	game.career = game.career.get_script().new()
 	game.endless = game.endless.get_script().new()
 	game.set_physics_process(false)
+	game.settings.load_file("")
 	body = game.hero.get_node("Body")
 	var lids = body.get_node("Chest/Head/ClosedEyes")
 	for side in [Vector3.LEFT,Vector3.RIGHT]:
@@ -65,6 +66,14 @@ func run():
 		game.step(DT,Vector2.UP,true,true)
 	check(game.hero.position == initial and game.enemies.front().node.position == enemy and game.shots.is_empty(), "No combat or movement during fall")
 	check(body.position.y > 0.4 and body.global_transform.basis.y.x > 0.25, "Airborne fall away from attacker")
+	key(KEY_ESCAPE)
+	key(KEY_F1)
+	for i in 3:
+		key(KEY_TAB)
+	for i in 3:
+		key(KEY_DOWN)
+	key(KEY_ENTER)
+	check(not game.hero.get_node("FootRing").visible,"Opting in during a fall keeps the ring hidden")
 	key(KEY_ESCAPE)
 	var frozen = body.transform
 	game.step(0.6,Vector2.UP,true,true)

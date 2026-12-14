@@ -173,6 +173,7 @@ func _ready():
 		weather.setup_audio(self)
 		mix.setup(self)
 	_audio()
+	settings.ground_indicators_changed.connect(_show_ground_indicators)
 	settings.setup(self)
 	title()
 
@@ -393,6 +394,12 @@ func clear_round():
 	down_time = 0.0
 	hit_direction = Vector3.ZERO
 	art.reset_granny(hero)
+	_show_ground_indicators(settings.values.ground_indicators)
+
+func _show_ground_indicators(enabled: bool):
+	hero.get_node("FootRing").visible = enabled and down_time == 0.0
+	for item in loot.items:
+		item.ring.visible = enabled
 
 func start():
 	clear_round()

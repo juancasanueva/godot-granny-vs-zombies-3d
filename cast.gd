@@ -283,7 +283,6 @@ func _closed_eyes(head: Node3D):
 
 func reset_granny(actor: Node3D):
 	pose(actor,0,0,0,0)
-	actor.get_node("FootRing").visible = true
 	actor.get_node("FootRing").scale = Vector3.ONE
 	var shadow = actor.get_node("FootShadow")
 	shadow.position = Vector3(0,0.038,0)

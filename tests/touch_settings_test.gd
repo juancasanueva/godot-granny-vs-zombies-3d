@@ -145,11 +145,13 @@ func touch_tabs():
 	prefs.values.reticle = true
 	check(not labels().contains("crosshair"),"No mouse aiming setting")
 	tap(menu.row(menu.ACCESS,3))
+	check(labels().contains("Ground Indicators") and game.hero.get_node("FootRing").visible,"Touch toggle shows the ring")
+	tap(menu.row(menu.ACCESS,4))
 	tap(menu.row(menu.ACCESS,0))
 	check(prefs.values.reticle and not prefs.values.shake,"Only visible toggles respond")
 	tap(menu.RESET)
 	tap(menu.DONE)
-	check(prefs.values.shake and prefs.values.reticle,"Reset only visible options")
+	check(prefs.values.shake and prefs.values.reticle and not game.hero.get_node("FootRing").visible,"Reset only visible options")
 
 func desktop_tabs():
 	check(labels().contains("← / →   Volume"),"Desktop volume shortcut")
@@ -158,6 +160,10 @@ func desktop_tabs():
 	check(game.settings.values.quality == 0 and labels().contains("HIGH"),"Desktop graphics presets")
 	tap(menu.tab_rect(menu.ACCESS))
 	tap(menu.row(menu.ACCESS,3))
+	check(labels().contains("Ground Indicators") and game.hero.get_node("FootRing").visible,"Mouse toggle shows the ring")
+	var last = menu.row(menu.ACCESS,4)
+	check(last.end.y < menu.DONE.position.y,"Crosshair stays above the footer")
+	tap(last)
 	check(game.settings.values.reticle and labels().contains("Bold crosshair"),"Desktop crosshair")
 	tap(menu.tab_rect(menu.CONTROLS))
 	tap(menu.row(menu.CONTROLS,1))

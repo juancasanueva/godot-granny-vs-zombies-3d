@@ -117,9 +117,10 @@ func _spawn(game, origin, target, kind, value):
 	target.y = game.ground(target)
 	var root = game.art.group(game,target)
 	game.art.shade(root,Vector3.UP*0.032,0.82,0.64)
-	game.art.hoop(root,Vector3.UP*0.045,0.45,0.016,"+"+TINT[kind])
+	var ring = game.art.hoop(root,Vector3.UP*0.045,0.45,0.016,"+"+TINT[kind])
+	ring.visible = game.settings.values.ground_indicators
 	var model = _model(root,kind)
-	var item = {node=root, model=model, kind=kind, value=value,
+	var item = {node=root, model=model, ring=ring, kind=kind, value=value,
 		age=0.0, offset=origin-target, phase=defeats*2.4}
 	items.append(item)
 	_animate(item)

@@ -300,7 +300,7 @@ Click **Settings** or press **F1** on the title or pause screen. Changes take ef
 | Audio | Drag the master, music, effects, voices and ambience sliders independently. Set a slider to 0 to silence that group. |
 | Graphics | Choose Low for performance, Medium for shorter shadows and glow, or High for full detail and screen-space reflections on wet streets. |
 | Controls | Select an action, then press a key or mouse button. Assigning an occupied input swaps the two actions. Esc cancels capture. |
-| Accessibility | Disable camera shake or lightning flashes, toggle Granny’s captions, or make the crosshair larger and brighter. |
+| Accessibility | Disable camera shake or lightning flashes, toggle Granny’s captions, or make the desktop crosshair larger and brighter. Turn on **Ground Indicators** to show circles under Granny and pickups. They’re off by default on all platforms. |
 | Game Data (title screen only) | View cash, career level and achievements, or start over. |
 
 Use **Tab** or **Shift+Tab** to change tabs, the **arrow keys** to move or adjust values, and **Enter** to select. **R** restores defaults for the current settings tab after confirmation. It never resets game progress.

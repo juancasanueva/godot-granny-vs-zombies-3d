@@ -2,13 +2,14 @@ extends RefCounted
 
 enum { AUDIO, GRAPHICS, CONTROLS, ACCESS, DATA }
 const TABS = ["Audio","Graphics","Controls","Accessibility","Game Data"]
-const COUNTS = [5,3,14,4]
+const COUNTS = [5,3,14,5]
 const CHANNELS = ["Master","Music","Effects","Voices","Ambience"]
 const PRESETS = ["LOW","MEDIUM","HIGH"]
-const OPTIONS = ["Camera shake","Lightning flashes","Dialogue captions","Bold crosshair"]
+const OPTIONS = ["Camera shake","Lightning flashes","Dialogue captions","Ground Indicators","Bold crosshair"]
 const HELP = ["Camera movement on hits and explosions",
 	"Storm lighting and bright flashes on raindrops",
 	"Show Granny’s one-liners on screen",
+	"Show circles under Granny and pickups",
 	"Use a larger, high-contrast aiming marker"]
 const ACTIONS = ["Forward","Back","Strafe left","Strafe right","Attack","Auto-attack","Interact / burst",
 	"Jam Burst","Slot 1","Slot 2","Slot 3","Slot 4","Pause","Mute"]
@@ -51,7 +52,7 @@ func row(page, index):
 		AUDIO: return Rect2(36,169+69*index,868,58)
 		GRAPHICS: return Rect2(36+293*index,184,282,296)
 		CONTROLS: return Rect2(36+441*floori(index/7.0),162+50*(index%7),427,44)
-	return Rect2(36,169+86*index,868,76)
+	return Rect2(36,164+70*index,868,62)
 
 func track(size, index):
 	return Rect2(origin(size)+Vector2(280,row(AUDIO,index).get_center().y-14),Vector2(507,28))
@@ -105,6 +106,8 @@ func _activate(game):
 		ACCESS:
 			var id = options.ACCESS[selected]
 			options.values[id] = not options.values[id]
+			if id == "ground_indicators":
+				options.apply_ground_indicators()
 			if id == "flashes":
 				options.video.apply(options.values.quality,options.values.flashes)
 			if id == "shake" and not options.values.shake:
