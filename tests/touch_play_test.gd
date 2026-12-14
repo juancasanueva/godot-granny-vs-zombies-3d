@@ -22,9 +22,9 @@ func tap(at):
 	finger(7,at)
 	finger(7,at,false)
 
-func drag(at):
+func drag(at, id := 1):
 	var event := InputEventScreenDrag.new()
-	event.index = 1
+	event.index = id
 	event.position = at
 	root.push_input(event,true)
 
@@ -164,6 +164,40 @@ func run():
 			game._physics_process(DT)
 		check(game.mode == "play" and game.hero.position == start and game.armory.ammo_left(1) == ammo-1,
 			"Resume drops both holds after interruption %d" % interrupt)
+	var aim_center = pad.rects.aim.get_center()
+	ammo = game.armory.ammo_left(1)
+	start = game.hero.position
+	finger(1,stick + Vector2.RIGHT*90)
+	finger(2,aim_center)
+	game._physics_process(DT)
+	check(game.armory.ammo_left(1) == ammo, "Centered aim stick does not fire")
+	drag(aim_center + Vector2.UP*80,2)
+	game._physics_process(DT)
+	check(game.aim.is_equal_approx(-game.NEAR) and game.armory.ammo_left(1) == ammo-1,
+		"Drag up to fire up while walking right")
+	drag(aim_center + Vector2.LEFT*180,2)
+	var cycle = ceili(game.armory.interval(1)/DT) + 1
+	for i in cycle:
+		game._physics_process(DT)
+	check(game.aim.is_equal_approx(-game.RIGHT) and game.armory.ammo_left(1) == ammo-2,
+		"Holding aim keeps firing in the new direction at the manual rate")
+	finger(2,aim_center,false)
+	for i in cycle:
+		game._physics_process(DT)
+	check(game.armory.ammo_left(1) == ammo-2 and (game.hero.position-start).normalized().dot(game.RIGHT)>0.999,
+		"Releasing aim stops firing without interrupting movement")
+	finger(1,stick,false)
+	finger(2,aim_center + Vector2.UP*80)
+	finger(3,pad.rects.auto.get_center())
+	game._physics_process(DT)
+	check(game.aim.is_equal_approx(-game.NEAR) and is_equal_approx(game.cooldown,game.armory.interval(1)),
+		"Manual aim overrides a simultaneous Auto hold")
+	finger(2,aim_center,false)
+	for i in cycle:
+		game._physics_process(DT)
+	check(game.touch.assisted and game.cooldown > game.armory.interval(1),
+		"Releasing manual aim restores the held Auto cadence")
+	finger(3,pad.rects.auto.get_center(),false)
 	var use = pad.rects.interact.get_center()
 	check(not game.touch.can_use(game,null,{}), "USE is hidden without a target")
 	tap(use)

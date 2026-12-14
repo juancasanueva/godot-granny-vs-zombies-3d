@@ -14,7 +14,7 @@ const HELP = ["Camera movement on hits and explosions",
 const ACTIONS = ["Forward","Back","Strafe left","Strafe right","Attack","Auto-attack","Interact / burst",
 	"Jam Burst","Slot 1","Slot 2","Slot 3","Slot 4","Pause","Mute"]
 const TOUCH_GUIDE = [
-	["Stick","Drag the stick on the left to move."],
+	["Sticks","Move with the left stick. Drag the right stick to aim and fire."],
 	["Auto","Hold Auto to aim and attack while you move."],
 	["Use","Stand by a crate or object, then tap Use."],
 	["Burst","Tap to send jam in all directions."],

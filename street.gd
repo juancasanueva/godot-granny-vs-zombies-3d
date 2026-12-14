@@ -640,7 +640,8 @@ func _physics_process(dt):
 		return
 	if touch:
 		touch.sync(self)
-		step(dt,Vector2.ZERO,touch.assisted,touch.assisted,touch.arrows)
+		var manual = touch.aim != Vector2.ZERO
+		step(dt,Vector2.ZERO,manual or touch.assisted,touch.assisted and not manual,touch.arrows)
 		return
 	var binds = settings.bindings
 	var moving = binds.movement() if mode == "play" else Vector2(
@@ -663,6 +664,9 @@ func face_target(dt: float, auto: bool, shoot_now: bool, screen_motion := Vector
 			if toward.length_squared() < best and not district.interiors.blocked(hero.position,e.node.position):
 				best = toward.length_squared()
 				direction = toward
+	elif touch and touch.aim != Vector2.ZERO:
+		# The stick specifies a direction, not a cursor distance. Keep the default throw range.
+		direction = (RIGHT*touch.aim.x + NEAR*touch.aim.y).normalized()*6.0
 	elif touch:
 		direction = screen_motion
 	else:

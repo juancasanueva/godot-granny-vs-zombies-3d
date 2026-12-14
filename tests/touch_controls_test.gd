@@ -26,7 +26,7 @@ func drag(id, point):
 func geometry():
 	for safe in [SAFE, Rect2(64, 20, 1480, 630), Rect2(0, 0, 1280, 960)]:
 		controls.layout(safe, "play", 4)
-		check(controls.rects.size() == 9, "Play has two holds, four slots and three actions")
+		check(controls.rects.size() == 10, "Play has three holds, four slots and three actions")
 		for action in controls.rects:
 			var rect: Rect2 = controls.rects[action]
 			check(safe.encloses(rect), action + " stays inside safe area")
@@ -35,7 +35,36 @@ func geometry():
 				if action != other:
 					check(not rect.intersects(controls.rects[other]), action + " clear of " + other)
 		check(controls.rects.stick.end.x < safe.get_center().x, "Left thumb moves")
-		check(controls.rects.auto.position.x > safe.get_center().x, "Right thumb assists")
+		var auto: Rect2 = controls.rects.auto
+		var burst: Rect2 = controls.rects.burst
+		var gap: float = safe.end.y - burst.end.y
+		check(gap > 0 and gap < burst.size.y * 0.15, "Burst sits just above the bottom safe edge")
+		check(auto.position.x > safe.get_center().x, "Right thumb assists")
+		check(auto.end.y < burst.position.y and auto.get_center().distance_to(burst.get_center()) < auto.size.x * 1.5,
+			"Auto sits just above Burst")
+	controls.layout(Rect2(0, 0, 1140, 650), "play", 4)
+	check(touch(3, Vector2(1012, 514)) == "aim", "Aim occupies the old Auto center")
+	touch(3, Vector2(1012, 514), false)
+
+func aim_hold():
+	controls.layout(SAFE, "play", 4)
+	if not controls.rects.has("aim"):
+		check(false, "Play needs an aim stick")
+		return
+	var center: Vector2 = controls.rects.aim.get_center()
+	touch(1, center + Vector2.ONE)
+	check(controls.aim == Vector2.ZERO, "Resting a thumb does not fire")
+	drag(1, center + Vector2.UP * 400)
+	touch(2, center)
+	drag(2, center + Vector2.RIGHT * 80)
+	touch(2, center, false)
+	check(controls.aim == Vector2.UP, "Only the owner steers, even outside the stick")
+	drag(1, center)
+	check(controls.aim == Vector2.ZERO, "Returning to center stops firing")
+	drag(1, center + Vector2.RIGHT * 80)
+	touch(1, center, false, true)
+	drag(1, center + Vector2.DOWN * 80)
+	check(controls.aim == Vector2.ZERO, "Cancel drops aim and ignores stale drags")
 
 func holds():
 	controls.layout(SAFE, "play", 4)
@@ -104,6 +133,7 @@ func _initialize():
 		return
 	controls = model.new()
 	geometry()
+	aim_hold()
 	holds()
 	actions()
 	print("Touch controls: ", "FAILED" if failed else "passed")

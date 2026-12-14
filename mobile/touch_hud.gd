@@ -53,18 +53,27 @@ func menu_pointer(event):
 	click.pressed = down
 	return click
 
-func draw_stick(h):
-	var center = rects.stick.get_center()
-	var radius = rects.stick.size.x/2
+func draw_stick(h, aiming := false):
+	var stick = rects.aim if aiming else rects.stick
+	var offset = aim if aiming else arrows
+	var center = stick.get_center()
+	var radius = stick.size.x/2
 	h.draw_circle(center,radius,Color(h.INK,0.52))
 	h.draw_arc(center,radius-4,0,TAU,64,Color(h.PAPER,0.66),4,true)
 	for i in 4:
 		var d = Vector2.RIGHT.rotated(i*PI/2)
 		h.draw_line(center+d*radius*0.76,center+d*radius*0.9,h.PAPER,6,true)
-	var knob = center + arrows*radius*0.58
+	var knob = center + offset*radius*0.58
 	h.draw_circle(knob,radius*0.4,h.INK)
-	h.draw_circle(knob,radius*0.36,h.BLUE if arrows else h.PAPER)
-	h.star(knob,radius*0.21,h.INK)
+	if aiming:
+		h.draw_circle(knob,radius*0.36,h.LIME if aim else h.GOLD)
+		h.draw_arc(knob,radius*0.16,0,TAU,32,h.INK,4,true)
+		for i in 4:
+			var tick = Vector2.RIGHT.rotated(i*PI/2)*radius
+			h.draw_line(knob+tick*0.1,knob+tick*0.25,h.INK,4,true)
+	else:
+		h.draw_circle(knob,radius*0.36,h.BLUE if arrows else h.PAPER)
+		h.star(knob,radius*0.21,h.INK)
 
 # Resolve the same nearby counter for drawing and tapping, including the
 # overlap between the Armory and Wardrobe.
@@ -121,6 +130,7 @@ func can_use(game, crate, target) -> bool:
 
 func draw_play(h, show_use):
 	draw_stick(h)
+	draw_stick(h,true)
 	var game = h.game
 	var shop = game.armory
 	var pause = rects.pause
@@ -139,8 +149,8 @@ func draw_play(h, show_use):
 	var radius = rects.auto.size.x/2
 	h.draw_circle(hand,radius,h.INK)
 	h.draw_circle(hand,radius-6,h.LIME if assisted else h.GOLD)
-	h.label("AUTO",hand-Vector2(0,12),32,h.INK,0,h.heavy)
-	h.label("ACTIVE" if assisted else "HOLD",hand+Vector2(0,21),19,h.INK,0,h.heavy)
+	h.label("AUTO",hand-Vector2(0,10),24,h.INK,0,h.heavy)
+	h.label("ACTIVE" if assisted else "HOLD",hand+Vector2(0,16),16,h.INK,0,h.heavy)
 	if show_use:
 		var use = rects.interact
 		h.pill(use,h.INK,30)

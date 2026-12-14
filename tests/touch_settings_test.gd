@@ -123,7 +123,7 @@ func touch_tabs():
 	prefs.bindings.keys.back = KEY_J
 	tap(menu.tab_rect(menu.CONTROLS))
 	var guide = labels()
-	for word in ["Stick", "Auto", "Hold", "Use", "Burst", "Slots", "Pause", "Board"]:
+	for word in ["Stick", "right stick", "aim and fire", "Auto", "Hold", "Use", "Burst", "Slots", "Pause", "Board"]:
 		check(guide.contains(word),"Missing touch instruction: "+word)
 	tap(menu.row(menu.CONTROLS,1))
 	check(not menu.capture and menu.selected == 0,"No interactive remap rows")

@@ -33,7 +33,9 @@ iOS enables touch controls automatically. On desktop, run `godot --path . -- --t
 
 On iPhone and iPad, **About → More Games** opens Juan Casanueva’s App Store page. Desktop builds keep the MIT License and GitHub links, even in touch preview.
 
-Tap **Play** to enter the depot. Walk up to the Armory, Perks or a kiosk and tap the lower-right button to open the nearest one. Choose a district with the depot arrows and tap **Board** on the helicopter. Move with the left stick while holding **Auto** for assisted play. Tap pause to resume or return to the title.
+Tap **Play** to enter the depot. Walk up to the Armory, Perks or a kiosk and tap the lower-right button to open the nearest one. Choose a district with the depot arrows and tap **Board** on the helicopter.
+
+Move with the left stick. Drag the right stick to aim and fire in that direction. Center it or lift your thumb to stop firing. For assisted play, hold **Auto** next to **Burst**. The right stick takes priority while you aim manually. Tap pause to resume or return to the title.
 
 Run the multitouch checks from the project root after import:
 
