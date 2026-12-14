@@ -373,7 +373,7 @@ func status():
 	if game.touch:
 		label("$%d" % game.armory.cash,safe.position+Vector2(100,109),21,LIME)
 		if game.mode == "play":
-			game.touch.draw_play(self,nearby or target)
+			game.touch.draw_play(self,game.touch.can_use(game,nearby,target))
 	else:
 		desktop_controls(nearby,target)
 	status_feedback(nearby,target)

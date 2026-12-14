@@ -106,7 +106,20 @@ func draw_depot(h):
 	h.pill(action.grow(-5),target.tint,36)
 	h.label(target.title,action.get_center(),19,h.INK,0,h.heavy)
 
-func draw_play(h, nearby):
+# Nearby targets can still provide feedback while opening or after use.
+func can_use(game, crate, target) -> bool:
+	if crate:
+		return not crate.opened
+	if not target or target.title.is_empty():
+		return false
+	if target.has("garage"):
+		var house = game.district.interiors.house
+		return not house._opening or not house._occupied(game)
+	if target.action == target.room.bookcase:
+		return not target.room._occupied(game,target.room.track)
+	return not target.action.open
+
+func draw_play(h, show_use):
 	draw_stick(h)
 	var game = h.game
 	var shop = game.armory
@@ -128,10 +141,11 @@ func draw_play(h, nearby):
 	h.draw_circle(hand,radius-6,h.LIME if assisted else h.GOLD)
 	h.label("AUTO",hand-Vector2(0,12),32,h.INK,0,h.heavy)
 	h.label("ACTIVE" if assisted else "HOLD",hand+Vector2(0,21),19,h.INK,0,h.heavy)
-	var use = rects.interact
-	h.pill(use,h.INK,30)
-	h.pill(use.grow(-5),h.MINT if nearby else Color("423756"),26)
-	h.label("USE",use.get_center(),22,h.INK if nearby else h.PAPER,0,h.heavy)
+	if show_use:
+		var use = rects.interact
+		h.pill(use,h.INK,30)
+		h.pill(use.grow(-5),h.MINT,26)
+		h.label("USE",use.get_center(),22,h.INK,0,h.heavy)
 	var jam = rects.burst.get_center()
 	h.draw_circle(jam,rects.burst.size.x/2,h.INK)
 	h.star(jam,rects.burst.size.x*0.47,h.RED if game.jam <= 0 else Color("615974"),9)

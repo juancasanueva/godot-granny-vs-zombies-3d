@@ -164,8 +164,15 @@ func run():
 			game._physics_process(DT)
 		check(game.mode == "play" and game.hero.position == start and game.armory.ammo_left(1) == ammo-1,
 			"Resume drops both holds after interruption %d" % interrupt)
-	game.hero.position = game.loot.crates[0].node.position
-	tap(pad.rects.interact.get_center())
+	var use = pad.rects.interact.get_center()
+	check(not game.touch.can_use(game,null,{}), "USE is hidden without a target")
+	tap(use)
+	var crate = game.loot.crates[0]
+	check(not crate.opened and game.jam == 0, "Hidden USE does nothing")
+	game.hero.position = crate.node.position
+	check(game.touch.can_use(game,crate,{}), "USE is available beside an unopened crate")
+	tap(use)
+	check(not game.touch.can_use(game,crate,{}), "USE hides as soon as the crate opens")
 	check(game.loot.crates[0].opened and game.jam == 0, "Interact opens crate without spending burst")
 	tap(pad.rects.burst.get_center())
 	check(game.jam > 0, "Separate burst action works near crate")
