@@ -1,6 +1,10 @@
 # Survival: The Last Evacuation
 
-**Granny vs Zombies 3D · v1.6.0 design and implementation plan · Not yet implemented**
+**Granny vs Zombies 3D · Survival design and implementation notes · Desktop source build**
+
+**Play from source:** choose **Survival** on the title screen. See the [controls and route guide](../README.md#survival-the-last-evacuation). The design below records the original targets, not a release announcement.
+
+Ravenwood currently fits all twelve neighborhoods into a continuous 78 × 104 m street grid. The [on-foot test](../tests/survival_escape_test.gd) follows a known route with live patrols, makes the tower call, waits behind rooftop cover and boards without altering player stats. On seed 4321 the 116 m route to the beacon took 29 seconds walking, or 21 seconds with sprinting, followed by the full 90 seconds until landing. This is a compact layout, **not** the proposed 10–15 minute walk. First-time player pacing, balance and physical iPhone/iPad measurements remain open.
 
 Granny starts at home, unarmed, on a stormy night. She must find food and water, contact a rescue team and reach the roof of Ravenwood General Hospital. She can outrun a zombie, lose it around a corner or draw it away with a noise. **She cannot kill it.** Success means getting aboard the helicopter alive.
 
@@ -250,7 +254,7 @@ Profile frame time, peak memory and visible loading pauses during storms, dense 
 
 ## Acceptance checks
 
-These checks describe future gameplay tests, not results from an existing build.
+The [Survival tests](../tests/) exercise these scenarios on desktop. Keep the checklist for human playtesting; simulated touch input is not a physical device test.
 
 - [ ] A new Survival run starts at home at night with the current camera. No combat gear, input, companion, distraction or environmental interaction lets Granny kill zombies.
 - [ ] A Walker behind an opaque wall cannot see Granny. Its drawn cone matches detection at corners. Crouching, distance and breaking sight affect awareness predictably.

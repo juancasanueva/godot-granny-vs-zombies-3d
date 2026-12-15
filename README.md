@@ -4,7 +4,7 @@ Granny has a jar of jam, a helicopter on standby, and a horde of zombies between
 
 **[Download v1.5.0](#prebuilt-downloads)** · [iPhone and iPad](#iphone-and-ipad) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source) · [Website](https://granny3d-web.vercel.app/)
 
-**Next version · [Midnight Mall](#midnight-mall)** is playable from source. The eighth district brings the campaign to 68 waves. The v1.5.0 downloads below still end at Deadwater Beach.
+**Next version · [Survival](#survival-the-last-evacuation) and [Midnight Mall](#midnight-mall)** are playable from source. The eighth district brings the campaign to 68 waves. The v1.5.0 downloads below still end at Deadwater Beach.
 
 ## What's new in v1.5.0
 
@@ -298,6 +298,20 @@ Each of the five arcade machines near the entrance has one free play per run. St
 - **Wave 1 · Security Guard** — The whistle speeds up the crowd. Watch for the uniform.
 - **Wave 2 · Shopaholic** — Step sideways when the bags go up. She rushes straight ahead.
 - **Wave 12 · Mascot** — Get clear of the pink circle before the giant rabbit lands.
+
+### Survival: The Last Evacuation
+
+Choose **Survival** or press **S** on the title screen. Pick **Normal** for checkpoints or **Hardcore** for one life, fewer provisions and more patrols. Granny starts unarmed. There are no waves or kills to score.
+
+1. **Prepare.** Search the pantry or go straight outside. Move with **WASD** or the arrow keys. **Shift** runs, **C** toggles sneaking, **E** uses the nearest object, and **F** toggles a scavenged flashlight. Open amber doors, break sight around corners and hide *before* a zombie sees you enter.
+2. **Call for help.** Open the map with **Tab**. North is up-right on screen. Use the police radio, restart the generator and use the tower console, **or** find the portable radio and radio battery and press **R**. You only need one call.
+3. **Reach Ravenwood General.** Climb the stairs and use the red rooftop beacon. Stay alive for **90 seconds**. The helicopter attracts zombies. Use the vents for cover and press **E** by the aircraft to board. Landing alone doesn't win.
+
+**B** opens the bag and pauses the world, unlike searching a container. Eat or drink straight from a container when full. Bind supplies to **1** and **2** for quick use. **Q** selects a distraction. Click to throw a bottle or stone; right-click to cancel. A clock rings after five seconds, and a radio keeps playing until retrieved or drained.
+
+Lose pursuers before entering a **green lantern** refuge. Use the bag to store supplies there. Normal retries restore the entire last checkpoint, or home if you haven't visited a refuge. **Esc → Save & quit** suspends either difficulty for a single resume. Survival records, outfits and discoveries live in the Field Journal, separately from Play and Endless.
+
+See the [Survival design and testing notes](docs/survival.md). This mode is not included in the v1.5.0 downloads.
 
 ### Endless Mode
 

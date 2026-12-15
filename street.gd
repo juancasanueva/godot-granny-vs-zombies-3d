@@ -23,6 +23,7 @@ var level := 0
 var neighborhood = preload("res://block.gd").new()
 var district
 var WAVES = WAVE_SETS[0]
+var survival
 var endless = preload("res://endless.gd").new()
 var career = preload("res://career.gd").new()
 var progress_store = preload("res://progress.gd").new()
@@ -460,7 +461,20 @@ func start():
 	sound("ready")
 	mix.say("start")
 
+func _enter_survival():
+	clear_round()
+	$Neighborhood.hide()
+	endless.active = false
+	mode = "survival"
+	survival = preload("res://survival/journey.gd").new()
+	add_child(survival)
+	survival.setup(self)
+
 func _unhandled_input(event):
+	if survival:
+		get_viewport().set_input_as_handled()
+		survival.event(event)
+		return
 	if not touch:
 		_dispatch(event)
 		return
@@ -545,6 +559,9 @@ func _dispatch(event):
 		return
 	if mode == "title" and (key or click) and hud.about_input(code,click,event.position if click else Vector2.ZERO):
 		return
+	if mode == "title" and (code == KEY_S or (click and hud.survival_button().has_point(event.position))):
+		_enter_survival()
+		return
 	if mode == "title" and (code == KEY_E or (click and hud.endless_button().has_point(event.position))):
 		endless.active = true
 		visit_depot()
@@ -605,6 +622,9 @@ func _notification(what):
 	if closing:
 		return
 	var background = touch and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]
+	if survival and what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
+		survival.interrupt(what==NOTIFICATION_APPLICATION_PAUSED)
+		return
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or background:
 		if touch:
 			touch.interrupt(hud)
@@ -634,6 +654,9 @@ func _shutdown():
 	tree.quit()
 
 func _physics_process(dt):
+	if survival:
+		survival.tick(dt)
+		return
 	if mode == "title":
 		weather.step(dt,neighborhood,muted,true)
 		neighborhood.foliage.step(dt,hero.position,weather.intensity)

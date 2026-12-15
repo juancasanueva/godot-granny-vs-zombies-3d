@@ -214,7 +214,10 @@ func play_center():
 	return size/2 + Vector2(-314,124)
 
 func endless_button():
-	return Rect2(play_center()+Vector2(-149,54),Vector2(298,56))
+	return Rect2(play_center()+Vector2(-149,54),Vector2(142,56))
+
+func survival_button():
+	return Rect2(play_center()+Vector2(7,54),Vector2(142,56))
 
 func back_to_title_button():
 	return Rect2(size/2+Vector2(-149,118),Vector2(298,56))
@@ -671,6 +674,12 @@ func _draw():
 		mode_started = time
 	if game.touch:
 		game.touch.sync(game)
+	if game.survival:
+		var journey = game.survival
+		if journey.town and not journey.town.inside(journey.s.pos):
+			weather()
+		journey.ui.draw(self,journey)
+		return
 	weather()
 	if menu.is_open:
 		menu.draw(self)
@@ -703,6 +712,7 @@ func _draw():
 			logo(Vector2(play.x,center.y-89),300)
 		action("PLAY",false)
 		chip(endless_button(),"ENDLESS",BLUE)
+		chip(survival_button(),"SURVIVAL",MINT)
 		controls()
 		return
 	if game.mode in ["depot","shop","perks"]:
