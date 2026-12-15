@@ -60,12 +60,25 @@ func finger(ui, r, id, point, down := true):
 	tap.pressed = down
 	ui.handle(r,tap)
 
+func check_pictures(bag):
+	if not bag.has_method("icon_region"):
+		check(false,"Inventory needs an illustration for every item")
+		return
+	var atlas = Rect2(Vector2.ZERO,bag.ART.get_size())
+	var regions = []
+	for item in preload("res://survival/supplies.gd").EFFECTS.keys()+["Granny's Handbag"]:
+		var region = bag.icon_region(item)
+		check(region.has_area() and atlas.encloses(region) and region not in regions,
+			"Distinct inventory illustration for "+item)
+		regions.append(region)
+
 func _initialize():
 	var script = load("res://survival/interface.gd")
 	if not script or not script.can_instantiate():
 		quit(1)
 		return
 	var ui = script.new()
+	check_pictures(ui.bag)
 	var r = Run.new()
 	for key in [KEY_SPACE, KEY_3, KEY_E, KEY_C, KEY_F, KEY_B, KEY_TAB, KEY_Q, KEY_R, KEY_1, KEY_2, KEY_M, KEY_ESCAPE]:
 		press(ui,r,key)
@@ -141,6 +154,30 @@ func _initialize():
 		ui.draw(h,r)
 		for action in ["store","drop","item","quick1","quick2"]:
 			check(ui.rects.has(action+":Water bottle"),action+" available for the selected stack")
+		r.game.touch = {safe=Rect2(16,28,720,1080)}
+		h.size = r.game.touch.safe.end
+		r.s.bag.Apple = 3
+		r.s.slots = 15
+		r.s.bag_name = "Expedition Backpack"
+		for item in ["Medicine","Canned food","Soda","First aid kit"]:
+			r.s.bag[item] = 1
+		r.s.quick = ["Apple","Soda"]
+		r.s.gear = {"Map":true,"Shop key":true,"Portable radio":true,"Radio battery":true}
+		h.captions.clear()
+		ui.draw(h,r)
+		check("Apple" in h.captions and "×3" in h.captions,"Illustrated slots keep names and stack counts")
+		finger(ui,r,1,ui.rects["pick:Apple"].get_center())
+		ui.draw(h,r)
+		check(ui.rects.has("item:Apple"),"Tapping an illustrated item selects its actions")
+		finger(ui,r,1,ui.rects.next.get_center())
+		ui.draw(h,r)
+		check(ui.rects.has("item:First aid kit") and ui.rects.has("prev"),"Large backpacks page to remaining items")
+		r.s.stash = {"Bandage":2}
+		finger(ui,r,1,ui.rects.storage.get_center())
+		ui.draw(h,r)
+		check(ui.rects.has("withdraw:Bandage"),"Refuge storage still selects a stack for withdrawal")
+		for key in ui.rects:
+			check(r.game.touch.safe.encloses(ui.rects[key]),"Storage control inside safe area: "+key)
 	root.add_child(hud)
 	finish.call_deferred(ui)
 
