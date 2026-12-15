@@ -125,7 +125,7 @@ func _marquee(map,at,text,yaw):
 	watch(frame,frame.transform*AABB(Vector3(-6.9,-1,-.2),Vector3(13.8,2,.56)))
 
 func perimeter(map):
-	_marquee(map,Vector3(-5,4.6,-5),"MIDNIGHT MALL",.69)
+	_marquee(map,Vector3(-5,7.15,-5),"MIDNIGHT MALL",.69)
 	# Follow the outer edge, not the inner curb, so bays meet at the bends.
 	var points = map.outline()
 	var length = 0.

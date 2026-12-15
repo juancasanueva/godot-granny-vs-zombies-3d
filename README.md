@@ -291,6 +291,8 @@ From Willow Park, press **Q** once or tap the left district arrow in the depot. 
 
 Follow the flickering neon to the food court in the northeast. In the northwest, ride the down escalator to underground parking and take its neighbor back up. Push shopping carts, ride-on cars and luggage carts along the concourse, kick basketballs or knock over sale boards.
 
+Explore **nine shops** through their open doors or smash the display windows. Press **E** or tap **Use** to open a $10 gift in each shop. At the concession counters, popcorn restores 15 HP and soda recharges Jam Burst. Gifts and stands restock at the start of each run.
+
 Each of the five arcade machines near the entrance has one free play per run. Stand beside a cabinet and press **E** or tap **Use** for a free Jam Burst, even during cooldown.
 
 - **Wave 1 · Security Guard** — The whistle speeds up the crowd. Watch for the uniform.

@@ -19,6 +19,7 @@ var glazing = preload("res://downtown.gd").new()
 var walls: Array[Rect2] = []
 var stores := []
 var games := []
+var rewards = preload("res://mall_rewards.gd").new()
 var marquee: Node3D
 var arcade_bounds: AABB
 
@@ -39,6 +40,7 @@ func build(map):
 			_arcade(map,mid+Vector2(0,1.5))
 	for style in BOUTIQUES:
 		_shop(map,style[3],style,style[4])
+	rewards.build(map,stores,walls)
 	map.obstacles.append_array(walls)
 
 func _label(parent,at,title,tint,size):
@@ -152,7 +154,7 @@ func nearby(pos: Vector3) -> Dictionary:
 		var delta = pos-machine.node.position
 		if not machine.used and absf(delta.x)<=0.84 and delta.z>0.8 and delta.z<2.42:
 			return {title="PLAY • FREE JAM BURST",room=self,action=machine}
-	return {}
+	return rewards.nearby(pos)
 
 func use(game,machine):
 	machine.used = true
@@ -165,6 +167,7 @@ func use(game,machine):
 
 func reset(map):
 	glazing.reset(map)
+	rewards.reset()
 	for machine in games:
 		machine.used = false
 		machine.screen.text = "PLAY"
