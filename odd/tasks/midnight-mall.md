@@ -11,11 +11,17 @@ S6. “Interactive arcade machines.” — Use produces a visible gameplay effec
 S7. “A food court and underground parking.” — distinct reachable areas including below-grade parking.
 S8. “New zombies: Security Guard, Shopaholic and Mascot.” — original rigs, behaviors and entries. Assumption: Mascot closes the district like previous bosses.
 S9. “use the blander mcp” — isolated local Blender MCP model exports.
+S10. “remove the streen lights. They do not belong in a Mall.” — no street fixtures; keep neon on the power grid.
+S11. “we need much more shops” — expand the three existing stores with distinct enterable shops.
+S12. “interactive objects, movable objects. The level is very empty” — add usable objects and movable props across the concourses, preserving navigation and replay.
 ## Tasks
 T1 S1,S2,S4,S7,S9 delegated: mall environment, elevation, circulation, signage + tests — 5fdb67d; verified, review approved and acknowledged
 T2 S3,S5,S6,S9 delegated: interactive storefronts, cabinets, carts + tests — ac72f96; verified, review approved and acknowledged
 T3 S8,S9 delegated: cast, actions, voices + tests — 330220a; verified, review approved and acknowledged
 T4 S1–S9 inline: integrate campaign, controls, UI, records and documentation; verify seams — 680e477; verified, review approved and acknowledged
+T5 S3,S4,S9,S11 delegated: six additional stocked stores with glass + tests — 1059ca6; verified, medium under_budget
+T6 S5,S9,S10,S12 delegated: movable mall props, remove indoor road fixtures + tests — c8f3095; verified, medium under_budget
+T7 S4,S9–S12 inline: remove perimeter lamps, move seating, add interactive kiosks and store rewards, integrate and verify — d901675; verified, medium under_budget
 ## Log
 L1. I want to imple,ment a new level for the next version: New District — Midnight Mall
 
@@ -42,3 +48,9 @@ L11. T2 ac72f96 (472 authored lines; 1,387 total) assessed high via item 3, cons
 L12. T2 review granted and acknowledged (review-70b857b4cd9e1715); 2 informational advisories, no correction required. T4 risk item 3: campaign spawn timing and UI indexing shared by all districts. Integration is local only; launch from source and press Q once in the depot from Willow Park.
 L13. T4 680e477 (409 authored lines; 1,796 total) assessed high via item 3, consent envelope medium for review-40e881f5dcbaab68. All implementation committed locally; only the final log update remains.
 L14. T4 review granted and acknowledged (review-40e881f5dcbaab68); 3 informational test advisories, no correction required. All four units verified locally. No push, merge, release or change to the installed v1.5.0 game.
+L15. 2026-12-15: I couple of things: remove the streen lights. They do not belong in a Mall. Also, we need much more shops, and interactive objects, movable objects. The level is very empty
+L16. T5/T6 parallel independent shop and prop model, behavior and test units with disjoint files. T7 owns the layout and interaction seam after both. Estimate ~750 additional authored lines; local only, ask-on-risk.
+L17. T5 1059ca6 (204 lines). Six Blender MCP boutiques; moved seating with the shop layout to avoid blocking GLARE. New store and pane counts failed first; godot --headless --path . -s tests/mall_interactions_test.gd passed with doors, sight lines and 15 panes. Risk: none (mall-only). Review medium under_budget; boundary remains a25d735.
+L18. T6 c8f3095 (252 authored lines); included both lamp sources and power tests together. Missing movers and unwanted lamps failed first; tests/mall_movers_test.gd and tests/weather_test.gd passed headless. 42 new movable items, original carts retained. Risk: none (only map.mall branch changes to props; no other levels changed). Review medium under_budget.
+L19. T7 d901675 (215 authored lines, 671 additional, 2,467 cumulative excluding generated metadata and task log). Headless tests/mall_density_test.gd failed on both kinds of streetlights and absent rewards before implementation and passed after. All 21 rewards reachable; tested pickup effects, once-per-run use and replay. Kept the shared pickup and interaction code unchanged. Risk: none. Review medium under_budget.
+L20. Isolated Blender MCP exports and Godot imports succeeded. Integrated suite: all 117 scripts exited 0 with touch preview on the 5 touch scripts, including all 7 mall tests. The headless backdrop skip was covered graphically at fixed 40 fps on desktop and touch. Checked eight rendered viewpoints, raised the entrance marquee to clear the soda stand. Reran mall interactions, movers and density in the source checkout. All local; no publication requested.
