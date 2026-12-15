@@ -4,6 +4,8 @@ Granny has a jar of jam, a helicopter on standby, and a horde of zombies between
 
 **[Download v1.5.0](#prebuilt-downloads)** · [iPhone and iPad](#iphone-and-ipad) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source) · [Website](https://granny3d-web.vercel.app/)
 
+**Next version · [Midnight Mall](#midnight-mall)** is playable from source. The eighth district brings the campaign to 68 waves. The v1.5.0 downloads below still end at Deadwater Beach.
+
 ## What's new in v1.5.0
 
 **Granny now runs on iPhone and iPad.** Play all 56 campaign waves across seven districts in landscape, or see how long you can last in [Endless Mode](#endless-mode). Move and aim independently with two thumbsticks, or hold **Auto** while you dodge the horde.
@@ -156,6 +158,7 @@ Choose **Play** and use **Q / R** on desktop or tap the arrows on iOS to select 
 | Abandoned Carnival | Mayhem | 9 | The Ringmaster |
 | [Central Station](#central-station) | Last Stop | 10 | The Conductor |
 | [Deadwater Beach](#deadwater-beach) | High Tide | 11 | The Captain |
+| [Midnight Mall](#midnight-mall) (source) | After Hours | 12 | Mascot |
 
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
@@ -260,7 +263,7 @@ Listen for *Last Ride at Midnight*, a music-box waltz that builds as the crowd c
 
 ### Central Station
 
-From Willow Park, press **Q** twice to reach **Central Station**. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
+From Willow Park, press **Q** three times in the source build (twice in v1.5.0) to reach **Central Station**. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
 
 When you hear the station announcement, look for arrows along the rails. The horn sounds one second before the express enters. Lead the horde onto the marked track: trains take out ordinary zombies, but spare Granny, bosses and anyone underground.
 
@@ -268,7 +271,7 @@ On **wave 10**, **The Conductor** calls a train and summons three passengers. At
 
 ### Deadwater Beach
 
-Press **Q** once from Willow Park to reach **Deadwater Beach** in Play or Endless. Look for the beachfront hotels and abandoned seafood restaurants.
+Press **Q** twice from Willow Park in the source build (once in v1.5.0) to reach **Deadwater Beach** in Play or Endless. Look for the beachfront hotels and abandoned seafood restaurants.
 
 Walk into a striped beach ball to kick it, or send a surfboard or ice cream cart through a crowd to knock zombies down. Push a lounger across a gap for a temporary barricade. Knock over an umbrella and the wind can roll it away.
 
@@ -281,6 +284,20 @@ Watch the inflatable flamingos drift through the flooded crossings. The water wa
 - **Wave 1 · Surfer** — Step sideways once the board lines up with you.
 - **Wave 2 · Lifeguard** — The whistle speeds up nearby zombies. Look for the red visor.
 - **Wave 11 · The Captain** — Leave the turquoise ring before the surf hits. Keep a way out when the tide is high.
+
+### Midnight Mall
+
+From Willow Park, press **Q** once or tap the left district arrow in the depot. Choose Play for a 12-wave run or Endless to start the boss rotation with the **Mascot**.
+
+Follow the flickering neon to the food court in the northeast. In the northwest, ride the down escalator to underground parking and take its neighbor back up. Push shopping carts, ride-on cars and luggage carts along the concourse, kick basketballs or knock over sale boards.
+
+Explore **nine shops** through their open doors or smash the display windows. Press **E** or tap **Use** to open a $10 gift in each shop. At the concession counters, popcorn restores 15 HP and soda recharges Jam Burst. Gifts and stands restock at the start of each run.
+
+Each of the five arcade machines near the entrance has one free play per run. Stand beside a cabinet and press **E** or tap **Use** for a free Jam Burst, even during cooldown.
+
+- **Wave 1 · Security Guard** — The whistle speeds up the crowd. Watch for the uniform.
+- **Wave 2 · Shopaholic** — Step sideways when the bags go up. She rushes straight ahead.
+- **Wave 12 · Mascot** — Get clear of the pink circle before the giant rabbit lands.
 
 ### Endless Mode
 
@@ -360,7 +377,7 @@ On iOS, see [touch controls for iPhone and iPad](#iphone-and-ipad). These are th
 | Left mouse button | Hold to attack |
 | Space | Hold to auto-attack the nearest surfaced zombie |
 | 1–4 | Switch loadout slots |
-| E | Interact with nearby crates, storage, bookcases or garages; otherwise use Jam Burst |
+| E | Interact with nearby arcade machines, crates, storage, bookcases or garages; otherwise use Jam Burst |
 | Right mouse button | Use Jam Burst |
 | Mouse wheel | Gameplay starts at the widest view. Scroll up to zoom in, down to zoom out. |
 | Esc / P | Pause or resume |

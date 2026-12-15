@@ -36,7 +36,8 @@ func run():
 		g.level = 0
 		g.boarding = 4
 		g.depot_input(KEY_Q,false,Vector2.ZERO)
-		check(g.level == 6 and g.District.LEVELS[g.level].title == "Deadwater Beach","Q selects beach from Willow Park")
+		g.depot_input(KEY_Q,false,Vector2.ZERO)
+		check(g.level == 6 and g.District.LEVELS[g.level].title == "Deadwater Beach","Q twice selects beach from Willow Park")
 		g.start()
 		check(g.remaining == 17 and g.WAVES.size()==11,"20 slots including 3 starters; 11 waves")
 	if failed:

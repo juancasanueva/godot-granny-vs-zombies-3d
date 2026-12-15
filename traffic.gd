@@ -27,6 +27,10 @@ func build(map):
 		part.mesh.surface_get_material(0).vertex_color_use_as_albedo = true
 	kit.free()
 	props.build(map)
+	if map.mall:
+		_car(map,Vector2(-44,-53),0)
+		_car(map,Vector2(-38,-53),PI)
+		return
 	var w = map.extent.x
 	var z = map.center.y
 	# Keep the arrival group, zebra crossings and closed lanes clear.
@@ -80,7 +84,7 @@ func _car(map, at, yaw, model := ""):
 		model = PAINT[(cars.size()+map.index)%PAINT.size()]
 		if city:
 			model = "PoliceCruiser" if cars.size()%2 == 0 else "Ambulance"
-	var car = map._place(model,at.x,at.y,0,yaw)
+	var car = map._place(model,at.x,at.y,map.elevation(at) if map.mall else 0.0,yaw)
 	if model in ["PoliceCruiser","Ambulance"]:
 		city.wire_beacons(map,car)
 	cars.append(car)
@@ -98,6 +102,8 @@ func reset(map):
 	if city:
 		city.reset(map)
 	props.reset()
+	if map.mall:
+		return
 	for gate in gates:
 		map.remove_block(gate.rect)
 		gate.node.free()

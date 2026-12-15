@@ -77,4 +77,8 @@ func pick(game):
 		pool.append(game.SURFER)
 		if game.wave >= 2:
 			pool.append(game.LIFEGUARD)
+	elif game.level == game.District.MALL:
+		pool.append(game.SECURITY_GUARD)
+		if game.wave >= 2:
+			pool.append(game.SHOPAHOLIC)
 	return pool[rng.randi_range(0,pool.size()-1)]

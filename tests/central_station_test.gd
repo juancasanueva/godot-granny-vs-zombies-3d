@@ -24,6 +24,7 @@ func run():
 	game.visit_depot()
 	key(KEY_Q)
 	key(KEY_Q)
+	key(KEY_Q)
 	if game.level != 5:
 		push_error("Missing Central Station at district six")
 		game.free()

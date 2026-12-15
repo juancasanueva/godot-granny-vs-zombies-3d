@@ -9,7 +9,9 @@ const LEVELS = [
 	{title="Abandoned Carnival", rating="MAYHEM", half=Vector2(52,26), roads=[-16,16], blocks=["midway","haunted","sideshow","circus","wheel","dodgems"], layout=2},
 	{title="Central Station", rating="LAST STOP", half=Vector2(56,28), roads=[-16,16], blocks=["platform","platform","platform","platform","platform","platform"], layout=2},
 	{title="Deadwater Beach", rating="HIGH TIDE", half=Vector2(60,30), roads=[-16,16], blocks=["restaurant","beach","hotel","beach","hotel","restaurant"], layout=2},
+	{title="Midnight Mall", rating="AFTER HOURS", half=Vector2(64,32), roads=[-16,16], blocks=["parking","storefront","food","storefront","arcade","storefront"], layout=2},
 ]
+const MALL = 7
 const BEACH = 6
 const RADIUS = 12.0
 const BLOCK_INSET = 5.65
@@ -24,6 +26,7 @@ var carnival
 var station
 var railway
 var beach
+var mall
 var extent: Vector2
 var center: Vector2
 var avenues: Array
@@ -49,6 +52,9 @@ func build_level(parent, selected):
 	elif index == BEACH:
 		beach = preload("res://beach.gd").new()
 		beach.load_models(self)
+	elif index == MALL:
+		mall = preload("res://mall.gd").new()
+		mall.load_models(self)
 	extent = spec.half
 	center = Vector2(0,-extent.y)
 	marks.setup(center,extent + Vector2.ONE*(EDGE+1))
@@ -74,6 +80,9 @@ func build_level(parent, selected):
 			if beach:
 				stops.append(beach.build_block(self,kind,mid))
 				continue
+			if mall:
+				stops.append(mall.build_block(self,kind,mid))
+				continue
 			stops.append(mid+Vector2(0,2.4) if kind=="park" else mid)
 			match kind:
 				"park": _park(mid,bounds.size)
@@ -89,6 +98,8 @@ func build_level(parent, selected):
 		carnival.perimeter(self)
 	elif beach:
 		beach.perimeter(self)
+	elif mall:
+		mall.perimeter(self)
 	elif not station:
 		_perimeter()
 	interiors.build(self)
@@ -107,6 +118,8 @@ func elevation(p: Vector2) -> float:
 	if index:
 		d = minf(d,absf(p.y-center.y))
 	var height = 0.124*smoothstep(3.55,3.91,d)
+	if mall:
+		return height-mall.parking.depth(p)
 	return height-railway.depth(p) if railway else height
 
 func outline():
@@ -222,6 +235,10 @@ func _surface():
 	mat.set_shader_parameter("streets",Vector2(avenues[0],avenues[-1]))
 	mat.set_shader_parameter("cross_town",index>0)
 	mat.set_shader_parameter("urban",city != null or carnival != null or station != null)
+	if mall:
+		mall.parking.surface = mat
+		mat.set_shader_parameter("mall",true)
+		mat.set_shader_parameter("garage",mall.parking.center)
 	if railway:
 		railway.surface = mat
 		var lines = railway.LINES
@@ -246,6 +263,8 @@ func set_power(powered: bool):
 		carnival.set_power(powered)
 	if beach:
 		beach.set_power(powered)
+	if mall:
+		mall.set_power(powered)
 	super.set_power(powered)
 
 func _lamp(p: Vector2, tint := "ffd195"):

@@ -30,6 +30,9 @@ const CAST := [
 	preload("res://models/cast/surfer.glb"),
 	preload("res://models/cast/lifeguard.glb"),
 	preload("res://models/cast/captain.glb"),
+	preload("res://models/cast/security_guard.glb"),
+	preload("res://models/cast/shopaholic.glb"),
+	preload("res://models/cast/mascot.glb"),
 ]
 const DOG = 11
 const CONDUCTOR = 20
@@ -41,6 +44,9 @@ const NECROMANCER = 25
 const SURFER = 26
 const LIFEGUARD = 27
 const CAPTAIN = 28
+const SECURITY_GUARD = 29
+const SHOPAHOLIC = 30
+const MASCOT = 31
 const PASSENGER_KIT = {
 	"PassengerHat": "Body/Chest/Head",
 	"Suitcase": "Body/Chest/SleeveR/HandR",
@@ -54,7 +60,8 @@ const PROPS = [&"Preserver", &"Sherbet", &"Honeycomb", &"Blueberry", &"Pepper", 
 func actor(parent, kind: int) -> Node3D:
 	var root: Node3D = group(parent)
 	root.scale *= [1.0, 0.96, 0.80, 1.22, 1.75, 1.82, 1.65, 0.92, 0.99, 1.03, 1.09, 0.81, 0.92, 1.8,
-		0.94, 0.93, 0.89, 0.97, 0.96, 1.86, 1.9, 1.02, 0.83, 0.9, 0.89, 1.05, 0.94, 1.04, 1.94][kind]
+		0.94, 0.93, 0.89, 0.97, 0.96, 1.86, 1.9, 1.02, 0.83, 0.9, 0.89, 1.05, 0.94, 1.04, 1.94,
+		1.06, 0.94, 1.72][kind]
 	var shadow = shade(root, Vector3(0,0.038,0), 1.055, 0.88)
 	shadow.name = "FootShadow"
 	if kind == DOG:
@@ -149,7 +156,8 @@ func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: flo
 		_crawl(body, chest, head, swing, passing, breath, attack)
 		return
 	var reach := [0.47, 0.37, 0.61, 0.32, 0.36, 0.44, 0.34, 0.38, 0.51, 0.35, 0.3, 0.0, 0.55, 0.34,
-		0.55, 0.38, 0.45, 0.42, 0.35, 0.41, 0.43, 0.33, 0.0, 0.43, 0.65, 0.34, 0.57, 0.44, 0.37][kind] as float
+		0.55, 0.38, 0.45, 0.42, 0.35, 0.41, 0.43, 0.33, 0.0, 0.43, 0.65, 0.34, 0.57, 0.44, 0.37,
+		0.42, 0.58, 0.38][kind] as float
 	# Lift the trailing heel just before the knee comes through.
 	_step(body.get_node("Left"), body.get_node("Left/BootL"), swing, passing, reach)
 	_step(body.get_node("Right"), body.get_node("Right/BootR"), -swing, -passing, reach)
@@ -192,6 +200,14 @@ func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: flo
 		buoy.rotation = Vector3(0.1*swing,0.21,-0.43)
 	if kind == CAPTAIN:
 		head.get_node("SkipperCap").rotation.z = 0.09+0.047*passing
+	if kind == SECURITY_GUARD:
+		head.get_node("PatrolCap").rotation.z = -0.07 + 0.045*passing
+	if kind == SHOPAHOLIC:
+		chest.get_node("SleeveL/HandL/BagL").rotation.x = -0.29*passing - 0.17*swing
+		chest.get_node("SleeveR/HandR/BagR").rotation.x = 0.29*passing + 0.17*swing
+	if kind == MASCOT:
+		head.get_node("EarL").rotation.z = 0.22 + 0.18*passing + 0.11*breath
+		head.get_node("EarR").rotation.z = -0.13 + 0.14*passing - 0.08*breath
 	var bell = chest.get_node_or_null("SleeveL/HandL/Bell")
 	if bell:
 		bell.rotation.x = -0.18*passing
