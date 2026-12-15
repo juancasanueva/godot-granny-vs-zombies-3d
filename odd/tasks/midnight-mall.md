@@ -15,7 +15,7 @@ S9. “use the blander mcp” — isolated local Blender MCP model exports.
 T1 S1,S2,S4,S7,S9 delegated: mall environment, elevation, circulation, signage + tests — 5fdb67d; verified, review approved and acknowledged
 T2 S3,S5,S6,S9 delegated: interactive storefronts, cabinets, carts + tests — ac72f96; verified, review approved and acknowledged
 T3 S8,S9 delegated: cast, actions, voices + tests — 330220a; verified, review approved and acknowledged
-T4 S1–S9 inline: integrate campaign, controls, UI, records and documentation; verify seams — verified; campaign and UI integration ready
+T4 S1–S9 inline: integrate campaign, controls, UI, records and documentation; verify seams — 680e477; verified, review approved and acknowledged
 ## Log
 L1. I want to imple,ment a new level for the next version: New District — Midnight Mall
 
@@ -40,3 +40,5 @@ L9. T1 5fdb67d (531 authored lines; 915 total) assessed high via item 3, consent
 L10. T1 review granted and acknowledged (review-6a108d49295808e5); 3 informational advisories, no correction required. Proceed to T2 from 5fdb67d. T2 risk item 3: shared interiors and prop routing.
 L11. T2 ac72f96 (472 authored lines; 1,387 total) assessed high via item 3, consent envelope medium for review-70b857b4cd9e1715. T4 verified in working tree, still uncommitted.
 L12. T2 review granted and acknowledged (review-70b857b4cd9e1715); 2 informational advisories, no correction required. T4 risk item 3: campaign spawn timing and UI indexing shared by all districts. Integration is local only; launch from source and press Q once in the depot from Willow Park.
+L13. T4 680e477 (409 authored lines; 1,796 total) assessed high via item 3, consent envelope medium for review-40e881f5dcbaab68. All implementation committed locally; only the final log update remains.
+L14. T4 review granted and acknowledged (review-40e881f5dcbaab68); 3 informational test advisories, no correction required. All four units verified locally. No push, merge, release or change to the installed v1.5.0 game.
