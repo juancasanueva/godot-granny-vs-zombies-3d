@@ -145,8 +145,6 @@ func perimeter(map):
 				bay.scale.x = 1.64
 			if n%3 == 1:
 				neon(bay,Vector3(0,3.83,.21),["VINYL","MALL  86","SALE","GIFT SHOP"][n%4],.82,ROSE if n%2 else AQUA)
-			if n%3 == 0:
-				map._lamp(p+normal*5.77,AQUA if n%2 else ROSE)
 			watch(bay,bay.transform*bay.get_aabb())
 			distance += spacing
 			n += 1

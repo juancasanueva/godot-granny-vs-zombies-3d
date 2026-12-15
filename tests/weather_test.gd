@@ -47,7 +47,13 @@ func check_power(game, powered):
 	if game.district.beach:
 		for kind in ["Hotel","TidePost"]:
 			check(models.erase(game.district.models[kind]),kind+" is wired to beach power")
-	check(models.size() == 2, "Both lanterns and overhead fixtures are wired")
+	if game.district.mall:
+		var mall = game.district.mall
+		check(game.district.streetlights.is_empty(),"No streetlights inside the mall")
+		check(mall.powered == powered and mall.signs.any(func(s): return s.bulb.visible) == powered,
+			"Mall neon follows the power grid")
+	else:
+		check(models.size() == 2, "Both lanterns and overhead fixtures are wired")
 	check_porches(game.district, powered)
 	for light in game.follow.get_children():
 		check(light.visible, "Granny's light stays on")
@@ -153,7 +159,7 @@ func run():
 				strike = i
 			if thunder == -1 and storm.thunder.playing:
 				thunder = i
-			if cut == -1 and not game.district.streetlights[0].light.visible:
+			if cut == -1 and storm.power_cut:
 				cut = i
 				check_power(game,false)
 				check(title_lamp.get_active_material(1).emission_enabled,"Title mesh keeps its own glow")
@@ -167,7 +173,7 @@ func run():
 				check_power(game,false)
 				key(game,KEY_ESCAPE)
 				await process_frame
-			if cut >= 0 and restored < 0 and game.district.streetlights[0].light.visible:
+			if cut >= 0 and restored < 0 and not storm.power_cut:
 				restored = i
 				check_power(game,true)
 			if restored >= 0 and game.hud.rain_count() == drops and storm.intensity == 0.0:
@@ -185,7 +191,7 @@ func run():
 			game.step(0.1,Vector2.ZERO,false,false)
 			if i%20 == 0:
 				await process_frame
-			if not game.district.streetlights[0].light.visible:
+			if storm.power_cut:
 				break
 		check_power(game,false)
 		check(not storm.thunder.playing and not storm.rain_sound.playing,"Muted storms stay silent")

@@ -289,7 +289,7 @@ Watch the inflatable flamingos drift through the flooded crossings. The water wa
 
 From Willow Park, press **Q** once or tap the left district arrow in the depot. Choose Play for a 12-wave run or Endless to start the boss rotation with the **Mascot**.
 
-Follow the flickering neon to the food court in the northeast. In the northwest, ride the down escalator to underground parking and take its neighbor back up. Push a shopping cart along the concourse or smash a storefront window to open a shortcut.
+Follow the flickering neon to the food court in the northeast. In the northwest, ride the down escalator to underground parking and take its neighbor back up. Push shopping carts, ride-on cars and luggage carts along the concourse, kick basketballs or knock over sale boards.
 
 Each of the five arcade machines near the entrance has one free play per run. Stand beside a cabinet and press **E** or tap **Use** for a free Jam Burst, even during cooldown.
 
