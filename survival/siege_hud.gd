@@ -56,8 +56,7 @@ func touch_controls(u,r,bottom):
 			boxes["slot%d"%(i+1)] = Rect2(u.canvas.x/2-174+88*i,bottom-324,84,84)
 	u.button("crouch","Sneak",sneak,u.TEAL if r.s.crouch else u.TILE)
 	u.button("sprint","Run",boxes.burst,u.TEAL if u.sprint else u.TILE)
-	var target = r.target()
-	u.button("use",target.get("title","Use"),boxes.interact,u.AMBER if target else u.TILE,21)
+	u.use_button(r,boxes.interact)
 	if r.s.countdown>81:
 		u.strip("Right stick to fire    •    Hold AUTO to aim",Vector2(u.canvas.x/2,boxes.slot1.position.y-32),470,u.WHITE)
 	# Play's touch drawings and stick events both use viewport coordinates.

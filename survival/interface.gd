@@ -120,6 +120,12 @@ func button(key,caption,box,fill := TILE,px := 19):
 func shortcut(binding,caption):
 	return caption if touch else binding+"  "+caption
 
+func use_button(r,box):
+	var target = r.target()
+	if target.get("kind")!="board" or r.s.countdown==0:
+		button("use",shortcut(keys.label("interact"),target.get("title","Use")),box,AMBER if target else TILE,21)
+	return target
+
 func clock(seconds):
 	return "%02d:%02d" % [floori(seconds/60.0),int(seconds)%60]
 
@@ -208,11 +214,10 @@ func _play(r):
 			h.draw_arc(p,16,0,TAU,32,AMBER,3,true)
 			h.draw_circle(p,3,WHITE)
 		return
-	var target = r.target()
 	var box = Rect2(right-343,bottom-100,214,100) if touch else Rect2(right-277,bottom-62,277,62)
 	if not touch and not tall and s.has("siege") and s.siege.armed:
 		box.position.x = cx-box.size.x/2
-	button("use",shortcut(keys.label("interact"),target.get("title","Use")),box,AMBER if target else TILE,21)
+	var target = use_button(r,box)
 	var dy = box.position.y-77
 	if target.get("kind") == "door" and r.town.inside(s.pos):
 		button("lock","Lock",Rect2(right-260,dy,119,67))

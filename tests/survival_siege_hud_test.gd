@@ -133,10 +133,17 @@ func exercise(h,r):
 	press(r,KEY_2)
 	check(r.panel=="pause" and r.s.siege.slot==3 and not u.take_fire(),"Pause clears holds and blocks switching")
 	r.act("continue")
-	r.s.countdown = 0.0
+	r.s.pos = r.town.sites.board.p
+	u.draw(h,r)
+	check(not u.rects.has("use"),"No desktop helipad button before landing")
 	for safe in [Rect2(64,20,1332,654),Rect2(0,0,1220,720),Rect2(10,20,720,1180)]:
 		r.game.touch = {safe=safe}
 		h.size = safe.end
+		r.s.countdown = .01
+		h.captions.clear()
+		u.draw(h,r)
+		check(not u.rects.has("use") and not h.captions.has("Helipad"),"No helipad label or tap area during approach")
+		r.s.countdown = 0.0
 		h.gear.clear()
 		u.draw(h,r)
 		for i in 4:
@@ -144,7 +151,8 @@ func exercise(h,r):
 			var id = u.siege.LOADOUT[i]
 			check(box.size.x==box.size.y and h.gear.has(id) and box.has_point(h.gear[id].at)
 				and is_equal_approx(h.gear[id].width,box.size.x*.83),"Play touch tile and icon agree at safe-area scale")
-		check("Board the helicopter!" in " ".join(h.captions) and u.rects.has("use"),"Boarding prompt and Use button")
+		check("Board the helicopter!" in " ".join(h.captions) and h.captions.has("Board") and u.rects.has("use"),
+			"Board button becomes available at landing")
 		for a in u.rects:
 			check(safe.encloses(u.rects[a]),a+" in safe area")
 			for b in u.rects:
