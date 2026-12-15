@@ -41,51 +41,108 @@ def skate(x, y, z, k, color):
         box(x+i*.055*k, y+.08*k, z+.15*k, .05*k, .24*k, .022, ivory, roll=.41)
 
 
-def shop(name, emblem, glow, paint):
+def cactus(x, y, z, k, color):
+    spindle(x, y, z, [(-.41*k, .19*k), (-.13*k, .26*k), (-.09*k, .26*k)], color, 8)
+    box(x, y+.11*k, z, .19*k, .53*k, .19*k, "4cbb72", .06)
+    for side in (-1, 1):
+        h = y+side*.07*k
+        box(x+side*.17*k, h, z, .30*k, .13*k, .14*k, "4cbb72", .04)
+        box(x+side*.25*k, h+.085*k, z, .14*k, .26*k, .14*k, "4cbb72", .04)
+    box(x, y+.38*k, z, .14*k, .14*k, .14*k, "ff5694", roll=.78)
+
+
+def watch(x, y, z, k, color):
+    box(x, y, z, .32*k, .87*k, .12*k, color, .034)
+    wheel(x, y, z+.07*k, .31*k, .12*k, steel)
+    wheel(x, y, z+.13*k, .26*k, .06*k, ivory)
+    box(x, y+.098*k, z+.17*k, .04*k, .22*k, .03*k, ink)
+    box(x+.065*k, y-.032*k, z+.17*k, .16*k, .04*k, .03*k, ink, roll=-.46)
+
+
+def lipstick(x, y, z, k, color):
+    spindle(x, y, z, [(-.42*k, .21*k), (-.08*k, .21*k), (-.08*k, .16*k),
+                     (.10*k, .16*k)], ink, 8)
+    spindle(x, y, z, [(-.08*k, .22*k), (.01*k, .22*k)], "Gold", 8)
+    box(x, y+.21*k, z, .28*k, .26*k, .28*k, color, .045)
+    box(x, y+.32*k, z, .29*k, .13*k, .28*k, color, .04, roll=.42)
+    box(x, y-.26*k, z+.21*k, .24*k, .065*k, .025*k, color)
+
+
+def shades(x, y, z, k, color):
+    box(x, y+.14*k, z, .96*k, .09*k, .14*k, color)
+    for side in (-1, 1):
+        px = x+side*.235*k
+        wheel(px, y, z, .224*k, .09*k, color)
+        wheel(px, y, z+.045*k, .17*k, .04*k, ink)
+        box(px, y+.04*k, z+.08*k, .044*k, .20*k, .018*k, ivory, roll=-.55)
+
+
+def handbag(x, y, z, k, color):
+    box(x, y+.32*k, z, .36*k, .074*k, .09*k, ivory)
+    for side in (-1, 1):
+        box(x+side*.16*k, y+.20*k, z, .074*k, .28*k, .09*k, ivory)
+    box(x, y-.12*k, z, .76*k, .50*k, .31*k, color, .068)
+    box(x, y+.02*k, z+.15*k, .77*k, .23*k, .08*k, plum, .028)
+    box(x, y-.07*k, z+.20*k, .13*k, .12*k, .065*k, "Gold", .024)
+
+
+def dumbbell(x, y, z, k, color):
+    box(x, y, z, .94*k, .098*k, .105*k, ivory)
+    for side in (-1, 1):
+        box(x+side*.26*k, y, z, .14*k, .63*k, .37*k, color, .03)
+        box(x+side*.39*k, y, z, .11*k, .44*k, .32*k, steel, .022)
+
+
+def shop(name, emblem, glow, paint, compact=False):
+    # Boutiques drop two whole 3.6 m bays, keeping the same doors and emblems.
+    inset = 3.6 if compact else 0
     # Cut away the shell separately from the stocked rear displays.
     for side in (-1, 1):
-        x = side*7.27
+        x = side*(7.27-inset)
         box(x, 2, -4.1, .40, 4, 8.52, plum)
         box(x, 1.53, .16, .60, 3.06, .46, paint, .05)
         for y in (.16, 2.73):
             box(x, y, .16, .65, .21, .53, steel)
             box(x, y+.12, .16, .66, .036, .54, glow)
         for i in range(7):
-            box(side*7.48, 1.87, -i*1.1-.58, .08, 3.51, 1.01, steel)
-    box(0, 3.95, -3.86, 15.18, .22, 9.17, ink, .08)
+            box(side*(7.48-inset), 1.87, -i*1.1-.58, .08, 3.51, 1.01, steel)
+    box(0, 3.95, -3.86, 15.18-2*inset, .22, 9.17, ink, .08)
     for i in range(5):
-        box(0, 4.07, -1.32-i*1.52, 14.56, .06, 1.44, plum)
-    box(0, 3.36, .12, 15.12, 1.34, .78, paint, .18)
-    box(0, 3.36, .47, 14.92, 1.16, .25, ink, .09)
+        box(0, 4.07, -1.32-i*1.52, 14.56-2*inset, .06, 1.44, plum)
+    box(0, 3.36, .12, 15.12-2*inset, 1.34, .78, paint, .18)
+    box(0, 3.36, .47, 14.92-2*inset, 1.16, .25, ink, .09)
     for side in (-1, 1):
-        box(0, 3.36+side*.56, .61, 14.82, .045, .052, glow)
-        for i in range(3):
-            box(side*(4.32+i*.41), 3.36, .64, .22, .83, .06,
-                glow if i==1 else paint, roll=-.40)
-        box(side*6.37, 3.36, .606, 1.24, 1, .05, steel, .08)
-        emblem(side*6.37, 3.36, .72, 1.06, glow)
+        box(0, 3.36+side*.56, .61, 14.82-2*inset, .045, .052, glow)
+        if not compact:
+            for i in range(3):
+                box(side*(4.32+i*.41), 3.36, .64, .22, .83, .06,
+                    glow if i==1 else paint, roll=-.40)
+        box(side*(6.37-inset), 3.36, .606, 1.24, 1, .05, steel, .08)
+        emblem(side*(6.37-inset), 3.36, .72, 1.06, glow)
     # A bent, half-raised security shutter over the open end.
     for i in range(4):
-        box(5.36, 2.68-.094*i, .05, 3.21, .084, .15, steel, roll=-.019*i)
+        box(5.36-inset, 2.68-.094*i, .05, 3.21, .084, .15, steel, roll=-.019*i)
     mesh(name+"Front")
 
     # Repeat one stocked bay in the game rather than duplicating goods in the GLB.
     x = 0
-    box(x, 1.91, -8.13, 4.65, 3.82, .41, ink)
-    box(x, 1.68, -7.91, 4.46, 3.17, .14, plum)
+    width = 3.45 if compact else 4.65
+    count = 4 if compact else 5
+    box(x, 1.91, -8.13, width, 3.82, .41, ink)
+    box(x, 1.68, -7.91, width-.19, 3.17, .14, plum)
     for row in range(3):
         y = .4+row*.88
-        box(x, y, -7.51, 4.38, .13, .86, steel)
-        box(x, y, -7.065, 4.28, .056, .038, glow)
-        for i in range(5):
+        box(x, y, -7.51, width-.27, .13, .86, steel)
+        box(x, y, -7.065, width-.37, .056, .038, glow)
+        for i in range(count):
             if (i+row)%6 == 0:
                 continue
             tint = candy[(i+2*row)%5]
-            px = x+(i-2)*.846
+            px = x+(i-(count-1)*.5)*.846
             if emblem == record:
                 box(px, y+.41, -7.48, .71, .71, .11, tint)
             emblem(px, y+.415, -7.35, .78, tint)
-    box(x, 3.14, -7.68, 4.32, .20, .54, paint)
+    box(x, 3.14, -7.68, width-.33, .20, .54, paint)
     mesh(name+"Stock")
 
 
@@ -125,6 +182,14 @@ if __name__ == "__main__":
     shop("Discs", record, "Candy", "b8326d")
     shop("Photo", camera, "Ice", "16879c")
     shop("Skates", skate, "Gold", "cb5f2e")
+    material("Mint", "62ff95", 1.9)
+    material("Violet", "bb81ff", 1.9)
+    shop("Plants", cactus, "Mint", "26835a", compact=True)
+    shop("Watches", watch, "Gold", "963941", compact=True)
+    shop("Beauty", lipstick, "Candy", "ae3368", compact=True)
+    shop("Shades", shades, "Ice", "2076c9", compact=True)
+    shop("Bags", handbag, "Violet", "67449c", compact=True)
+    shop("Fitness", dumbbell, "Mint", "4b668c", compact=True)
     cabinet("StarRush", "Candy", "bb348d")
     cabinet("ByteRace", "Ice", "247eb0")
     bpy.ops.export_scene.gltf(filepath=str(ROOT/"models/block/mall_props.glb"),

@@ -22,11 +22,10 @@ func build_block(map,kind,mid):
 		return mid
 	if kind == "food":
 		_food_court(map,mid)
-	if kind == "arcade" or (kind == "storefront" and absf(mid.x)>20):
-		# Broken-up seating islands leave a continuous route past the cabinets.
-		var gap = 7.8 if kind == "arcade" else 12.0
+	if kind == "storefront":
+		# Seating islands behind the retail rows leave the entrances open.
 		for side in [-1,1]:
-			var seat = mid+Vector2(side*gap,-3.3)
+			var seat = mid+Vector2(side*6,-9.25) if mid.x == 0 else mid+Vector2(side*12,-8.5)
 			map._bench(seat,side)
 			for offset in [-1,1]:
 				var fern = _fixture(map,"MallFern",seat+Vector2(offset*2.3,0))

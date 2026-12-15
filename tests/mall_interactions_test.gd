@@ -21,6 +21,7 @@ func run():
 	game.clear_round()
 	game.hud.hide()
 	var map = game.district
+	check_stores(map)
 	check_glass(game,map)
 	check_carts(game,map.traffic.props)
 	check_arcade(game,map.interiors)
@@ -29,15 +30,43 @@ func run():
 	print("Midnight Mall interactions: ", "FAILED" if failed else "OK")
 	quit(1 if failed else 0)
 
+func check_stores(map):
+	var stores = map.interiors.mall.stores
+	check(stores.size()==9,"Three anchor stores and six boutiques")
+	var stock = []
+	var titles = []
+	for store in stores:
+		var front = store.front
+		var signs = map.mall.signs.filter(func(sign): return sign.label.get_parent()==front)
+		check(signs.size()==1 and signs[0].label.text not in titles,"A distinct neon sign for "+front.name)
+		if signs:
+			titles.append(signs[0].label.text)
+		check(store.displays.size()>=2 and store.displays[0].mesh.mesh not in stock,
+			"Distinct stocked displays in "+front.name)
+		if store.displays:
+			stock.append(store.displays[0].mesh.mesh)
+		var anchor = front.name in ["DiscsFront","PhotoFront","SkatesFront"]
+		check(store.windows.size()==(3 if anchor else 1),"Breakable display at "+front.name)
+		var doorway = front.position + Vector3.RIGHT*(5.36 if anchor else 1.76)
+		for step in range(-4,5):
+			var point = doorway + Vector3.BACK*step*0.5
+			point.y = 0
+			check(map.constrain(point).is_equal_approx(point),"Walk in without breaking glass at "+front.name)
+		var inside = doorway+Vector3.FORWARD*2
+		map.interiors.sight_lines(inside,inside+Vector3(12,10,14))
+		check(map.interiors.indoor and not front.visible and store.windows.all(func(w): return not w.visible),
+			"Cut away the storefront inside "+front.name)
+		var approach = store.gift + Vector2.DOWN*1.4
+		var point = Vector3(approach.x,0,approach.y)
+		check(store.area.has_point(approach) and map.constrain(point).is_equal_approx(point)
+			and map.route(Vector2.ZERO,approach).size()>1,"Reach the rear aisle of "+front.name)
+
 func check_glass(game,map):
 	if not map.interiors.glass:
 		check(false,"Missing breakable storefronts")
 		return
 	var panes = map.interiors.glass.panes
-	check(panes.size()==9,"Three breakable bays on each of three stores")
-	var hero = Vector3(0,0.124,-47)
-	map.interiors.sight_lines(hero,hero+Vector3(12,10,14))
-	check(map.interiors.indoor and not map.interiors.mall.stores[0].front.visible,"Cut away the storefront inside")
+	check(panes.size()==15,"Three glass bays per anchor store, one per boutique")
 	for pane in panes:
 		var at = pane.rect.get_center()
 		var cell = map._cell_projection(at)

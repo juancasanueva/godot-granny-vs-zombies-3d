@@ -6,6 +6,14 @@ const STORES = [
 	["Photo","FLASH  PHOTO","34fff2"],
 	["Skates","ROLLER  CITY","ffba42"],
 ]
+const BOUTIQUES = [
+	["Plants","SPROUT","62ff95",Vector2(-52.45,-13),0.84],
+	["Watches","TICK","ffba42",Vector2(-27.55,-13),0.84],
+	["Beauty","VELVET","ff5895",Vector2(-5,-20.8),0.56],
+	["Shades","GLARE","34fff2",Vector2(5,-20.8),0.56],
+	["Bags","TOTE","bb81ff",Vector2(27.55,-13),0.84],
+	["Fitness","PUMP","62ff95",Vector2(52.45,-13),0.84],
+]
 const FLOOR = 0.124
 var glazing = preload("res://downtown.gd").new()
 var walls: Array[Rect2] = []
@@ -29,6 +37,8 @@ func build(map):
 			_shop(map,mid+Vector2(0,3),STORES[stores.size()])
 		elif block.kind == "arcade":
 			_arcade(map,mid+Vector2(0,1.5))
+	for style in BOUTIQUES:
+		_shop(map,style[3],style,style[4])
 	map.obstacles.append_array(walls)
 
 func _label(parent,at,title,tint,size):
@@ -44,42 +54,53 @@ func _label(parent,at,title,tint,size):
 	parent.add_child(label)
 	return label
 
-func _sign(map,parent,at,title,tint):
-	var sign_label = _label(parent,at,title,tint,0.0105)
+func _sign(map,parent,at,title,tint,size := 0.0105):
+	var sign_label = _label(parent,at,title,tint,size)
 	var bulb = map.light(parent,at+Vector3(0,-0.83,0.96),tint,3.8,6.1)
 	map.mall.register_sign(sign_label,bulb)
 
-func _shop(map,at,style):
+func _shop(map,at,style,depth_scale := 1.0):
+	# A boutique loses two full bays. Only depth scales; doors and panes stay full size.
+	var compact = depth_scale < 1.0
+	var inset = 3.6 if compact else 0.0
+	var half = 7.26-inset
+	var back = 8.4*depth_scale
 	var name = style[0]
 	var tint = style[2]
 	var front = map._place(name+"Front",at.x,at.y,FLOOR)
 	var displays = []
-	for bay in [-4.65,0,4.65]:
+	front.scale.z = depth_scale
+	var bays = [-1.725,1.725] if compact else [-4.65,0,4.65]
+	for bay in bays:
 		var stock = map._place(name+"Stock",at.x+bay,at.y,FLOOR)
+		stock.scale.z = depth_scale
 		displays.append({mesh=stock,bounds=stock.transform*stock.get_aabb()})
-	_sign(map,front,Vector3(0,3.36,0.68),style[1],tint)
+	_sign(map,front,Vector3(0,3.36,0.68),style[1],tint,0.008 if compact else 0.0105)
 	var base = map.group(map.street,Vector3(at.x,FLOOR,at.y))
-	map.box(base,Vector3(0,0.015,-4.08),Vector3(14.55,0.03,8.35),"302446")
+	base.scale.z = depth_scale
+	map.box(base,Vector3(0,0.015,-4.08),Vector3(14.55-2*inset,0.03,8.35),"302446")
 	for side in [-1,1]:
-		map.box(base,Vector3(side*7.26,0.17,-4.1),Vector3(0.44,0.34,8.52),tint)
-		map.light(base,Vector3(side*3.65,2.6,-5.7),tint,2.8,6.4)
-		walls.append(Rect2(at+Vector2(side*7.26-0.56,-8.7),Vector2(1.12,9.33)))
-	walls.append(Rect2(at+Vector2(-7.82,-8.7),Vector2(15.64,2.02)))
+		map.box(base,Vector3(side*half,0.17,-4.1),Vector3(0.44,0.34,8.52),tint)
+		map.light(base,Vector3(side*(3.65-inset*0.5),2.6,-5.7),tint,2.8,6.4)
+		walls.append(Rect2(at+Vector2(side*half-0.56,-back-0.3),Vector2(1.12,back+0.93)))
+	walls.append(Rect2(at+Vector2(-half-0.56,-back-0.3),Vector2(2*half+1.12,1.35*depth_scale+0.67)))
 	# Old leaflets spill through the half-open shutter.
 	for i in 7:
-		var paper = map.box(base,Vector3(4.7+1.3*sin(i*3.4),0.045,0.64*i-1.6),
+		var paper = map.box(base,Vector3(4.7-inset+1.3*sin(i*3.4),0.045,0.64*i-1.6),
 			Vector3(0.35,0.01,0.48),tint if i%3==0 else "deccb1")
 		paper.rotation.y = 1.4*i
 	var windows = []
 	# Keep the last bay open even before a window breaks.
-	for i in 3:
-		windows.append(_window(map,at+Vector2(-5.2+i*3.6,0),tint))
-	var sale = map.group(windows[stores.size()],Vector3(0.61,1.66,0.1))
+	var pane_count = 1 if compact else 3
+	for i in pane_count:
+		windows.append(_window(map,at+Vector2(-5.2+inset+i*3.6,0),tint))
+	var sale = map.group(windows[stores.size()%pane_count],Vector3(0.61,1.66,0.1))
 	sale.rotation.z = -0.22
 	map.box(sale,Vector3.ZERO,Vector3(1.73,0.83,0.06),"c63850")
-	_label(sale,Vector3(0,0,0.05),["-70%","SALE","-50%"][stores.size()],"ffec89",0.0056)
+	_label(sale,Vector3(0,0,0.05),["-70%","SALE","-50%"][stores.size()%3],"ffec89",0.0056)
 	stores.append({front=front,windows=windows,displays=displays,bounds=front.transform*front.get_aabb(),
-		area=Rect2(at-Vector2(7.26,8.4),Vector2(14.52,8.4))})
+		gift=at+Vector2(bays[0],-back*0.65),
+		area=Rect2(at-Vector2(half,back),Vector2(2*half,back))})
 
 func _window(map,at,tint):
 	# Downtown's hit, blast and repair paths expect world-space pane roots.
