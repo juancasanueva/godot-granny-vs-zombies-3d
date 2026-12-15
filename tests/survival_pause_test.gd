@@ -58,7 +58,17 @@ func _initialize():
 			check(h.captions.has(r.objective()) and h.captions.has(r.message),"Objective and save error")
 			var captions = " ".join(h.captions.keys())
 			check("02:09" in captions and ("Hardcore" if mobile else "Normal") in captions,"Run summary")
-			check(h.captions.has("G") != mobile,"Only desktop shows the remapped Use key")
+			check(not h.captions.has("G") and not h.captions.has("Move") and "Mouse" not in captions,
+				"Pause omits the keyboard and mouse guide")
+			check("left stick" not in captions and "Tap Use" not in captions and "Distract" not in captions,
+				"Pause omits touch movement and action tips")
+			r.s.siege = {}
+			h.captions.clear()
+			ui.draw(h,r)
+			r.s.erase("siege")
+			captions = " ".join(h.captions.keys())
+			check("Mouse" not in captions and "stick" not in captions and not h.captions.has("G"),
+				"Siege pause also omits movement and aiming tips")
 			if not mobile:
 				check(ui.rects.get("continue") == h.action_rect(),"Resume matches Play")
 				check(ui.rects.get("save") == h.back_to_title_button(),"Save replaces Back to title")

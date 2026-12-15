@@ -122,48 +122,6 @@ func pause(u,r):
 	h.label(rule+"    •    Each save can be resumed once",center+Vector2(0,210),18,h.GOLD)
 	if r.message_left > 0:
 		h.label(r.message,center-Vector2(0,210),19,h.GOLD)
-	_pause_guide(u,r.s.has("siege"))
-
-func _pause_guide(u,siege):
-	var h = u.h
-	var bottom = h.size/2+Vector2(0,u.canvas.y/2)
-	if u.touch:
-		h.label("Move with the left stick. Hold Run to sprint.",bottom-Vector2(0,99),18)
-		h.label("Tap Use at amber doors. Break sight before hiding.",bottom-Vector2(0,68),18)
-		var tip = "Right stick to aim and fire. Hold AUTO to track zombies." if siege else "Drag from Distract and release to throw."
-		h.label(tip,bottom-Vector2(0,37),18)
-		return
-	var move = []
-	for id in ["forward","left","back","right"]:
-		move.append(u.keys.label(id))
-	var items = [[" / ".join(move),"Move"],["Shift","Run"],["C","Sneak"],
-		[u.keys.label("interact"),"Use"],["B","Bag"],["Tab","Map"],["Q","Distract"],
-		["Esc / "+u.keys.label("pause"),"Resume"],[u.keys.label("mute"),"Sound"]]
-	var x = 24.0
-	var spans = []
-	for pair in items:
-		var key = h.font.get_string_size(pair[0],HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+18
-		var caption = h.font.get_string_size(pair[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
-		spans.append(Vector2(key,caption))
-		x += key+caption+26
-	var width = x+8
-	var fit = minf(1.0,(u.canvas.x-52)/width)
-	var scale = u.scale*fit
-	var at = u.safe.get_center()+Vector2(-width*scale/2,u.safe.size.y/2-47*u.scale)
-	h.draw_set_transform(at,0,Vector2.ONE*scale)
-	h.pill(Rect2(0,-26,width,52),Color("120e24dc"),21)
-	x = 24
-	for i in items.size():
-		var span = spans[i]
-		h.pill(Rect2(x,-15,span.x,30),h.PAPER,7)
-		h.label(items[i][0],Vector2(x+span.x/2,0),16,h.INK,0)
-		x += span.x+9
-		h.label(items[i][1],Vector2(x+span.y/2,0),18,h.PAPER,0)
-		x += span.y+17
-	var guide = "Mouse  Turn    •    Wheel  Zoom    •    Click  Throw    •    Right-click  Cancel    •    F  Light    •    R  Transmit"
-	if siege:
-		guide = "Mouse  Aim    •    Hold "+u.keys.label("attack")+"  Fire    •    Hold "+u.keys.label("auto")+"  Auto-fire    •    Select a slot to switch"
-	h.label(guide,Vector2(width/2,-49),17)
 
 func rank(s):
 	var points = 4*int(s.won)+2*int(s.contact)+s.avoided+s.rooms.size()+s.shelters.size()+s.stories.size()-s.detected
