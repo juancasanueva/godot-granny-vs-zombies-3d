@@ -1,7 +1,10 @@
 extends "res://survival/layout.gd"
 
 const RADIUS := 0.34
+const MOVE_STEP := 0.22
 const BUCKET := 6.0
+const SHOVE := 2.0
+const SHOVE_SPEED := 4.5
 const CELL := 0.5
 const NEIGHBORS := [
 	Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT,
@@ -58,6 +61,112 @@ func apply(doors: Dictionary):
 		if doors.get(id,0) != 1:
 			_index(sites[id].rect)
 
+# Keep Granny's free pushes separate from the timed, sideways zombie shove.
+# Both are offsets from the original layout, never references to scene nodes.
+func restore_roadblocks(s):
+	for home in roadblocks:
+		_shift(s,home)
+	apply(s.doors)
+
+func _shift(s,home):
+	var gate = roadblocks[home]
+	var area: Rect2 = gate.home
+	area.position += s.get("pushed_gates",{}).get(home,Vector2.ZERO)
+	area.position += gate.axis*s.get("roadblocks",{}).get(home,0.0)
+	if gate.rect!=area:
+		gate.rect = area
+		solids[gate.slot] = area
+		_buckets.clear()
+
+func _occupied(s,area: Rect2) -> bool:
+	var padded = area.grow(RADIUS)
+	if padded.has_point(s.pos):
+		return true
+	for actor in s.enemies:
+		if padded.has_point(actor.p):
+			return true
+	return false
+
+func _can_shift(s,gate,delta: Vector2) -> bool:
+	var target: Rect2 = gate.rect
+	target.position += delta
+	var swept = target.merge(gate.rect)
+	if not bounds.encloses(target) or _occupied(s,swept):
+		return false
+	# Don't let a gate slide up a curb into an entrance or across the pavement.
+	for center in zones.values():
+		if swept.intersects(Rect2(center-Vector2.ONE*9.5,Vector2.ONE*19)):
+			return false
+	for solid in solids:
+		if solid!=gate.rect and swept.intersects(solid):
+			return false
+	return true
+
+func _push_gate(s,next: Vector2,step: Vector2) -> Vector2:
+	for home in roadblocks:
+		var gate = roadblocks[home]
+		var contact: Rect2 = gate.rect.grow(RADIUS)
+		if not contact.has_point(next):
+			continue
+		if absf(s.get("roadblocks",{}).get(home,SHOVE))<SHOVE:
+			break
+		# As in Play, press the nearest face and keep tangential movement.
+		var offset = next-contact.get_center()
+		var margin = contact.size*.5-offset.abs()
+		var push = Vector2(step.x,0) if margin.x<margin.y else Vector2(0,step.y)
+		var shift = push*.74
+		if push.dot(offset)>=0 or not _can_shift(s,gate,shift):
+			break
+		if not s.has("pushed_gates"):
+			s.pushed_gates = {}
+		s.pushed_gates[home] = s.pushed_gates.get(home,Vector2.ZERO)+shift
+		_shift(s,home)
+		_refresh_routes(s)
+		return next-push+shift
+	return next
+
+func shove(s,home,hit,dt) -> bool:
+	var gate = roadblocks[home]
+	if s.get("roadblocks",{}).has(home):
+		return false
+	var side = -1 if (hit-gate.rect.get_center()).dot(gate.axis)>0 else 1
+	if not _can_shift(s,gate,gate.axis*side*SHOVE):
+		return false
+	if not s.has("roadblocks"):
+		s.roadblocks = {}
+	s.roadblocks[home] = side*minf(SHOVE_SPEED*dt,SHOVE)
+	_shift(s,home)
+	_refresh_routes(s)
+	return true
+
+func _refresh_routes(s):
+	apply(s.doors)
+	# A later bend may now cross the gate even if the next waypoint is safe.
+	for actor in s.enemies:
+		var from = actor.p
+		for waypoint in actor.route:
+			if not passable(from,waypoint):
+				actor.route.clear()
+				actor.retry = 0.0
+				break
+			from = waypoint
+
+func slide_roadblocks(s,dt):
+	var changed = false
+	for home in s.roadblocks:
+		var offset: float = s.roadblocks[home]
+		if absf(offset)>=SHOVE or not roadblocks.has(home):
+			continue
+		var gate = roadblocks[home]
+		var next = move_toward(offset,signf(offset)*SHOVE,SHOVE_SPEED*dt)
+		if not _can_shift(s,gate,gate.axis*(next-offset)):
+			continue
+		s.roadblocks[home] = next
+		_shift(s,home)
+		changed = true
+	if changed:
+		_refresh_routes(s)
+
 func _index(rect: Rect2):
 	var padded := rect.grow(RADIUS)
 	var first := Vector2i((padded.position / CELL).ceil())
@@ -78,12 +187,34 @@ func walkable(p: Vector2) -> bool:
 			return false
 	return true
 
-func move(p: Vector2, delta: Vector2) -> Vector2:
+# Old snapshots may put an actor inside a new street prop. Leave valid
+# positions (including hiding places) untouched and try the closest ring first.
+func arrival(p: Vector2) -> Vector2:
+	if walkable(p):
+		return p
+	var obstructed = false
+	for prop in props:
+		if prop.kind.begins_with("Cemetery") or prop.kind.begins_with("Road") or prop.kind in ["Basin","Bench","SwingFrame","RedBarn"]:
+			if prop.rect.grow(RADIUS).has_point(p):
+				obstructed = true
+				break
+	if not obstructed:
+		return p
+	for ring in range(1,9):
+		for dir in NEIGHBORS:
+			var candidate = p + Vector2(dir).normalized() * (ring*CELL)
+			if walkable(candidate):
+				return candidate
+	return p
+
+func move(p: Vector2, delta: Vector2, player = null) -> Vector2:
 	# Substeps are shorter than the thinnest padded obstacle, including on a hitch.
-	var steps := maxi(1, ceili(delta.length()/0.22))
+	var steps := maxi(1, ceili(delta.length()/MOVE_STEP))
 	var step := delta / steps
 	for i in steps:
 		var next := p + step
+		if player!=null and not walkable(next):
+			next = _push_gate(player,next,step)
 		if walkable(next):
 			p = next
 		elif walkable(Vector2(next.x,p.y)):
@@ -167,9 +298,9 @@ func build(parent: Node3D, art):
 	_view = preload("res://survival/scenery.gd").new()
 	_view.populate(self, parent, art)
 
-func sync(s: Dictionary, camera: Vector3):
+func sync(s: Dictionary, camera: Vector3, dt := 0.0):
 	apply(s.doors)
-	_view.sync(self, s, camera)
+	_view.sync(self, s, camera, dt)
 
 func wet_paving(time: float, intensity: float):
 	if _view:

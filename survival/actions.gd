@@ -242,7 +242,7 @@ func walk(r,dt,motion,sprint):
 		motion = Vector2.ZERO
 	s.running = sprint and not s.exhausted and not s.crouch and not motion.is_zero_approx()
 	var speed = 6.4 if s.running else (2.0 if s.crouch else 4.0)
-	var at = r.town.move(s.pos,motion.limit_length()*dt*speed)
+	var at = r.town.move(s.pos,motion.limit_length()*dt*speed,s)
 	var travel = at.distance_to(s.pos)
 	s.stride = move_toward(s.stride,1.0 if travel>0 else 0.0,dt*9)
 	if travel==0:

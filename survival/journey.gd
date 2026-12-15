@@ -73,8 +73,15 @@ func _build():
 		world.queue_free()
 	world = Node3D.new()
 	add_child(world)
-	town.apply(s.doors)
+	town.restore_roadblocks(s)
+	s.pos = town.arrival(s.pos)
+	for enemy in s.enemies:
+		var at = town.arrival(enemy.p)
+		if at != enemy.p:
+			enemy.p = at
+			enemy.route.clear()
 	town.build(world,game.art)
+	town.wet_paving(s.storm.rain_time,s.storm.intensity)
 	patrol.build(world,game.art,s)
 	stage = Stage.new()
 	world.add_child(stage)
@@ -103,7 +110,6 @@ func _restore_weather():
 	# reset() restores power in the outgoing world, not in this snapshot.
 	s.outage = s.storm.power_cut
 	game.weather.set_flashes(game.settings.values.flashes)
-	town.wet_paving(s.storm.rain_time,s.storm.intensity)
 
 func wet_paving(time,intensity):
 	if town:
@@ -308,7 +314,7 @@ func _render(dt):
 	game.view_scale = move_toward(game.view_scale,game.target_view_scale,dt*.75)
 	game.frame_camera(focus,game.NEAR,30.,11.3*game.view_scale,1.25)
 	game.camera.far = maxf(52.,2.4*game.camera.position.distance_to(focus))
-	town.sync(s,game.camera.position)
+	town.sync(s,game.camera.position,dt)
 	patrol.sync(s,town,dt)
 	stage.sync(self,dt)
 	dressing.audio(self,dt)

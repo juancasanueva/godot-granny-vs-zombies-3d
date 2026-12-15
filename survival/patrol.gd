@@ -49,6 +49,8 @@ func reach(s, e) -> float:
 func step(s, town, dt):
 	if dt <= 0:
 		return
+	if s.has("roadblocks"):
+		town.slide_roadblocks(s,dt)
 	var alerts := []
 	for e in s.enemies:
 		if e.state == "patrol" and not e.passed and e.p.distance_to(s.pos) > 24 and s.sounds.is_empty():
@@ -197,6 +199,8 @@ func _move(s,town,e,dt):
 	if town.passable(e.p,e.goal):
 		e.route.clear()
 	else:
+		if (e.confirmed or e.state=="investigating") and _roadblock(s,town,e,dt,speed):
+			return
 		if e.confirmed and _door(s,town,e,dt):
 			return
 		if e.route.is_empty() and s.time >= e.retry:
@@ -216,6 +220,35 @@ func _move(s,town,e,dt):
 	var moved: Vector2 = town.move(e.p, e.face * minf(speed*dt,e.p.distance_to(next)))
 	e.moving = moved != e.p
 	e.p = moved
+
+func _roadblock(s,town,e,dt,speed) -> bool:
+	# A* otherwise immediately chooses a detour. Only approach a nearby
+	# gate if it is the first thing between the zombie and its actual goal.
+	var hit: Vector2 = town.ray(e.p,e.goal)
+	var distance = e.p.distance_to(hit)
+	if distance>4.0 or hit==e.goal:
+		return false
+	for home in town.roadblocks:
+		var gate = town.roadblocks[home]
+		if not gate.rect.grow(.01).has_point(hit):
+			continue
+		if s.get("roadblocks",{}).has(home):
+			return false
+		e.face = e.p.direction_to(hit)
+		if distance<=1.04:
+			if not town.shove(s,home,hit,dt):
+				return false
+			# Wait for the gap instead of immediately planning around the moving end.
+			e.route.clear()
+			e.retry = s.time+town.SHOVE/town.SHOVE_SPEED
+			return true
+		var next = town.move(e.p,e.face*minf(speed*dt,distance-.85))
+		if next==e.p:
+			return false
+		e.p = next
+		e.moving = true
+		return true
+	return false
 
 func _door(s,town,e,dt) -> bool:
 	var hit: Vector2 = town.ray(e.p,e.goal)

@@ -32,6 +32,7 @@ var buildings := {}
 var initial_doors := {}
 var spawns: Array[Vector2] = []
 var props := []
+var roadblocks := {}
 var solids: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
 
@@ -65,7 +66,7 @@ func height(p: Vector2) -> float:
 
 func _layout(seed_value: int):
 	rng.seed = seed_value
-	for collection in [sites, rooms, buildings, initial_doors, spawns, props, solids]:
+	for collection in [sites, rooms, buildings, initial_doors, spawns, props, solids, roadblocks]:
 		collection.clear()
 	_house("home", start, "Granny's house", "43898a", "Pantry")
 	_house("shop", Vector2(0,-23), "Park Market", "ac474a", "Groceries")
@@ -147,13 +148,14 @@ func _hospital():
 
 func _streets():
 	_site("bush", "hide", Vector2(-4,-7), "Hedge")
-	_site("park", "fountain", Vector2(0,-32), "Water fountain")
+	_site("park", "fountain", Vector2(0,-32), "Water fountain", "Basin")
 	_site("well", "fountain", Vector2(-23,2), "Farm well")
+	_prop("RedBarn", zones.Farmland + Vector2(0,-6.22), Vector2(4.1,2.8))
 	for x in [-1,1]:
 		for z in [-1,0,1]:
 			_prop("Grave", Vector2(-26+x*3,-78+z*3), Vector2(1.1,0.7))
 			_prop("Fir", Vector2(26+x*(3+z),-78+z*4), Vector2(1.6,1.6))
-		_prop("Bales", Vector2(-26+x*4,-3), Vector2(3.6,1.6))
+		_prop("HayStack" if x<0 else "OrchardTractor", zones.Farmland + Vector2(x*4,-3), Vector2(3.6,1.6))
 		_prop("Pump", Vector2(26+x*3,6), Vector2(1,1))
 		_prop("Fir", Vector2(5*x,-31), Vector2(1.6,1.6))
 	var options := ["School", "Park", "Gas station", "Shopping mall", "Downtown", "Cemetery", "Forest"]
@@ -178,6 +180,9 @@ func _streets():
 			spawns.append(pos + Vector2(10*edge, rng.randf_range(-6,6)))
 			spawns.append(pos + Vector2(rng.randf_range(-6,6), 10*edge))
 	spawns.sort_custom(func(a,b): return a.distance_squared_to(start) < b.distance_squared_to(start))
+	preload("res://survival/playground.gd").layout(self)
+	preload("res://survival/cemetery.gd").new().layout(self)
+	preload("res://survival/roads.gd").new().layout(self)
 	# Patrol thinning keeps the introductory Walker and two hospital guards.
 	spawns.push_front(Vector2(2,-8))
 	spawns.append_array([Vector2(3,-67), Vector2(-8.5,-72)])
@@ -211,6 +216,7 @@ func _site(id: String, kind: String, center: Vector2, title: String, model := ""
 		model = kind
 	match model:
 		"safe": size = Vector2(3,3)
+		"Basin": size = Vector2(3.2,3.2)
 		"alarm": size = Vector2(4.8,2)
 		"hide": size = Vector2(1.55,1)
 		"Bed": size = Vector2(1.75,2.5)
@@ -226,7 +232,8 @@ func _site(id: String, kind: String, center: Vector2, title: String, model := ""
 func _wall(center: Vector2, size: Vector2, id: String):
 	_prop("Wall", center, size, id)
 
-func _prop(kind: String, center: Vector2, size: Vector2, id := ""):
+func _prop(kind: String, center: Vector2, size: Vector2, id := "", solid := true):
 	var rect := Rect2(center-size*0.5,size)
-	solids.append(rect)
+	if solid:
+		solids.append(rect)
 	props.append({kind=kind, rect=rect, id=id})

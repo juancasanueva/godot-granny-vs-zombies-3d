@@ -139,6 +139,16 @@ func _scenery(town):
 		"Every usable crossing has a visible deck")
 	check(world.find_children("Puddle_*","Node3D",true,false).size() == town.PUDDLES.size(),
 		"Every splash zone has visible water")
+	var pools = world.find_children("Puddle_*","MeshInstance3D",true,false)
+	check(pools.size()==town.PUDDLES.size(),"Each puddle is a single water surface")
+	town.wet_paving(2.75,.65)
+	for pool in pools:
+		var water = pool.get_active_material(0)
+		check(town.in_puddle(Vector2(pool.position.x,pool.position.z)) and pool.get_child_count()==0,
+			"Water covers its splash zone without raised ripple rings")
+		check(water is ShaderMaterial and water.get_shader_parameter("rain_time")==2.75
+			and is_equal_approx(water.get_shader_parameter("downpour"),.65),
+			"Ripples follow the street's weather clock")
 	check(home.has_node("home_bed") and park.has_node("dumpster_0"), "Physical hiding props")
 	check(not home.get_node("home_building/Roof").visible and park.get_node("shop_building/Roof").visible,
 		"Cut away only the occupied roof")
