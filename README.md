@@ -226,12 +226,13 @@ After the final wave, you get **120 seconds** to finish active objectives, or **
 Press **C** or click **Career** on the title screen. Click a tab or use **← / →**, **A / D**, or **Tab** to switch pages. Press **Esc** to go back.
 
 - **Overview** shows your level, lifetime totals, eight achievements, and best star rating for each district.
-- **Records** shows total active playtime, longest survival, best score and most defeats in a single run across both modes. Menus, pauses and the death animation don't count. Your favorite equipment is the item used for the most attacks. A triple volley or a chainsaw sweep counts once.
+- **Records** shows total active playtime, longest survival, best score and most defeats in a single run across Play and Endless. Menus, pauses and the death animation don't count. Your favorite equipment is the item used for the most attacks. A triple volley or a chainsaw sweep counts once.
 - **Zombies** breaks down credited defeats by enemy type, including bosses. Zombies raised by a Necromancer don't count twice.
+- **Survival** shows successful escapes, fastest escape, furthest distance in a run, badges and zombie sightings across Normal and Hardcore. It reads your existing Field Journal without changing Play or Endless totals.
 
 District progress is the percentage of campaign waves you cleared in your best run there. A win is 100%, regardless of stars. Campaign scores and Endless wave and score records are listed separately. Older saves keep their totals, wins and Endless records. Previously untracked history starts with your next run, and earlier defeats are shown separately rather than assigned to a type.
 
-Both modes earn XP. Each zombie is worth **5 XP** (a boss is worth **50 XP** instead). Clear a wave for **25 XP**, complete a mission for **50 XP**, and win a district for another **50 XP**. Every **500 XP** earns a level and **$100** to spend at the depot.
+Play and Endless earn XP. Each zombie is worth **5 XP** (a boss is worth **50 XP** instead). Clear a wave for **25 XP**, complete a mission for **50 XP**, and win a district for another **50 XP**. Every **500 XP** earns a level and **$100** to spend at the depot.
 
 In **Play**, win a district for one star. Earn one extra star for completing at least one mission and another for finishing with at least half your max health. For all three, do both in the same winning run. Only your best rating counts.
 

@@ -4,8 +4,17 @@ const PANEL = Vector2(1112,630)
 const BACK = Rect2(940,21,145,44)
 const CARD = Color("352944")
 const DIM = Color("c2b6d2")
-const TABS = ["OVERVIEW","RECORDS","ZOMBIES"]
+const TABS = ["OVERVIEW","RECORDS","ZOMBIES","SURVIVAL"]
+const Journal = preload("res://survival/journal.gd")
+const Patrol = preload("res://survival/patrol.gd")
+const SURVIVAL_BADGES = [
+	["Last flight","Escape Ravenwood"],
+	["Ghost","Escape without being detected"],
+	["No second chances","Escape on Hardcore"],
+	["Good neighbor","Complete three side stories and escape"],
+]
 var page := 0
+var survival_profile := {}
 
 func zoom(size):
 	return minf(1.0,minf((size.x-36)/PANEL.x,(size.y-36)/PANEL.y))
@@ -23,7 +32,7 @@ func back(h):
 	return box
 
 func _tab(i):
-	return Rect2(360+176*i,21,166,44)
+	return Rect2(324+152*i,21,142,44)
 
 func tab(size, i, touch = null):
 	return _screen(size,_header(_tab(i),touch))
@@ -41,6 +50,9 @@ func handle(h, event, code, click):
 
 func select(h, index):
 	page = wrapi(index,0,TABS.size())
+	if page == 3:
+		# A journey is released on return to the title. Read its profile once per visit.
+		survival_profile = Journal.new().profile
 	if page == 1:
 		h.prepare_icons()
 	if page == 2:
@@ -129,6 +141,8 @@ func draw(h):
 		_records(h,c)
 	elif page == 2:
 		_zombies(h,c)
+	elif page == 3:
+		_survival(h)
 	else:
 		_overview(h,c)
 	if c.save_error:
@@ -289,3 +303,39 @@ func _zombies(h,c):
 	if previous:
 		caption += "    •    %d before type tracking" % previous
 	_fit(h,caption,Vector2(775,103),615,17,h.PAPER)
+
+func _survival(h):
+	var info = survival_profile
+	var metrics = [
+		["SUCCESSFUL ESCAPES",str(info.extractions),h.LIME],
+		["FASTEST ESCAPE",duration(info.best) if info.best else "—",h.GOLD],
+		["FURTHEST RUN","%d m" % info.longest,h.BLUE],
+	]
+	for i in metrics.size():
+		var at = Vector2(196+360*i,147)
+		h.pill(Rect2(at-Vector2(172,59),Vector2(344,118)),CARD,18)
+		h.label(metrics[i][0],at-Vector2(0,27),17,DIM,0,h.heavy)
+		_fit(h,metrics[i][1],at+Vector2(0,16),308,40,metrics[i][2])
+
+	h.label("SURVIVAL BADGES   %d / %d" % [info.badges.size(),SURVIVAL_BADGES.size()],
+		Vector2(286,244),21,h.GOLD,0,h.heavy)
+	for i in SURVIVAL_BADGES.size():
+		var badge = SURVIVAL_BADGES[i]
+		var earned = info.badges.has(badge[0])
+		var at = Vector2(24,275+i*82)
+		h.pill(Rect2(at,Vector2(524,73)),Color("463049") if earned else CARD,15)
+		h.star(at+Vector2(42,36),22,h.GOLD if earned else Color("736183"),5)
+		h.label(badge[0],at+Vector2(282,23),20,h.GOLD if earned else h.PAPER,0,h.heavy)
+		_fit(h,badge[1],at+Vector2(282,50),420,16,DIM)
+
+	h.label("ZOMBIE SIGHTINGS   %d / %d" % [info.kinds.size(),Patrol.TYPES.size()],
+		Vector2(826,244),21,h.MINT,0,h.heavy)
+	var i := 0
+	for kind in Patrol.TYPES:
+		var seen = info.kinds.has(kind)
+		var at = Vector2(564,275+i*55)
+		h.pill(Rect2(at,Vector2(524,46)),CARD,13)
+		h.skull(at+Vector2(36,23),h.MINT if seen else DIM)
+		h.label(kind,at+Vector2(195,23),19,h.PAPER,0)
+		h.label("SEEN" if seen else "NOT SEEN",at+Vector2(432,23),16,h.MINT if seen else DIM,0,h.heavy)
+		i += 1

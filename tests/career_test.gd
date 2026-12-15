@@ -65,6 +65,19 @@ func run():
 	check(view.page == 1,"Left returns to Records")
 	press(game,KEY_TAB)
 	check(view.page == 2,"Tab advances the Career page")
+	press(game,KEY_TAB)
+	check(view.page == 3 and view.TABS[view.page] == "SURVIVAL" and not hud.book.atlas,
+		"Survival follows Zombies and releases its portraits")
+	if view.page == 3:
+		var journal = preload("res://survival/journal.gd").new()
+		check(view.survival_profile == journal.profile, "Career reads the current Field Journal")
+		view.survival_profile.extractions = -1
+		press(game,KEY_RIGHT)
+		check(view.page == 0, "Survival wraps to Overview")
+		click(game,view.tab(hud.size,3).get_center())
+		check(view.page == 3 and view.survival_profile == journal.profile,
+			"Clicking Survival refreshes the journal without changing its saved totals")
+		await process_frame
 	press(game,KEY_ESCAPE)
 	check(not hud.career_open and not hud.book.atlas,"Escape closes Career and releases portraits")
 	press(game,KEY_C)
