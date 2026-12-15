@@ -20,6 +20,35 @@ func visit(r,id):
 	r.s.pos = r.town.sites[id].p
 	r.act("use")
 
+func watch_hit(r,enemy,actor,side,damage):
+	var start = r.s.pos
+	var health = r.s.health
+	var body = r.game.hero.get_node("Body")
+	var eyes = body.get_node("Chest/Head/ClosedEyes")
+	var attacker = actor.get_node("Body")
+	enemy.p = start+side*.25
+	enemy.face = side
+	enemy.phase = 0.
+	r.s.hit_at = -5.
+	r.step(.02,Vector2.ZERO,false)
+	var reach = attacker.position.z
+	r.step(.085,Vector2.ZERO,false)
+	var away = -Vector3(side.x,0,side.y)
+	check(actor.global_basis.z.normalized().dot(away)>.99 and attacker.position.z>reach+.008,
+		"A stopped zombie faces Granny and reaches forward as it attacks")
+	check(eyes.visible and body.global_basis.y.normalized().dot(away)>.2,
+		"Granny flinches away from the actual attacker")
+	var frozen = [body.transform,attacker.transform]
+	r.act("pause")
+	r.step(.5,Vector2.ZERO,false)
+	check([body.transform,attacker.transform]==frozen,"Pause freezes both hit animations")
+	r.act("continue")
+	r.step(.4,Vector2.ZERO,false)
+	check(not eyes.visible and body.rotation.is_zero_approx() and body.scale.is_equal_approx(Vector3.ONE),
+		"Granny recovers even with the zombie still in contact")
+	check(r.s.pos==start and is_equal_approx(r.s.health,health-damage),
+		"Contact damage applies once without displacing Granny")
+
 func watch_fall(r):
 	var game = r.game
 	var body = game.hero.get_node("Body")
@@ -78,6 +107,7 @@ func run():
 	game._physics_process(3.0)
 	check(r.panel=="bag" and before==r.s and storm==game.weather.elapsed,"Bag pauses entire simulation")
 	press(game,KEY_ESCAPE)
+	watch_hit(r,r.s.enemies[0],r.patrol.visuals.views[0].actor,Vector2.RIGHT,21)
 	visit(r,"beacon")
 	check(r.s.countdown<0 and not r.message.is_empty(),"Early visit explains missing radio")
 	visit(r,"police")
@@ -128,6 +158,7 @@ func run():
 	# Let the restored Pepper Pop burst against the vent before staging the hit.
 	r.step(.06,Vector2.ZERO,false)
 	check(r.s.siege.shots.is_empty() and not r.s.siege.effects.is_empty(),"Restored shot continues")
+	watch_hit(r,r.s.siege.mobs[0],r.siege_view.walkers[0],Vector2.LEFT,12)
 	r.s.health=1.0
 	r.s.hit_at=-5.0
 	r.s.siege.mobs[0].p=r.s.pos-Vector2.RIGHT*.45
@@ -219,6 +250,16 @@ func run():
 	check(r.panel=="lost" and r.checkpoint.is_empty(),"No Hardcore checkpoint")
 	r.act("retry")
 	check(r.s.run_seed!=414 and r.s.hard,"Hardcore restarts with a new seed")
+	r.act("continue")
+	r.s.health=1.
+	r.s.enemies[0].p=r.s.pos+Vector2.RIGHT*.45
+	var last_attacker = r.patrol.visuals.views[0].actor
+	r.step(.01,Vector2.ZERO,false)
+	var pull = last_attacker.get_node("Body").position.z
+	r.step(.075,Vector2.ZERO,false)
+	check(r.panel=="fall" and last_attacker.is_visible_in_tree() and last_attacker.get_node("Body").position.z>pull+.2,
+		"A lethal patrol swipe completes while Granny starts falling")
+	r.step(game.art.DOWN_TIME,Vector2.ZERO,false)
 	r.act("menu")
 	r.act("outfit")
 	check(r.journal.get_script().new(prefix).profile.outfit=="Rescue red","Keep the chosen outfit across sessions")

@@ -69,6 +69,8 @@ func mob(p):
 func attacks():
 	var s = state(90.0)
 	var z = s.siege
+	var defeats = []
+	siege.defeated.connect(func(m,dir): defeats.append([m,dir]))
 	s.pos = z.crate
 	check(siege.collect(s),"Can also use the crate")
 	s.pos = town.sites.board.p
@@ -88,9 +90,10 @@ func attacks():
 		z.slot = slot
 		z.mobs = [mob(s.pos+Vector2(2.5,0)),mob(s.pos+Vector2(1.0,0))]
 		z.kills = 0
+		defeats.clear()
 		s.time += 1
 		tick(s,true,.15)
-		check(z.kills==(1 if slot==0 else 2) and z.effects.any(func(e): return e.kill),
+		check(z.kills==(1 if slot==0 else 2) and defeats.size()==z.kills and z.effects.is_empty(),
 			"Rapid stops at first foe; splash and pierce can clear groups")
 		if slot==0:
 			check(z.mobs[0].p.x>s.pos.x+2,"Nearest hit wins regardless of spawn order")

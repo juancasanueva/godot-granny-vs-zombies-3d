@@ -14,7 +14,8 @@ const CONTACT = 0.88
 const SEARCH_SECONDS = 12.0
 const RUSH_SPEED = 1.45
 var visuals
-var lethal_hit := Vector2.ZERO
+var hit_direction := Vector2.ZERO
+var striker := -1
 
 func setup(s, town):
 	if not s.enemies.is_empty():
@@ -49,7 +50,7 @@ func reach(s, e) -> float:
 	return radius * (0.65 if s.dark and not s.lit else 1.0)
 
 func step(s, town, dt):
-	lethal_hit = Vector2.ZERO
+	hit_direction = Vector2.ZERO
 	if dt <= 0:
 		return
 	if s.has("roadblocks"):
@@ -156,8 +157,8 @@ func _update(s, town, e, dt, alerts):
 			if contact and s.hidden == "" and s.health>0 and s.time >= s.hit_at + 1.6:
 				s.health = maxf(0,s.health - 21)
 				s.hit_at = s.time
-				if s.health==0:
-					lethal_hit = offset.normalized()
+				striker = s.enemies.find(e)
+				hit_direction = e.face if offset.is_zero_approx() else offset.normalized()
 		elif not _rushing(town,e):
 			e.state = "suspicious"
 			e.expires = s.time
@@ -309,6 +310,7 @@ func _door(s,town,e,dt) -> bool:
 	return true
 
 func build(parent,art,s):
+	striker = -1
 	visuals = preload("res://survival/threats.gd").new()
 	visuals.build(parent,art,s)
 

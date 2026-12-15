@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal defeated(mob, direction: Vector2)
+
 const Armory = preload("res://armory.gd")
 const GEAR = [4,3,5,6]
 const LIMIT = 36
@@ -51,6 +53,7 @@ func step(s,town,dt,fire:bool,auto:=false,muzzle:=Vector3.ZERO) -> Vector2:
 	for i in range(z.shots.size()-1,-1,-1):
 		if _advance(z,town,z.shots[i],dt):
 			z.shots.remove_at(i)
+	var hit := Vector2.ZERO
 	for m in z.mobs:
 		if m.climb<1.0:
 			m.climb = minf(1.0,m.climb+dt/(.95 if m.fast else 1.45))
@@ -60,9 +63,10 @@ func step(s,town,dt,fire:bool,auto:=false,muzzle:=Vector3.ZERO) -> Vector2:
 		if s.time>=s.hit_at+1.25 and m.p.distance_to(s.pos)<.86 and town.clear(m.p,s.pos):
 			s.hit_at = s.time
 			s.health = maxf(0,s.health-12)
+			hit = m.face if m.p==s.pos else m.p.direction_to(s.pos)
 			if s.health==0:
-				return m.face
-	return Vector2.ZERO
+				break
+	return hit
 
 func _spawn(s,town):
 	var z = s.siege
@@ -142,10 +146,10 @@ func _fire(s,z,town,auto,muzzle):
 		var offset = muzzle-Vector3(origin.x,town.RISE+1.07,origin.y) if muzzle!=Vector3.ZERO else Vector3.ZERO
 		z.shots.append({p=origin,dir=dir,gear=gear,life=.95,offset=offset,start=s.pos})
 
-func _kill(z,m,gear):
-	z.effects.append({p=m.p,age=0.0,gear=gear,kill=true})
+func _kill(z,m,direction):
 	z.kills += 1
 	z.mobs.erase(m)
+	defeated.emit(m,direction)
 
 func _advance(z,town,shot,dt) -> bool:
 	var item = Armory.GEAR[shot.gear]
@@ -167,7 +171,7 @@ func _advance(z,town,shot,dt) -> bool:
 		if gap<0 or along+sqrt(gap)<0 or along-sqrt(gap)>distance or not town.clear(start,m.p):
 			continue
 		if item.effect=="Pierce":
-			_kill(z,m,shot.gear)
+			_kill(z,m,shot.dir)
 		else:
 			distance = maxf(0,along-sqrt(gap))
 			target = m
@@ -177,7 +181,7 @@ func _advance(z,town,shot,dt) -> bool:
 		return shot.life<=0
 	if target!=null:
 		stop = target.p
-		_kill(z,target,shot.gear)
+		_kill(z,target,shot.dir)
 	else:
 		# Offset to the near side of the solid for splash line-of-sight queries.
 		stop -= shot.dir*.01
@@ -186,5 +190,5 @@ func _advance(z,town,shot,dt) -> bool:
 		for i in range(z.mobs.size()-1,-1,-1):
 			var m = z.mobs[i]
 			if m.climb==1 and stop.distance_to(m.p)<=item.radius and town.clear(stop,m.p):
-				_kill(z,m,shot.gear)
+				_kill(z,m,stop.direction_to(m.p))
 	return true

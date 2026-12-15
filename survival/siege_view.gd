@@ -2,6 +2,7 @@ extends Node3D
 
 const Armory = preload("res://armory.gd")
 const Fade = preload("res://foreground_fade.gd")
+const Threats = preload("res://survival/threats.gd")
 const GEARS = preload("res://survival/siege.gd").GEAR
 const GOLD := "+ffda52"
 
@@ -17,7 +18,7 @@ var stock: Node3D
 var cue: Node3D
 var arrow: Node3D
 var fx = preload("res://street_fx.gd").new()
-var deck_height: float
+var town
 var lightning: DirectionalLight3D
 var opening := false
 var sirens := []
@@ -36,16 +37,17 @@ func build(r, fresh := true):
 	_supplies(r.game.hero,r.point(raid.crate))
 	_lights(r.town.ROOF,r.town.RISE)
 	fx.setup(art)
-	deck_height = r.town.RISE
+	town = r.town
+	r.siege.defeated.connect(_fall)
 	add_child(fx)
 	if r.game.mix.music:
 		score = preload("res://survival/siege_music.gd").new()
 		add_child(score)
 		score.begin(r.game,fresh)
 
-# StreetFX asks its parent for the floor when its particles bounce.
-func ground(_p: Vector3) -> float:
-	return deck_height
+# Fallen rigs can slide along the stairs as well as across the deck.
+func ground(p: Vector3) -> float:
+	return town.height(Vector2(p.x,p.z))
 
 func pause_audio(paused: bool, muted: bool):
 	if score and not stopped:
@@ -174,6 +176,28 @@ func _illuminate(r, age: float):
 		cone.scale = Vector3(1.95,distance,1.95)
 		cone.material_override.albedo_color.a = .045*smoothstep(0,3,r.s.countdown)
 
+func _fall(mob, direction: Vector2):
+	if stopped or not is_inside_tree():
+		return
+	var pool = runners if mob.fast else walkers
+	var actor = null
+	# Release the actual rig before _horde compacts the surviving models.
+	for i in pool.size():
+		if is_same(pool[i].get_meta("mob"),mob):
+			actor = pool.pop_at(i)
+			break
+	if not actor:
+		# A zombie can spawn and be hit before its first draw.
+		actor = art.actor(self,2 if mob.fast else 1)
+		_pose(actor,mob)
+	var push = Vector3(direction.x,0,direction.y)
+	fx.impact(actor.position,push,true)
+	fx.fall(actor,push)
+
+func _pose(actor,mob,granny=null):
+	actor.position = Vector3(mob.p.x,town.height(mob.p),mob.p.y)
+	Threats.pose(art,actor,mob,1.,granny if mob.climb>=1. else null,town)
+
 func _horde(r, mobs: Array):
 	var slow := 0
 	var quick := 0
@@ -188,10 +212,9 @@ func _horde(r, mobs: Array):
 				hands.add_child(actor.get_node(path).duplicate())
 			pool.append(actor)
 		var actor = pool[index]
+		actor.set_meta("mob",mob)
 		actor.show()
-		actor.position = r.point(mob.p)
-		actor.rotation.y = atan2(mob.face.x,mob.face.y)
-		art.pose(actor,mob.phase,1.,0.,.54+.23*sin(mob.phase*1.5))
+		_pose(actor,mob,r.s.pos)
 		actor.get_node("FootShadow").visible = mob.climb>=1.
 		actor.get_node("Hands").visible = mob.climb<.62
 		actor.get_node("Body/Chest/SleeveL/HandL").visible = mob.climb>=.62
@@ -253,29 +276,27 @@ func _bursts(r, raid):
 		trail.rotation.y = atan2(shot.dir.x,shot.dir.y)
 		trail.material_override = art.material("+"+Armory.GEAR[shot.gear].tint)
 	_retire(trails,raid.shots.size())
-	for i in raid.effects.size():
-		var fx = raid.effects[i]
-		if i==hits.size():
+	var used := 0
+	for impact in raid.effects:
+		if impact.kill: # Ignore legacy kill markers in suspended runs.
+			continue
+		if used==hits.size():
 			var hit = art.group(self)
-			art.hoop(hit,Vector3.DOWN*.81,1.,.04,GOLD)
 			for j in 6:
 				art.box(hit,Vector3.ZERO,Vector3.ONE,GOLD)
 			hits.append(hit)
-		var hit = hits[i]
+		var hit = hits[used]
+		used += 1
 		hit.show()
-		hit.position = r.point(fx.p)+Vector3.UP
-		var paint = art.material("+"+Armory.GEAR[fx.gear].tint)
-		var t := clampf(fx.age/.28,0,1)
-		var ring = hit.get_child(0)
-		ring.visible = fx.kill or fx.gear==5
-		ring.material_override = paint
-		ring.scale = Vector3.ONE*(.16+sqrt(t)*(2.14 if fx.gear==5 else .57))
+		hit.position = r.point(impact.p)+Vector3.UP
+		var paint = art.material("+"+Armory.GEAR[impact.gear].tint)
+		var t := clampf(impact.age/.28,0,1)
 		for j in 6:
-			var spark = hit.get_child(j+1)
+			var spark = hit.get_child(j)
 			var angle := TAU*j/6.
-			var reach := (.17+sqrt(t))*(1. if fx.kill else .55)
+			var reach := (.17+sqrt(t))*.55
 			spark.material_override = paint
 			spark.position = Vector3(sin(angle)*reach,sin(t*PI)*(.6 if j%2 else 1.),cos(angle)*reach)
 			spark.rotation = Vector3(-.6+t,angle,0)
 			spark.scale = Vector3(.13,.13,.36)*maxf(.01,1-t)
-	_retire(hits,raid.effects.size())
+	_retire(hits,used)

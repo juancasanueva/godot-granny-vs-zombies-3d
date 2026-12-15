@@ -131,6 +131,10 @@ func muzzle(actor: Node3D) -> Vector3:
 	var prop = actor.get_node("Body/Chest/Grip").get_node(NodePath(actor.get_meta("prop")))
 	return prop.to_global(Vector3(0, 0.018, 0.97))
 
+static func attack_reach(phase: float, distance: float) -> float:
+	var reach = 1.0-smoothstep(0.84,1.92,distance)
+	return reach*(0.62+0.38*sin(phase*1.5))
+
 func pose(actor: Node3D, phase: float, stride: float, recoil: float, attack: float):
 	var kind: int = actor.get_meta("kind")
 	var body: Node3D = actor.get_node("Body")

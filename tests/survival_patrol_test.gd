@@ -264,11 +264,41 @@ func rendering():
 	scene.free()
 	rendered = true
 
+func repeated_strikes():
+	start(.25,[Vector2(.5,0)])
+	var scene = Node3D.new()
+	root.add_child(scene)
+	patrol.build(scene,preload("res://cast.gd").new(),s)
+	var bodies = patrol.visuals.views.map(func(v): return v.actor.get_node("Body"))
+	for hp in [79,58]:
+		for i in 34:
+			advance(.05)
+			if s.hit_at==s.time:
+				break
+		patrol.sync(s,town,.05)
+		check(s.health==hp and walker.p==Vector2.ZERO,"Patrol hits keep their damage and positions")
+		var arm = bodies[0].get_node("Chest/SleeveR")
+		var raised = arm.rotation.x
+		var start_z = bodies[0].position.z
+		var other = bodies[1].position.z
+		advance(.1)
+		patrol.sync(s,town,.1)
+		check(arm.rotation.x>raised+.5 and bodies[0].position.z>start_z+.2,
+			"Every damaging patrol hit swings the arm and lunges, independent of walk phase")
+		check(absf(bodies[1].position.z-other)<.05,"A second zombie in contact does not copy the strike")
+		check(patrol.visuals.views[0].root.position.distance_to(Vector3(s.pos.x,0,s.pos.y))>.9,
+			"The attacking rig stays outside Granny even at point blank range")
+		advance(.4)
+		patrol.sync(s,town,.4)
+		check(bodies[0].position.z<=.14 and s.health==hp,"The attacker recovers during the damage cooldown")
+	scene.free()
+
 func _initialize():
 	sight()
 	hearing()
 	pursuit()
 	rendering()
+	repeated_strikes()
 	check(rendered, "Completed scene checks")
 	print("Survival patrol: ", "FAILED" if failed else "passed")
 	quit(1 if failed else 0)

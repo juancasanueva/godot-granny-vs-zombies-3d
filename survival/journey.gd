@@ -29,6 +29,7 @@ var aim_item := ""
 var flight := 0.0
 var down_time := 0.0
 var fall_direction := Vector3.ZERO
+var hit_direction := Vector3.ZERO
 var suspended := false
 var has_save := false
 var replace_hard := false
@@ -416,12 +417,14 @@ func step(dt: float,motion: Vector2,sprint: bool):
 		s.sounds.clear()
 	else:
 		patrol.step(s,town,dt)
-		hit = patrol.lethal_hit
+		hit = patrol.hit_direction
 	if s.health<=0:
 		fall_direction = Vector3(hit.x,0,hit.y)
 		finish(false)
 		_step_fall(dt)
 		return
+	if dt>0 and s.hit_at==s.time:
+		hit_direction = Vector3(hit.x,0,hit.y) if not hit.is_zero_approx() else -Vector3(s.face.x,0,s.face.y)
 	_render(dt)
 
 func _stick_direction() -> Vector2:
@@ -465,6 +468,7 @@ func _reset_fall():
 		prop.hide()
 	down_time = 0.0
 	fall_direction = Vector3.ZERO
+	hit_direction = Vector3.ZERO
 	game.art.reset_granny(game.hero)
 	game.hero.get_node("FootRing").visible = game.settings.values.ground_indicators
 	game.camera.h_offset = 0
@@ -493,7 +497,11 @@ func _render(dt):
 	else:
 		var recoil = maxf(0,1.0-(s.time-s.siege.fired)*6.6) if siege_view else 0.0
 		game.art.pose(hero,s.distance*2.35+s.time*1.1,s.stride,recoil,0)
-		hero.get_node("Body").scale.y = .68 if s.crouch else 1.0
+		var since_hit = s.time-s.hit_at
+		if since_hit < game.art.FLINCH_TIME and not hit_direction.is_zero_approx():
+			game.art.flinch(hero,hit_direction,since_hit)
+		if s.crouch:
+			hero.get_node("Body").scale.y *= .68
 	game.follow.position = game.follow.position.lerp(hero.position,minf(1,dt*10))
 	var focus = game.follow.position+Vector3.UP*.92
 	game.view_scale = move_toward(game.view_scale,game.target_view_scale,dt*.75)
@@ -515,7 +523,9 @@ func _render(dt):
 	stage.sync(self,dt)
 	if siege_view:
 		siege_view.sync(self,dt)
-	elif panel!="fall":
+	elif panel=="fall":
+		patrol.visuals.finish_strike(patrol,s,town,down_time)
+	else:
 		patrol.sync(s,town,dt)
 	if panel!="fall":
 		dressing.audio(self,dt)

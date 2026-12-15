@@ -72,7 +72,7 @@ func play():
 	raid.slot = 3
 	raid.fired = r.s.time
 	raid.shots.append({p=lip,dir=Vector2.DOWN,gear=6,life=.5})
-	raid.effects.append({p=lip,age=.1,gear=6,kill=true})
+	raid.effects.append({p=lip,age=.1,gear=6,kill=false})
 	var before = raid.duplicate(true)
 	view.sync(r,.1)
 	check(actor.get_node("Body").visible and not actor.get_node("FootShadow").visible,
@@ -128,8 +128,56 @@ func play():
 	view.sync(r,0.)
 	check(view.score.strings.stream_paused and not view.score.strike.playing and not view.lightning.visible,
 		"Silent restore with no lightning")
+	view.free()
+	check_deaths(r)
 	game.queue_free()
 	await process_frame
 	await create_timer(.4).timeout
 	print("Rooftop presentation: ", "FAILED" if failed else "OK")
 	quit(int(failed))
+
+func check_deaths(r):
+	r.s.erase("siege")
+	r.s.pos = r.town.sites.board.p
+	r.start_siege()
+	var raid = r.s.siege
+	var view = r.siege_view
+	var at = r.s.pos
+	for i in 3:
+		var offset = [Vector2.RIGHT,Vector2.RIGHT*1.65,Vector2.LEFT*3][i]
+		raid.mobs.append({p=at+offset,face=Vector2.LEFT,fast=i==1,phase=.3+i,
+			climb=1.,route=PackedVector2Array(),retry=0.})
+	view.sync(r,0.)
+	var walker = view.walkers[0]
+	var runner = view.runners[0]
+	var survivor = view.walkers[1]
+	raid.shots.append({p=at,dir=Vector2.RIGHT,gear=5,life=.95})
+	r.step(.04,Vector2.ZERO,false)
+	check(raid.kills==2 and raid.mobs.size()==1,"Simultaneous kills leave only the survivor active")
+	check(not view.hits.any(func(hit): return hit.visible),"No expanding circle on a kill")
+	var sprays = view.fx.debris.filter(func(bit): return bit.kind=="blood")
+	check(sprays.size()==2,"Direct and splash hits each create one blood spray")
+	for spray in sprays:
+		check(spray.node.is_visible_in_tree() and spray.node.multimesh.instance_count>spray.stains
+			and spray.contacts.size()<spray.stains,"Play's fine spray and airborne drops appear on impact")
+	check(walker.get_parent()==view.fx and runner.get_parent()==view.fx and survivor.visible,
+		"Both defeated rigs transfer to Play's fall animation without reusing the survivor")
+	var body = walker.get_node("Body")
+	var start = walker.position
+	r.step(.59,Vector2.ZERO,false)
+	check(walker.position.x>start.x and body.basis.y.y<.3,"The zombie recoils and lands on the roof")
+	var frozen = body.global_transform
+	r.act("pause")
+	r.step(2.,Vector2.ZERO,false)
+	check(body.global_transform==frozen,"Pause freezes fallen zombies")
+	r.act("continue")
+	r.step(.91,Vector2.ZERO,false)
+	var head = body.get_node("Chest/Head")
+	check(head.transparency>0 and head.transparency<1,"The fallen zombie fades before cleanup")
+	r.step(.25,Vector2.ZERO,false)
+	check(not is_instance_valid(walker) and not is_instance_valid(runner) and is_instance_valid(survivor),
+		"Only fallen zombies are freed after Play's death animation")
+	for spray in sprays:
+		check(is_instance_valid(spray.node) and spray.node.is_visible_in_tree()
+			and spray.node.multimesh.visible_instance_count==spray.stains and spray.contacts.size()==spray.stains,
+			"Blood splatters stay on the roof after the zombie fades")

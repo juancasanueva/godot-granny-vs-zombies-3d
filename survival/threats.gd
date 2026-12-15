@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Cast = preload("res://cast.gd")
+const STRIKE_TIME = .38
+const ARM_SPAN = 1.12
 const MODELS = {"Walker":1, "Runner":2, "Blind Zombie":18, "Watcher":29, "Screamer":15, "Sleeper":16}
 const COLORS = {"patrol":"62e4a6","suspicious":"ffe063","investigating":"ff9942","chasing":"ff524d","searching":"ce90ff"}
 const SIGNS = {"patrol":"", "suspicious":"?", "investigating":"…", "chasing":"!", "searching":"?!"}
@@ -46,6 +49,52 @@ func _mesh(root, badge:bool) -> MeshInstance3D:
 	root.add_child(mesh)
 	return mesh
 
+static func pose(art,actor,enemy,stride,target=null,cover=null):
+	var face = enemy.face
+	var reach = 0.0
+	# Navigation stops turning at close range. Aim the rig without changing AI sight.
+	if target!=null:
+		var offset = target-enemy.p
+		reach = Cast.attack_reach(enemy.phase,offset.length())
+		if reach>0 and cover and not cover.clear(enemy.p,target):
+			reach = 0.0
+		if reach>0 and not offset.is_zero_approx():
+			face = offset
+	actor.rotation.y = atan2(face.x,face.y)
+	art.pose(actor,enemy.phase,stride,0,reach)
+
+func _patrol_pose(v,e,s,town,age):
+	var attacking = e.state=="chasing" and s.refuge=="" and s.hidden==""
+	pose(art,v.actor,e,1.0 if e.moving else 0.08,s.pos if attacking else null)
+	# Patrols can walk almost to Granny's center. Leave room for the arms
+	# without moving the actual contact point or pushing the rig through cover.
+	var at = e.p
+	if attacking and at.distance_to(s.pos)<ARM_SPAN:
+		var away = at-s.pos
+		var direction = -e.face if away.is_zero_approx() else away.normalized()
+		at = town.move(at,direction*(ARM_SPAN-away.length()))
+	v.root.position = _world(town,at)
+	if e.kind=="Sleeper":
+		v.actor.get_node("Body/Chest").rotation.x += 0.92 * clampf((e.wake-s.time)/0.85,0,1) if e.awake else 0.92
+	if age>=STRIKE_TIME:
+		return
+	# Match the peak of Granny's flinch, independent of the walking cycle.
+	var body = v.actor.get_node("Body")
+	var chest = body.get_node("Chest")
+	var windup = 1.-smoothstep(0,.085,age)
+	var swing = (1.-windup)*(1.-smoothstep(.085,STRIKE_TIME,age))
+	body.position.z += .14*swing-.18*windup
+	chest.rotation.y += .48*windup-.45*swing
+	chest.rotation.x += .15*swing-.16*windup
+	chest.get_node("SleeveR").rotation.x -= 1.1*windup+.2*swing
+	chest.get_node("Head/Jaw").rotation.x += .32*swing
+
+func finish_strike(patrol,s,town,elapsed):
+	var i = patrol.striker
+	if i>=0 and s.hit_at==s.time:
+		views[i].root.show()
+		_patrol_pose(views[i],s.enemies[i],s,town,elapsed)
+
 func sync(patrol,s,town,dt):
 	var doors: int = s.doors.hash()
 	for i in s.enemies.size():
@@ -56,11 +105,7 @@ func sync(patrol,s,town,dt):
 			v.refresh = 0.0
 			continue
 		s.discovered[e.kind] = true
-		v.root.position = _world(town,e.p)
-		v.actor.rotation.y = atan2(e.face.x,e.face.y)
-		art.pose(v.actor,e.phase,1.0 if e.moving else 0.08,0,0.65 if e.state == "chasing" else 0)
-		if e.kind == "Sleeper":
-			v.actor.get_node("Body/Chest").rotation.x += 0.92 * clampf((e.wake-s.time)/0.85,0,1) if e.awake else 0.92
+		_patrol_pose(v,e,s,town,s.time-s.hit_at if i==patrol.striker else INF)
 		var tint := Color(COLORS[e.state])
 		v.icon.modulate = tint
 		var sign: String = SIGNS[e.state]

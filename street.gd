@@ -1450,9 +1450,8 @@ func update_enemies(dt):
 		e.phase += dt*PACE[e.kind]*5.85*pace
 		if e.kind == UNDERTAKER and haunt(e,dt):
 			continue
-		var reach = 1.0-smoothstep(0.84,1.92,d.length())
 		var stride = 0.1 if fleeing and v.is_zero_approx() else 0.92
-		art.pose(z,e.phase,stride,0,reach*(0.62+0.38*sin(e.phase*1.5)))
+		art.pose(z,e.phase,stride,0,Cast.attack_reach(e.phase,d.length()))
 		if e.kind == DISCO:
 			art.dance(z,e.phase)
 		if e.kind == GARDENER:
