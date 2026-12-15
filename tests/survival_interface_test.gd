@@ -1,0 +1,129 @@
+extends SceneTree
+
+class Run:
+	var panel = "play"
+	var game = {touch=null,muted=false,settings={bindings=preload("res://bindings.gd").new()}}
+	var aim_item = ""
+	var has_save = false
+	var actions = []
+	var message_left = 0.0
+	var source = "home"
+	var town = {sites={home={title="Pantry"}}}
+	var kit = {RESTORES={"Water bottle":["thirst",40]},EFFECTS={"Water bottle":"+40 thirst"},PROTECTED=[]}
+	var s = {health=100,hunger=100,thirst=100,stamina=100,time=0,bag={},gear={},
+		lit=false,countdown=-1,exhausted=false,thunder=0,quick=["",""],crouch=false,contact=false,
+		bag_name="Granny's Handbag",slots=6,refuge="",drops={},loot={home=["Water bottle"]}}
+
+	func act(action):
+		actions.append(action)
+
+	func target():
+		return {kind="window",title="Open window"}
+
+	func objective():
+		return "Call rescue"
+
+class Sample:
+	extends "res://hud.gd"
+	var render: Callable
+
+	func _process(_dt):
+		pass
+
+	func _draw():
+		render.call(self)
+
+var failed = false
+
+func check(ok, rule):
+	if not ok:
+		push_error(rule)
+		failed = true
+
+func press(ui, r, code):
+	var key = InputEventKey.new()
+	key.pressed = true
+	key.keycode = code
+	ui.handle(r,key)
+	key.echo = true
+	ui.handle(r,key)
+
+func finger(ui, r, id, point, down := true):
+	var tap = InputEventScreenTouch.new()
+	tap.index = id
+	tap.position = point
+	tap.pressed = down
+	ui.handle(r,tap)
+
+func _initialize():
+	var script = load("res://survival/interface.gd")
+	if not script or not script.can_instantiate():
+		quit(1)
+		return
+	var ui = script.new()
+	var r = Run.new()
+	for key in [KEY_SPACE, KEY_3, KEY_E, KEY_C, KEY_F, KEY_B, KEY_TAB, KEY_Q, KEY_R, KEY_1, KEY_2, KEY_M, KEY_ESCAPE]:
+		press(ui,r,key)
+	check(r.actions == ["use","crouch","light","bag","map","distract","transmit","quick1","quick2","mute","pause"],
+		"Survival only routes its bindings, once per press")
+	r.actions.clear()
+	r.game.settings.bindings.keys.interact = KEY_G
+	press(ui,r,KEY_E)
+	press(ui,r,KEY_G)
+	r.aim_item = "Stone"
+	press(ui,r,KEY_ESCAPE)
+	r.aim_item = ""
+	r.panel = "bag"
+	press(ui,r,KEY_G)
+	press(ui,r,KEY_B)
+	check(r.actions == ["use","cancel","continue"], "Custom Use, throw cancellation and modal close")
+	r.panel = "play"
+	r.actions.clear()
+	r.game.touch = true
+	ui.rects.stick = Rect2(30,430,200,200)
+	ui.rects.sprint = Rect2(900,480,120,100)
+	ui.rects.use = Rect2(1060,480,120,100)
+	finger(ui,r,1,Vector2(130,432))
+	finger(ui,r,2,ui.rects.sprint.get_center())
+	finger(ui,r,3,ui.rects.use.get_center())
+	finger(ui,r,3,Vector2.ZERO,false)
+	var click = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = ui.rects.use.get_center()
+	click.pressed = true
+	ui.handle(r,click)
+	check(ui.motion.y < -0.9 and ui.sprint and r.actions == ["use"],"Move, sprint and Use together without emulated mouse")
+	ui.reset()
+	check(ui.motion == Vector2.ZERO and not ui.sprint and not ui.rects, "A transition forgets all holds and targets")
+	var hud = Sample.new()
+	hud.game = r.game
+	hud.render = func(h):
+		r.panel = "play"
+		for safe in [Rect2(64,20,1332,654),Rect2(0,0,1220,720),Rect2(0,0,720,1180),Rect2(0,0,1280,720)]:
+			r.game.touch = {safe=safe} if safe.size.x != 1280 else null
+			h.size = safe.end
+			ui.draw(h,r)
+			for a in ui.rects:
+				check(safe.encloses(ui.rects[a]),a+" in safe area")
+				for b in ui.rects:
+					if a != b:
+						check(not ui.rects[a].intersects(ui.rects[b]),a+" clear of "+b)
+		check(ui.rects.has("break"),"Nearby window offers break")
+		r.s.bag = {"Water bottle":1,"Bottle":1,"Radio":1,"Stone":1,"Apple":1,"Battery":1}
+		r.panel = "search"
+		ui.draw(h,r)
+		check(ui.rects.has("consume:0") and ui.rects.has("take:0"),"Direct consumption remains visible when full")
+		r.panel = "bag"
+		r.s.refuge = "safe_1"
+		ui.draw(h,r)
+		for action in ["store","drop","item","quick1","quick2"]:
+			check(ui.rects.has(action+":Water bottle"),action+" available for the selected stack")
+	root.add_child(hud)
+	finish.call_deferred(ui)
+
+func finish(ui):
+	await process_frame
+	await process_frame
+	check(ui.rects.has("continue"),"The bag has an exit")
+	print("Survival interface: ","FAILED" if failed else "OK")
+	quit(int(failed))

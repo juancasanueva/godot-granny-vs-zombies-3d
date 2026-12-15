@@ -1,0 +1,162 @@
+extends RefCounted
+
+var rects: Dictionary[String,Rect2] = {}
+var stick = preload("res://mobile/touch_controls.gd").new()
+var motion: Vector2:
+	get: return stick.arrows
+var sprint: bool:
+	get: return runner != -1
+var runner := -1
+var thrower := -1
+var pointer := Vector2.ZERO
+var drag_from := Vector2.ZERO
+var drag_started := false
+var profile := false
+var storage := false
+var selected := ""
+var page := 0
+
+func reset():
+	stick.reset()
+	runner = -1
+	thrower = -1
+	rects.clear()
+	profile = false
+	storage = false
+	selected = ""
+	page = 0
+
+func aim_point(r) -> Vector2:
+	var cam = r.game.camera
+	var ground = Plane(Vector3.UP,r.game.hero.position.y)
+	var hit = ground.intersects_ray(cam.project_ray_origin(pointer),cam.project_ray_normal(pointer))
+	return Vector2(hit.x,hit.z) if hit != null else r.s.pos
+
+func _hit(point) -> String:
+	for name in rects:
+		if rects[name].has_point(point):
+			return name
+	return ""
+
+func _invoke(r,action):
+	match action:
+		"": return
+		"profile": profile = not profile
+		"storage":
+			storage = not storage
+			selected = ""
+			page = 0
+		"prev","next": page += 1 if action == "next" else -1
+		"cancel":
+			thrower = -1
+			r.act("cancel")
+		_:
+			if action.begins_with("pick:"):
+				selected = action.trim_prefix("pick:")
+			else:
+				r.act(action)
+
+func _key(r,e) -> String:
+	var keys = r.game.settings.bindings
+	var key = e.keycode if e is InputEventKey else KEY_NONE
+	var enter = key in [KEY_ENTER,KEY_KP_ENTER]
+	var esc = key == KEY_ESCAPE
+	if keys.matches("mute",e):
+		return "mute"
+	match r.panel:
+		"menu":
+			if profile:
+				return "profile" if esc or enter else ""
+			if key == KEY_N: return "normal"
+			if key == KEY_H: return "hard"
+			if esc: return "title"
+			if enter: return "resume" if r.has_save else "normal"
+		"replace":
+			if esc: return "menu"
+		"briefing":
+			if esc or enter: return "continue"
+		"pause":
+			if esc or enter or keys.matches("pause",e): return "continue"
+		"lost","results":
+			if esc: return "title"
+			if enter: return "retry" if r.panel == "lost" else "menu"
+		"bag","map","search":
+			if esc or enter or keys.matches("pause",e): return "continue"
+			if r.panel == "search" and keys.matches("interact",e): return "continue"
+			if key == KEY_B: return "continue" if r.panel == "bag" else "bag"
+			if key == KEY_TAB: return "continue" if r.panel == "map" else "map"
+			if r.panel == "bag" and key == KEY_R: return "transmit"
+		"play":
+			if esc and r.aim_item != "": return "cancel"
+			if esc or keys.matches("pause",e): return "pause"
+			if keys.matches("interact",e): return "use"
+			if keys.matches("slot1",e): return "quick1"
+			if keys.matches("slot2",e): return "quick2"
+			return {KEY_B:"bag", KEY_TAB:"map", KEY_C:"crouch", KEY_Q:"distract",
+				KEY_F:"light", KEY_R:"transmit"}.get(key,"")
+	return ""
+
+func handle(r,e):
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		_touch(r,e)
+		return
+	if e is InputEventKey:
+		if e.pressed and not e.echo:
+			_invoke(r,_key(r,e))
+		return
+	if r.game.touch:
+		return
+	if e is InputEventMouseMotion:
+		pointer = e.position
+	if not e is InputEventMouseButton or not e.pressed:
+		return
+	pointer = e.position
+	if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		var up = e.button_index == MOUSE_BUTTON_WHEEL_UP
+		if r.panel == "play":
+			r.act("zoom_in" if up else "zoom_out")
+		elif rects.has("prev" if up else "next"):
+			_invoke(r,"prev" if up else "next")
+		return
+	if e.button_index == MOUSE_BUTTON_LEFT and _hit(pointer):
+		_invoke(r,_hit(pointer))
+	elif r.aim_item != "" and e.button_index == MOUSE_BUTTON_LEFT:
+		r.actions.toss(r,aim_point(r))
+	elif r.aim_item != "" and e.button_index == MOUSE_BUTTON_RIGHT:
+		_invoke(r,"cancel")
+	else:
+		_invoke(r,_key(r,e))
+
+func _touch(r,e):
+	if e is InputEventScreenDrag:
+		stick.handle(e)
+		if thrower == e.index:
+			pointer = e.position
+			drag_started = drag_started or pointer.distance_to(drag_from) > 16
+		return
+	if not e.pressed or e.canceled:
+		stick.handle(e)
+		if runner == e.index:
+			runner = -1
+		if thrower == e.index:
+			thrower = -1
+			pointer = e.position
+			if e.canceled or _hit(pointer) == "cancel":
+				_invoke(r,"cancel")
+			elif drag_started:
+				r.actions.toss(r,aim_point(r))
+		return
+	var action = _hit(e.position)
+	if action == "stick":
+		stick.rects.stick = rects.stick
+		stick.handle(e)
+	elif action == "sprint":
+		if runner < 0:
+			runner = e.index
+	else:
+		_invoke(r,action)
+		if r.aim_item != "" and thrower == -1 and (action == "" or action == "distract"):
+			thrower = e.index
+			pointer = e.position
+			drag_from = pointer
+			drag_started = action == ""
