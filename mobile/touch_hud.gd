@@ -172,15 +172,17 @@ func _draw_burst(h):
 		h.draw_arc(center,44*scale,-PI/2,-PI/2+TAU*progress,64,h.RED,7*scale,true)
 	h.label(str(ceili(remaining)),center,roundi(48*scale),h.PAPER,3,h.heavy)
 
+func draw_pause(h, pause: Rect2):
+	h.pill(pause,Color("19142aea"),22)
+	for side in [-1,1]:
+		h.pill(Rect2(pause.get_center()+Vector2(side*13-7,-21),Vector2(14,42)),h.PAPER,4)
+
 func draw_play(h, show_use):
 	draw_stick(h)
 	draw_stick(h,true)
 	var game = h.game
 	var shop = game.armory
-	var pause = rects.pause
-	h.pill(pause,Color("19142aea"),22)
-	for side in [-1,1]:
-		h.pill(Rect2(pause.get_center()+Vector2(side*13-7,-21),Vector2(14,42)),h.PAPER,4)
+	draw_pause(h,rects.pause)
 	for i in shop.slots.size():
 		var box = rects["slot%d" % (i+1)]
 		var id = shop.slots[i]

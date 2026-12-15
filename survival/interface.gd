@@ -14,6 +14,7 @@ var panels = preload("res://survival/panels.gd").new()
 var bag = preload("res://survival/backpack.gd").new()
 var atlas = preload("res://survival/atlas.gd").new()
 var siege = preload("res://survival/siege_hud.gd").new()
+var touch_layout = preload("res://mobile/touch_controls.gd").new()
 var h
 var canvas := Vector2.ZERO
 var origin := Vector2.ZERO
@@ -60,6 +61,8 @@ func draw(hud,r):
 	if r.panel=="play" and not touch:
 		_cursor(AMBER if r.aim_item!="" else h.LIME)
 	h.draw_set_transform(Vector2.ZERO)
+	if rects.has("pause"):
+		stick.draw_pause(h,rects.pause)
 
 func _cursor(tint):
 	# Use the same viewport point as aiming, above the HUD and throw preview.
@@ -130,7 +133,7 @@ func clock(seconds):
 	return "%02d:%02d" % [floori(seconds/60.0),int(seconds)%60]
 
 func _meters(s):
-	var width = 168 if tall else 135
+	var width = (138 if touch else 168) if tall else 135
 	var stats = [["health",RED],["hunger",AMBER],["thirst",SKY],["stamina",TEAL]]
 	var x = (canvas.x-4*width)/2 if tall else 15
 	h.pill(Rect2(x,14,4*width,58),DEEP,14)
@@ -158,15 +161,21 @@ func _play(r):
 	var right = canvas.x-16
 	var bottom = canvas.y-15
 	var y = 81 if tall else 14
-	var group = cx-336 if tall else right-416
+	var row_end = right
+	if touch:
+		touch_layout.layout(safe,"play",0)
+		rects.pause = touch_layout.rects.pause
+		row_end = (rects.pause.position.x-origin.x)/scale-12
 	var stride = 136 if tall else 85
-	var actions = ["bag","map","pause","mute","light"]
-	var names = ["Bag","Map","Pause","Sound" if r.game.muted else "Mute","Light"]
-	var hints = ["B","Tab",keys.label("pause"),keys.label("mute"),"F"]
+	var actions = ["bag","map","mute","light"]
+	var names = ["Bag","Map","Sound" if r.game.muted else "Mute","Light"]
+	var hints = ["B","Tab",keys.label("mute"),"F"]
+	var row_width = actions.size()*stride-8
+	var group = cx-row_width/2 if tall else row_end-row_width
 	if s.bag.has("Flashlight"):
-		names[4] = ("Light " if touch else "")+"%d%%" % ceili(s.charge)
-	for i in 5:
-		button(actions[i],shortcut(hints[i],names[i]),Rect2(group+i*stride,y,stride-8,58),AMBER if i == 4 and s.lit else TILE,17)
+		names[3] = ("Light " if touch else "")+"%d%%" % ceili(s.charge)
+	for i in actions.size():
+		button(actions[i],shortcut(hints[i],names[i]),Rect2(group+i*stride,y,stride-8,58),AMBER if actions[i]=="light" and s.lit else TILE,17)
 	if not tall:
 		text(clock(s.time),Vector2((group+555)/2,42),22,WHITE,group-575)
 	var mid = 166 if tall else 95

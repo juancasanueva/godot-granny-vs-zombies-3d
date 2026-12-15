@@ -97,12 +97,25 @@ func _initialize():
 	check(ui.motion == Vector2.ZERO and not ui.sprint and not ui.rects, "A transition forgets all holds and targets")
 	var hud = Sample.new()
 	hud.game = r.game
+	var play = preload("res://mobile/touch_controls.gd").new()
 	hud.render = func(h):
 		r.panel = "play"
 		for safe in [Rect2(64,20,1332,654),Rect2(0,0,1220,720),Rect2(0,0,720,1180),Rect2(0,0,1280,720)]:
 			r.game.touch = {safe=safe} if safe.size.x != 1280 else null
 			h.size = safe.end
 			ui.draw(h,r)
+			if r.game.touch:
+				play.layout(safe,"play",0)
+				check(ui.rects.get("pause")==play.rects.pause,"Use Play's top-right pause target on touch")
+				r.actions.clear()
+				finger(ui,r,4,play.rects.pause.get_center())
+				finger(ui,r,4,play.rects.pause.get_center(),false)
+				check(r.actions==["pause"],"Tapping the pause icon pauses exactly once")
+			else:
+				check(not ui.rects.has("pause"),"No desktop pause button or invisible click target")
+				r.actions.clear()
+				press(ui,r,KEY_ESCAPE)
+				check(r.actions==["pause"],"Escape still pauses on desktop")
 			for a in ui.rects:
 				check(safe.encloses(ui.rects[a]),a+" in safe area")
 				for b in ui.rects:

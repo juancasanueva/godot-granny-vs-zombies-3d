@@ -136,12 +136,17 @@ func exercise(h,r):
 	r.s.pos = r.town.sites.board.p
 	u.draw(h,r)
 	check(not u.rects.has("use"),"No desktop helipad button before landing")
+	check(not u.rects.has("pause"),"No pause button on the desktop rooftop")
+	var play = preload("res://mobile/touch_controls.gd").new()
 	for safe in [Rect2(64,20,1332,654),Rect2(0,0,1220,720),Rect2(10,20,720,1180)]:
 		r.game.touch = {safe=safe}
 		h.size = safe.end
 		r.s.countdown = .01
 		h.captions.clear()
 		u.draw(h,r)
+		play.layout(safe,"play",0)
+		check(u.rects.get("pause")==play.rects.pause and not h.captions.has("Pause"),
+			"Rooftop uses Play's top-right pause icon instead of a text button")
 		check(not u.rects.has("use") and not h.captions.has("Helipad"),"No helipad label or tap area during approach")
 		r.s.countdown = 0.0
 		h.gear.clear()
