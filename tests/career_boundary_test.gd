@@ -61,7 +61,7 @@ func run():
 	check(r.scores.get(0) == 300 and r.best_score(g.endless) == 12345 and g.endless.best_wave(0) == 1,"Separate campaign and Endless records")
 	key(KEY_C)
 	key(KEY_LEFT)
-	check(g.hud.career_view.page == 2 and g.hud.book.ENTRIES.size() == 28,"Zombies page and wraparound")
+	check(g.hud.career_view.page == 2 and g.hud.book.ENTRIES.size() == 31,"Zombies page and wraparound")
 	key(KEY_ESCAPE)
 	check(not g.hud.career_open and g.hud.career_view.page == 0,"Back resets page")
 	g.start()

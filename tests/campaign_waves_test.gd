@@ -17,7 +17,7 @@ func run():
 	game.armory.save_path = ""
 	game.endless.save_path = ""
 	game.career.save_path = ""
-	var totals = [5, 6, 7, 8, 9, 10, 11]
+	var totals = [5, 6, 7, 8, 9, 10, 11, 12]
 	for level in totals.size():
 		game.level = level
 		game.start()

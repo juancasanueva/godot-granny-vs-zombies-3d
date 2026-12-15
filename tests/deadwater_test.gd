@@ -17,10 +17,10 @@ func run():
 	game.armory.save_path = ""
 	game.career.save_path = ""
 	game.endless.save_path = ""
-	check(game.District.LEVELS.back().title == "Deadwater Beach", "Beach follows Central Station")
-	check(game.BOSSES.back() == 28 and game.WAVE_SETS.back().size() == 11, "Captain closes wave eleven")
-	check(game.career.stars.size() == 7, "Beach has a separate star rating")
-	check(game.hud.book.ENTRIES.size() == 28, "Three new Zombiepedia profiles")
+	check(game.District.LEVELS[6].title == "Deadwater Beach", "Beach follows Central Station")
+	check(game.BOSSES[6] == 28 and game.WAVE_SETS[6].size() == 11, "Captain closes wave eleven")
+	check(game.career.stars.size() > 6, "Beach has a separate star rating")
+	check(game.hud.book.ENTRIES.filter(func(p): return p.kind in [26,27,28]).size() == 3, "Three beach profiles")
 	if failed:
 		game.free()
 		quit(1)

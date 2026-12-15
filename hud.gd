@@ -162,7 +162,7 @@ func weather():
 	# Integrate the wind so each streak points along its own path.
 	var angle = -atan(0.27+0.055*sin(time*1.35))
 	var drift = 0.27*time-0.055/1.35*cos(time*1.35)
-	var sheltered = game.mode in ["play","pause"] and game.district and game.district.interiors.indoor
+	var sheltered = game.mode in ["play","pause"] and game.district and (game.district.mall != null or game.district.interiors.indoor)
 	for i in (0 if sheltered else rain_count()):
 		var drop = rain[i]
 		# Near drops fall faster and catch more light than the fine background rain.
@@ -264,6 +264,9 @@ func boss_bar(boss):
 	elif ringmaster:
 		title = "THE RINGMASTER"
 		warning = "SIDESTEP!" if boss.dash > 0 else "SEND IN THE CLOWNS!"
+	elif boss.kind == game.MASCOT:
+		title = "MASCOT"
+		warning = "DODGE THE STOMP!"
 	elif boss.kind == game.CAPTAIN:
 		title = "THE CAPTAIN"
 		warning = "LEAVE THE RING!"
@@ -281,7 +284,12 @@ func boss_bar(boss):
 	var center = Vector2(-165,17)
 	if not joe:
 		draw_line(Vector2(11,25),Vector2(11,43),INK,4)
-	if boss.kind == game.CAPTAIN:
+	if boss.kind == game.MASCOT:
+		for side in [-1,1]:
+			var ear = center+Vector2(7*side,-12)
+			draw_line(ear,ear+Vector2(6*side,-15),GOLD,10,true)
+		draw_circle(center,22,Color("ff7c54"))
+	elif boss.kind == game.CAPTAIN:
 		for i in 8:
 			draw_arc(center,20,i*PI/4,(i+1)*PI/4,8,PAPER if i%2 else RED,8,true)
 	elif conductor:
@@ -882,7 +890,8 @@ func draw_map():
 	const COLORS = {"park":"496c45","grave":"644c76","lot":"495c73","market":"297976","shops":"924572",
 		"site":"926639","fuel":"435788","midway":"a1634a","haunted":"5b417e","sideshow":"257570",
 		"circus":"ac4163","wheel":"a47b3c","dodgems":"434f8a","platform":"356776",
-		"hotel":"bd7862","restaurant":"a85461","beach":"c99d5f"}
+		"hotel":"bd7862","restaurant":"a85461","beach":"c99d5f",
+		"parking":"444771","storefront":"8b447f","food":"c16a59","arcade":"3d8ba6"}
 	for block in map.blocks:
 		draw_rect(Rect2(block.rect.position-map.center,block.rect.size),Color(COLORS[block.kind]))
 	var loop = PackedVector2Array()
@@ -986,7 +995,7 @@ func draw_depot():
 		game.companions.draw_button(self)
 	var selector = depot_panel(-1)
 	var spec = game.District.LEVELS[game.level]
-	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT,BLUE,Color("ffb07a")][game.level]
+	var accent = [LIME,GOLD,RED,Color("ff87da"),MINT,BLUE,Color("ffb07a"),Color("f68bff")][game.level]
 	var at = selector.get_center()
 	pill(selector,INK,14)
 	pill(selector.grow(-2),Color("19142a"),12)

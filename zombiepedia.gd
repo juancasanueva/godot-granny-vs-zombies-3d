@@ -8,6 +8,9 @@ const ENTRIES = [
 	{kind=26, title="Surfer", wave=1, color="38e6ef",
 	 behavior="Lines up the board, then glides straight at you.",
 	 tip="Wait for the board to point your way, then step sideways."},
+	{kind=29, title="Security Guard", wave=1, color="84ceff",
+	 behavior="Blows a whistle to make the other zombies near him move faster.",
+	 tip="Watch for the uniform. Pick him off before the crowd speeds up."},
 	{kind=2, title="Runner", wave=2, color="65edc9",
 	 behavior="The orange hat gives it away. It outruns the pack but has less health than a Walker.",
 	 tip="Pick off the orange hat first. Keep moving so the pack can’t catch up."},
@@ -29,6 +32,9 @@ const ENTRIES = [
 	{kind=27, title="Lifeguard", wave=2, color="ff6957",
 	 behavior="A whistle makes nearby zombies move faster for a short time.",
 	 tip="Pick off the red visor before the crowd catches up."},
+	{kind=30, title="Shopaholic", wave=2, color="ff92bc",
+	 behavior="Raises both shopping bags, then rushes straight down the aisle.",
+	 tip="Step sideways when the bags go up. Let her fly past."},
 	{kind=3, title="Brute", wave=3, color="7fe3ff",
 	 behavior="A slow, heavy hitter with a long reach. It has more than twice the health of a Walker.",
 	 tip="Clear the fast ones first. Keep circling the Brute and stay out of arm's reach."},
@@ -86,9 +92,12 @@ const ENTRIES = [
 	{kind=28, title="The Captain", wave=11, color="48f5d2",
 	 behavior="Marks your position with a turquoise ring. A surge of surf hits a moment later.",
 	 tip="Leave the ring as soon as it appears. Keep a dry escape route in sight."},
+	{kind=31, title="Mascot", wave=12, color="ff9056",
+	 behavior="The mall’s giant rabbit jumps and lands with a stomp inside the pink circle.",
+	 tip="Move out of the circle before the ring closes. Don’t back into a shop window."},
 ]
 const PORTRAIT = 136
-const FIRST_BOSS = 21
+const FIRST_BOSS = 23
 var is_open := false
 var index := 0
 var origin := Vector2.ZERO
@@ -131,12 +140,12 @@ func tile(i):
 	var boss = i >= FIRST_BOSS
 	var slot = i-FIRST_BOSS if boss else i
 	if tall:
-		var columns = 3 if boss else 7
-		var x = 561 if boss else 60
-		return Rect2(x+(slot%columns)*69,975+floori(float(slot)/columns)*60,52,52)
-	var columns = 4 if boss else 11
+		var columns = 3 if boss else 8
+		var x = 561 if boss else 48
+		return Rect2(x+(slot%columns)*63,975+floori(float(slot)/columns)*60,52,52)
+	var columns = 4 if boss else 12
 	var x = 934 if boss else 56
-	return Rect2(x+(slot%columns)*76,574+floori(float(slot)/columns)*72,60,60)
+	return Rect2(x+(slot%columns)*72,574+floori(float(slot)/columns)*72,60,60)
 
 func handle(hud, event, code, click):
 	if not is_open:
@@ -228,6 +237,9 @@ func make_portraits(hud):
 			actor.get_node("Body/Left").hide()
 			actor.get_node("Body/Right").hide()
 			actor.get_node("FootShadow").hide()
+		elif kind == hud.game.MASCOT:
+			actor.scale *= 0.71
+			actor.position.y = -1.74
 		elif kind in [hud.game.RINGMASTER,hud.game.CONDUCTOR,hud.game.CAPTAIN,hud.game.art.MAGICIAN]:
 			# Keep oversized hats inside their portrait cells.
 			actor.scale *= 0.88
@@ -252,6 +264,8 @@ func select(hud, i):
 		# Tilt the low crawler toward the camera so the leg motion stays visible.
 		model.position.y = 0.68
 		model.rotation.x = 0.32
+	elif kind == hud.game.MASCOT:
+		model.scale *= 0.81
 	elif kind in [hud.game.RINGMASTER,hud.game.CONDUCTOR,hud.game.CAPTAIN,hud.game.art.MAGICIAN]:
 		model.scale *= 0.95
 	animate(hud,0)
@@ -340,6 +354,8 @@ func profile(hud, at, data, accent):
 	var where = "ALL DISTRICTS" if district < 0 else game.District.LEVELS[district].title.to_upper()
 	if k in [game.SURFER,game.LIFEGUARD]:
 		where = game.District.LEVELS[game.District.BEACH].title.to_upper()
+	elif k in [game.SECURITY_GUARD,game.SHOPAHOLIC]:
+		where = game.District.LEVELS[game.District.MALL].title.to_upper()
 	var tier = "BOSS   /   " if district >= 0 else "FIRST SEEN   /   "
 	text(hud,"%sWAVE %d    •    %s" % [tier,data.wave,where],at+Vector2(0,32),478,18,accent,hud.font)
 	hud.label("%02d  /  %02d" % [index+1,ENTRIES.size()],at+Vector2(583,25),18,Color("c0b5d2"),0)

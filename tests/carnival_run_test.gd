@@ -45,10 +45,12 @@ func run():
 	key(KEY_LEFT)
 	key(KEY_LEFT)
 	key(KEY_LEFT)
+	key(KEY_LEFT)
 	var book = game.hud.book
 	check(book.is_open and book.ENTRIES[book.index].title == "The Ringmaster" and book.model.visible,"Missing guide entry")
 	key(KEY_Z)
 	key(KEY_ENTER)
+	key(KEY_Q)
 	key(KEY_Q)
 	key(KEY_Q)
 	key(KEY_Q)

@@ -109,7 +109,12 @@ func run():
 	game.wave = 25
 	game.remaining = 1
 	game.approach()
-	check(game.enemies[0].kind == game.GARDENER,"Endless wraps after the beach")
+	check(game.enemies[0].kind == 31,"Mascot follows the Captain")
+	game.clear_round()
+	game.wave = 30
+	game.remaining = 1
+	game.approach()
+	check(game.enemies[0].kind == game.GARDENER,"Endless wraps after the mall")
 	game.level = 0
 	game.start()
 	check(not game.district.city,"Normal streets remain intact")

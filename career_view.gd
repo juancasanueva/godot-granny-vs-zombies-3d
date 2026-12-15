@@ -153,9 +153,9 @@ func _overview(h,c):
 		h.label(stats[i][0],at+Vector2(0,15),14,DIM,0)
 	h.label("DISTRICT STARS",Vector2(136,423),20,h.MINT,0,h.heavy)
 	for i in c.stars.size():
-		var at = Vector2(119,447+i*20)
-		h.label(h.game.District.LEVELS[i].title,at,17,h.PAPER,0)
-		_stars(h,at+Vector2(205,0),c.stars[i],10)
+		var at = Vector2(119,445+i*18)
+		h.label(h.game.District.LEVELS[i].title,at,16,h.PAPER,0)
+		_stars(h,at+Vector2(205,0),c.stars[i],9)
 	h.label("Win   •   Mission done   •   50%+ HP",Vector2(219,590),16,h.GOLD,0)
 	h.label("ACHIEVEMENTS   %d / %d" % [c.earned(),c.BADGES.size()],Vector2(760,96),18,h.LIME,0,h.heavy)
 	for i in c.BADGES.size():
@@ -230,10 +230,10 @@ func _records(h,c):
 	for field in [["WAVES CLEARED",320],["SCORE",457],["ENDLESS",600]]:
 		h.label(field[0],Vector2(field[1],223),14,DIM,0)
 	for i in c.stars.size():
-		var y = 264+46*i
+		var y = 261+39*i
 		var percent = c.completion(i,h.game.WAVE_SETS[i].size())
 		var tint = h.LIME if percent == 100 else h.BLUE
-		h.pill(Rect2(24,y-20,661,40),CARD,12)
+		h.pill(Rect2(24,y-17,661,34),CARD,12)
 		_fit(h,h.game.District.LEVELS[i].title,Vector2(131,y),191,17,h.PAPER)
 		_bar(h,Rect2(240,y-5,100,10),percent/100.0,tint)
 		h.label("%d%%" % percent,Vector2(375,y),17,tint,0)
@@ -275,14 +275,14 @@ func _zombies(h,c):
 		var enemy = entries[i]
 		var count = c.records.defeated.get(enemy.kind,0)
 		total += count
-		var at = Vector2(24+215*(i%5),128+80*floori(i/5.0))
+		var at = Vector2(24+215*(i%5),128+68*floori(i/5.0))
 		var tint = Color(enemy.color)
-		h.pill(Rect2(at,Vector2(204,74)),CARD,15)
-		h.draw_circle(at+Vector2(42,37),33,h.INK)
-		h.draw_arc(at+Vector2(42,37),34,0,TAU,40,tint,2.0,true)
-		h.book.portrait(h,i,Rect2(at+Vector2(10,5),Vector2(64,64)))
-		_fit(h,enemy.title,at+Vector2(138,22),115,16,h.PAPER)
-		_fit(h,str(count),at+Vector2(138,50),112,26,tint if count else DIM)
+		h.pill(Rect2(at,Vector2(204,63)),CARD,15)
+		h.draw_circle(at+Vector2(37,31),28,h.INK)
+		h.draw_arc(at+Vector2(37,31),29,0,TAU,40,tint,2.0,true)
+		h.book.portrait(h,i,Rect2(at+Vector2(10,4),Vector2(54,54)))
+		_fit(h,enemy.title,at+Vector2(134,18),122,16,h.PAPER)
+		_fit(h,str(count),at+Vector2(134,44),120,26,tint if count else DIM)
 	h.label("DEFEATED BY TYPE",Vector2(154,103),21,h.MINT,0,h.heavy)
 	var previous = maxi(0,c.stats.kills-total)
 	var caption = "%d lifetime defeats" % c.stats.kills

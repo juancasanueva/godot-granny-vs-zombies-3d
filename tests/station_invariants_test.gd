@@ -56,7 +56,7 @@ func run():
 		check(map.obstacles.count(booth.rect)==1,"Restore booth collision once")
 	game.finish("won")
 	game.career.open(profile)
-	check(game.career.stars.slice(4)==[3,2,0],"Saving station victory preserves Carnival rating")
+	check(game.career.stars.slice(4)==[3,2,0,0],"Saving station victory preserves Carnival rating")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile))
 	for choice in game.mission.OFF:
 		game.mission.choice = choice

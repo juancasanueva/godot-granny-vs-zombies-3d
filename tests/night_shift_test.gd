@@ -190,7 +190,7 @@ func necromancer():
 	check(game.enemies.is_empty(),"Defeating the caster interrupts the revival")
 	reset()
 	for kind in game.BOSSES+[game.THIEF,game.GOLDEN,game.NECROMANCER]:
-		game.damage(put(kind,4),Vector3.RIGHT,100,1)
+		game.damage(put(kind,4),Vector3.RIGHT,game.LIFE[kind],1)
 	put(25,6)
 	tick(180)
 	check(game.enemies.size() == 1,"No bosses, cash carriers or Necromancers revived")

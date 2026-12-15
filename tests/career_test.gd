@@ -38,7 +38,7 @@ func run():
 	game.armory = game.armory.get_script().new()
 	game.career = game.career.get_script().new()
 	var c = game.career
-	check(c.stars.size() == 7,"A star rating for each district including Deadwater Beach")
+	check(c.stars.size() == 8,"A star rating for each district including Midnight Mall")
 	var hud = game.hud
 	var path = "user://test_career_%d.cfg" % OS.get_process_id()
 	var shop = "user://test_rewards_%d.cfg" % OS.get_process_id()
@@ -144,21 +144,25 @@ func run():
 	legacy.save(path)
 	var veteran = c.get_script().new()
 	veteran.open(path)
-	check(veteran.stars == [3,3,3,3,0,0,0] and veteran.earned() == 1,"Old stars and Queen of town survive new districts")
-	if veteran.stars.size() == 7:
+	check(veteran.stars == [3,3,3,3,0,0,0,0] and veteran.earned() == 1,"Old stars and Queen of town survive new districts")
+	if veteran.stars.size() == 8:
 		veteran.stars[4] = 2
 		veteran.save()
 		var restored = c.get_script().new()
 		restored.open(path)
-		check(restored.stars == [3,3,3,3,2,0,0],"The carnival rating persists separately")
+		check(restored.stars == [3,3,3,3,2,0,0,0],"The carnival rating persists separately")
 		restored.stars[5] = 3
 		restored.save()
 		veteran.open(path)
-		check(veteran.stars == [3,3,3,3,2,3,0],"Station stars survive a separate reload")
+		check(veteran.stars == [3,3,3,3,2,3,0,0],"Station stars survive a separate reload")
 		veteran.stars[6] = 2
 		veteran.save()
 		restored.open(path)
-		check(restored.stars == [3,3,3,3,2,3,2],"Beach progress does not overwrite previous districts")
+		check(restored.stars == [3,3,3,3,2,3,2,0],"Beach progress does not overwrite previous districts")
+		restored.stars[7] = 3
+		restored.save()
+		veteran.open(path)
+		check(veteran.stars == [3,3,3,3,2,3,2,3],"Mall progress preserves earlier ratings")
 	var bad = ConfigFile.new()
 	bad.set_value("career","xp",100)
 	bad.set_value("stars","3",9)
