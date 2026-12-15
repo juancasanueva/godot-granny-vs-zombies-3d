@@ -12,6 +12,7 @@ const TYPES = {
 const ROSTER = ["Walker","Runner","Walker","Blind Zombie","Walker","Watcher","Walker","Screamer","Sleeper"]
 const CONTACT = 0.88
 const SEARCH_SECONDS = 12.0
+const PATROL_RADIUS = 3.2
 const RUSH_SPEED = 1.45
 var visuals
 var hit_direction := Vector2.ZERO
@@ -24,11 +25,7 @@ func setup(s, town):
 	s.scream = -10.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = s.run_seed
-	var positions: Array = town.spawns.duplicate()
-	# Keep the introductory Walker and hospital sentries. Thin the middle streets.
-	var count := 22 if s.hard else 14
-	while positions.size() > count:
-		positions.remove_at(rng.randi_range(1,positions.size()-3))
+	var positions: Array = town.patrol_spawns(s.hard)
 	for i in positions.size():
 		var p: Vector2 = positions[i]
 		var face := Vector2.RIGHT.rotated(rng.randf_range(-PI,PI)) if i else p.direction_to(s.pos)
@@ -57,7 +54,9 @@ func step(s, town, dt):
 		town.slide_roadblocks(s,dt)
 	var alerts := []
 	for e in s.enemies:
-		if e.state == "patrol" and not e.passed and e.p.distance_to(s.pos) > 24 and s.sounds.is_empty():
+		# Don't freeze a returning patrol at the end of a distant chase.
+		if e.state == "patrol" and not e.passed and e.p.distance_to(s.pos) > 24 \
+				and s.sounds.is_empty() and e.p.distance_to(e.home) <= PATROL_RADIUS:
 			continue
 		_update(s,town,e,dt,alerts)
 	s.sounds.clear()
@@ -182,7 +181,7 @@ func _update(s, town, e, dt, alerts):
 			e.bash = 0.0
 			e.state = "patrol"
 			e.turn = s.time + 1.0
-			_target(e,e.p)
+			_target(e,e.home)
 		if e.passed and e.state == "patrol" and distance > 10:
 			_avoid(s,e)
 	e.moving = false
@@ -211,7 +210,7 @@ func _move(s,town,e,dt):
 				return
 			e.turn = s.time + 5.0
 			e.face = e.face.rotated(2.2)
-			_target(e,town.move(e.home,e.face*3.2))
+			_target(e,town.move(e.home,e.face*PATROL_RADIUS))
 		else:
 			if _rushing(town,e):
 				e.expires = s.time + SEARCH_SECONDS

@@ -218,10 +218,12 @@ Distribute **four or five** active safe houses around town. Mark them with a gre
 | Safe houses | Secure refuge and checkpoint | Secure refuge only |
 | Death | Restore the last checkpoint, or the initial home state if none exists | End the run and begin a new journey |
 | Provisions | Standard | Scarcer |
-| Zombie perception and population | Standard | Increased awareness and more patrols |
+| Zombie perception and population | 24 zombies, two assigned to each neighborhood | 36 zombies, three assigned to each neighborhood, with increased awareness |
 | Save & Quit | Resume the suspended run | Resume once; never a death retry |
 
 **A checkpoint restores the whole moment.** Restore location, all four meters, inventory, stash, objectives, loot, doors, discoveries and world state together. Do not refill health for free, duplicate dropped items or silently reroll the town.
+
+New runs spread patrols across all twelve neighborhoods, counting the introductory Walker and both hospital sentries toward their local totals. Noise and chases can draw zombies away. Once the search ends, they return to their patrol area even when Granny has moved on.
 
 **Save & Quit is separate from a checkpoint.** Preserve the current run, including patrol awareness, timers and pending sounds. Restore successfully before consuming a one-use suspension. Keep a Normal checkpoint independent of the suspension. Test interruptions during save and resume on mobile.
 

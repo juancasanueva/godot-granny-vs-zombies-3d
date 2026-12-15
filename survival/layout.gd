@@ -187,9 +187,40 @@ func _streets():
 	preload("res://survival/playground.gd").layout(self)
 	preload("res://survival/cemetery.gd").new().layout(self)
 	preload("res://survival/roads.gd").new().layout(self)
-	# Patrol thinning keeps the introductory Walker and two hospital guards.
+	# Reserve the first and last slots for the introductory Walker and hospital guards.
 	spawns.push_front(Vector2(2,-8))
 	spawns.append_array([Vector2(3,-67), Vector2(-8.5,-72)])
+
+func patrol_spawns(hard: bool) -> Array:
+	var quota := 3 if hard else 2
+	var chosen := [spawns.front(), spawns[-2], spawns[-1]]
+	var streets := {}
+	for district in zones:
+		streets[district] = []
+	for p in spawns:
+		streets[zone(p)].append(p)
+	for district in streets:
+		var candidates: Array = streets[district]
+		var remaining := quota
+		for p in chosen:
+			if p in candidates:
+				candidates.erase(p)
+				remaining -= 1
+		# Prefer open gaps, counting neighbors across district boundaries too.
+		for i in remaining:
+			var best: Vector2
+			var widest := -1.0
+			for p in candidates:
+				var gap := INF
+				for other in chosen:
+					gap = minf(gap, p.distance_squared_to(other))
+				if gap > widest:
+					widest = gap
+					best = p
+			chosen.append(best)
+			candidates.erase(best)
+	# Keep the roster ordered along the route from Granny's house.
+	return spawns.filter(func(p): return p in chosen)
 
 func _waterfront():
 	var bank := bounds.position.x

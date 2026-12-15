@@ -16,6 +16,9 @@ class Street:
 	var corner := false
 	var sites = {"exit":{kind="door", center=Vector2(2,0), rect=Rect2(1.9,-1,0.2,2)}}
 
+	func patrol_spawns(_hard):
+		return spawns
+
 	func ray(a, b):
 		if wall and (a.x - 2) * (b.x - 2) < 0:
 			var hit = a.lerp(b, (2 - a.x) / (b.x - a.x))
@@ -214,17 +217,51 @@ func pursuit():
 		advance(0.1)
 	check(walker.p.x > 26 and patrol.active(s), "Cross a district boundary without dropping the chase")
 
+func coverage():
+	var map = preload("res://survival/town.gd").new()
+	for seed_value in 32:
+		map.generate(seed_value)
+		for hard in [false,true]:
+			var run = {enemies=[],run_seed=seed_value,hard=hard,pos=map.start}
+			patrol.setup(run,map)
+			var homes := []
+			var counts := {}
+			for e in run.enemies:
+				var district = map.zone(e.home)
+				counts[district] = counts.get(district,0)+1
+				check(map.walkable(e.home) and e.p==e.home, "Patrol starts on a clear street")
+				for other in homes:
+					check(e.home.distance_to(other)>=6.0, "Patrols start at least six metres apart")
+				homes.append(e.home)
+			var quota := 3 if hard else 2
+			check(homes.size()==quota*12, "Normal starts with 24 patrols and Hardcore with 36")
+			for district in map.zones:
+				check(counts.get(district,0)==quota, "%s: %d patrols, expected %d (seed %d)" %
+					[district,counts.get(district,0),quota,seed_value])
+			check(homes.front()==map.spawns.front() and run.enemies.front().kind=="Walker",
+				"Keep the introductory Walker")
+			check(map.spawns[-1] in homes and map.spawns[-2] in homes, "Keep both hospital sentries")
+			var saved = run.duplicate(true)
+			patrol.setup(run,map)
+			check(run==saved, "Resuming a run preserves its patrols")
+
+func return_to_district():
+	start(4)
+	advance(1.5)
+	for i in 100:
+		s.pos += Vector2(.24,0)
+		advance(.1)
+	check(walker.p.x>26, "A chase can draw a patrol out of its district")
+	s.pos = Vector2(70,0)
+	advance(50)
+	check(walker.state=="patrol" and walker.p.distance_to(walker.home)<3.3,
+		"After losing Granny, distant zombies return to their patrol area")
+
 func rendering():
 	var street := []
-	for i in 25:
+	for i in 23:
 		street.append(Vector2(8+i*0.4,0))
 	start(1.5,street)
-	check(s.enemies.size() == 14,"Normal uses the smaller population")
-	var hard = s.duplicate(true)
-	hard.hard = true
-	hard.enemies.clear()
-	patrol.setup(hard,town)
-	check(hard.enemies.size() == 22,"Hardcore sends more patrols")
 	town.wall = true
 	var scene := Node3D.new()
 	root.add_child(scene)
@@ -297,6 +334,8 @@ func _initialize():
 	sight()
 	hearing()
 	pursuit()
+	coverage()
+	return_to_district()
 	rendering()
 	repeated_strikes()
 	check(rendered, "Completed scene checks")
