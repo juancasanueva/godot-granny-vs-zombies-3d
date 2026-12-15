@@ -16,11 +16,11 @@ S10. “lets implement the next big feature. read the md document found in ./doc
 T1 S1,S2,S4,S5,S10 delegated: all 12 neighborhoods, street geometry, interiors, sight/route data, visual cutaways and seeded layout — verified 0629cd1, medium under_budget
 T2 S2,S3,S4,S8,S9 delegated: individual pursuit, sight, hearing and readable indicators — verified 05781ce, medium under_budget
 T3 S5,S6,S7,S8 delegated: needs, inventory, supply placement and rescue rules — verified 70a8edc, medium under_budget
-T4 S1–S10 inline: orchestrate playable escape, weather, interactions and controls — integrated desktop green
+T4 S1–S10 inline: orchestrate playable escape, weather, interactions and controls — verified 60ab414 with test correction 31b9e99; review granted, approved and acknowledged
 T5 S6–S9 inline: isolated checkpoint, suspension, profile and lifecycle — verified 5516dac; review granted, approved and acknowledged
 T6 S1,S5–S10 delegated: desktop/touch HUD, accessible objectives, night menu and map — verified b1f3446, medium under_budget
 T6b S1–S4,S8–S10 delegated: flight, lighting, feedback and Survival audio — verified 838a3e0, medium under_budget
-T7 S1–S10 inline: title integration, balance, regression checks and documentation — S1–S10 verified; shared title, HUD and lifecycle integration (risk item 3)
+T7 S1–S10 inline: title integration, balance, regression checks and documentation — verified 60ab414 with test correction 31b9e99; review granted, approved and acknowledged
 ## Log
 L1. lets implement the next big feature. read the md document found in ./docs/survival.md and lets implement this new survival mode
 L2. T1–3 are disjoint parallel units of behavior with own tests. Parent owns lifecycle and seams. Compact continuous layout for playtesting, not a 10–15 minute full-scale map. Do not silently substitute desktop simulation for physical mobile tests. Risk item 3 for shared title/game integration, item 1 for consuming suspensions; verify independently.
@@ -36,3 +36,6 @@ L11. T6 b1f3446 • 2994 cumulative authored changes • medium under_budget.
 L12. T6b 838a3e0 • 3879 cumulative authored changes • medium under_budget.
 L13. T5 5516dac • 4047 cumulative authored changes • high high_risk; consent pending.
 L14. User selected “1” for the committed slice ba06e6d..5516dac. All four lenses approved, acknowledgement consumed, nine non-blocking advisories and no correction. Next boundary: 5516dac.
+L15. T7 60ab414 • 4807 cumulative authored changes • high high_risk; consent pending.
+L16. User selected “1” for the final integration review. R3-001: the street test recorded a synthetic death in the default journal. Reproduced under isolated XDG data, then fixed in 31b9e99. Fresh runs leave no default profile; an existing profile retained its SHA-256. Targeted validation approved, acknowledgement consumed, five non-blocking advisories.
+L17. All ten tests/survival_*_test.gd scripts exited 0 on Godot 4.8 after correction, including the on-foot escape. No default profile was written. Rollback: revert 31b9e99 and 60ab414 to detach the mode from the shared title and HUD; the other Survival units are independent of Play and Endless. Desktop scope verified locally. Physical iOS tests deferred by request; human pacing and readability playtests remain open. No publication.
