@@ -184,11 +184,7 @@ func draw_play(h, show_use):
 	for i in shop.slots.size():
 		var box = rects["slot%d" % (i+1)]
 		var id = shop.slots[i]
-		var count = shop.ammo_left(id)
-		h.pill(box,h.GOLD if i == shop.active else Color("615974"),18)
-		h.pill(box.grow(-5),h.INK,15)
-		h.icon(id,box.get_center()-Vector2(0,12),box.size.x*0.83)
-		h.label(str(count),box.get_center()+Vector2(0,26),21,h.PAPER if count else h.RED,2,h.heavy)
+		h.touch_slot(box,id,shop.ammo_left(id),i==shop.active)
 	_draw_auto(h)
 	if show_use:
 		var center = rects.interact.get_center()

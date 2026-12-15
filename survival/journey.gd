@@ -132,6 +132,7 @@ func start_siege(fresh := true):
 	message_left = 0.0
 	for actor in patrol.visuals.views:
 		actor.root.hide()
+	game.hud.prepare_icons()
 	siege_view = preload("res://survival/siege_view.gd").new()
 	world.add_child(siege_view)
 	siege_view.build(self,fresh)
@@ -332,22 +333,32 @@ func _movement(dt) -> Vector3:
 	var right = game.LOT_RIGHT if home.visible else game.RIGHT
 	var near = game.LOT_NEAR if home.visible else game.NEAR
 	var hero = game.hero
+	var firing = siege_view and (ui.fire or ui.fire_pending) and aim_item==""
 	if game.touch:
 		var motion = right*ui.motion.x+near*ui.motion.y
 		if home.visible and not motion.is_zero_approx():
 			hero.rotation.y = lerp_angle(hero.rotation.y,atan2(motion.x,motion.z),minf(1,dt*22))
+		elif firing and not (ui.auto and siege.ready(s,dt)):
+			_turn(_auto_aim() if ui.auto else _stick_direction(),dt,siege.ready(s,dt))
 		return motion
 	# Aim at chest height relative to the actual floor, including the hospital roof.
 	if not home.visible and (s.hidden!="" or s.refuge!=""):
 		return Vector3.ZERO
 	var offset = ui.aim_point(self,1.1)-Vector2(hero.position.x,hero.position.z)
-	if offset.length()>.055:
-		hero.rotation.y = lerp_angle(hero.rotation.y,atan2(offset.x,offset.y),minf(1,dt*22))
-	if not home.visible:
-		s.face = Vector2(hero.basis.z.x,hero.basis.z.z).normalized()
+	if firing and ui.auto:
+		offset = _auto_aim()
+	_turn(offset,dt,firing and siege.ready(s,dt))
 	var arrows = Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
 		int(Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_UP)))
 	return game.walking_direction(game.settings.bindings.movement(),right*arrows.x+near*arrows.y)
+
+func _turn(offset: Vector2,dt,shoot_now):
+	var hero = game.hero
+	if offset.length()>.055:
+		var turn = 1.0 if shoot_now else minf(1,dt*22)
+		hero.rotation.y = lerp_angle(hero.rotation.y,atan2(offset.x,offset.y),turn)
+	if not home.visible:
+		s.face = Vector2(hero.basis.z.x,hero.basis.z.z).normalized()
 
 func step(dt: float,motion: Vector2,sprint: bool):
 	if panel=="fall":
@@ -386,10 +397,22 @@ func step(dt: float,motion: Vector2,sprint: bool):
 		s.rings.pop_front()
 	var hit: Vector2
 	if siege_view:
-		var fire = ui.take_fire() and panel=="play" and aim_item==""
-		if fire and game.touch:
-			fire = _touch_aim()
-		hit = siege.step(s,town,dt,fire)
+		var fire = ui.take_fire() and panel=="play" and aim_item=="" and siege.ready(s)
+		# Touch AUTO waits for a clear target from Granny's post-movement position.
+		if fire and game.touch and ui.auto:
+			var aim = _auto_aim()
+			fire = not aim.is_zero_approx()
+			if fire:
+				s.face = aim
+		var muzzle = Vector3.ZERO
+		if fire:
+			var hero = game.hero
+			hero.position = point(s.pos)
+			hero.rotation.y = atan2(s.face.x,s.face.y)
+			siege_view.equip(self)
+			game.art.pose(hero,s.distance*2.35+s.time*1.1,s.stride,1,0)
+			muzzle = game.art.muzzle(hero)
+		hit = siege.step(s,town,dt,fire,ui.auto,muzzle)
 		s.sounds.clear()
 	else:
 		patrol.step(s,town,dt)
@@ -401,14 +424,19 @@ func step(dt: float,motion: Vector2,sprint: bool):
 		return
 	_render(dt)
 
-func _touch_aim() -> bool:
+func _stick_direction() -> Vector2:
+	var aim = game.RIGHT*ui.stick.aim.x+game.NEAR*ui.stick.aim.y
+	return Vector2(aim.x,aim.z).normalized()
+
+func _auto_aim() -> Vector2:
 	var distance = INF
+	var direction = Vector2.ZERO
 	for mob in s.siege.mobs:
 		var d = s.pos.distance_squared_to(mob.p)
 		if mob.climb==1 and d<distance and town.clear(s.pos,mob.p):
-			s.face = s.pos.direction_to(mob.p)
+			direction = s.pos.direction_to(mob.p)
 			distance = d
-	return distance<INF
+	return direction
 
 func finish(won):
 	if panel in ["fall","lost","flight","results"]:
@@ -463,7 +491,7 @@ func _render(dt):
 	if panel=="fall":
 		game.art.fall_back(hero,fall_direction,down_time)
 	else:
-		var recoil = maxf(0,1.0-(s.time-s.siege.fired)*9.0) if siege_view else 0.0
+		var recoil = maxf(0,1.0-(s.time-s.siege.fired)*6.6) if siege_view else 0.0
 		game.art.pose(hero,s.distance*2.35+s.time*1.1,s.stride,recoil,0)
 		hero.get_node("Body").scale.y = .68 if s.crouch else 1.0
 	game.follow.position = game.follow.position.lerp(hero.position,minf(1,dt*10))

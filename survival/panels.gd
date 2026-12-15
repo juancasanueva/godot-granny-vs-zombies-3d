@@ -130,7 +130,7 @@ func _pause_guide(u,siege):
 	if u.touch:
 		h.label("Move with the left stick. Hold Run to sprint.",bottom-Vector2(0,99),18)
 		h.label("Tap Use at amber doors. Break sight before hiding.",bottom-Vector2(0,68),18)
-		var tip = "Grab the crate, then hold Fire to auto-aim." if siege else "Drag from Distract and release to throw."
+		var tip = "Right stick to aim and fire. Hold AUTO to track zombies." if siege else "Drag from Distract and release to throw."
 		h.label(tip,bottom-Vector2(0,37),18)
 		return
 	var move = []
@@ -162,7 +162,7 @@ func _pause_guide(u,siege):
 		x += span.y+17
 	var guide = "Mouse  Turn    •    Wheel  Zoom    •    Click  Throw    •    Right-click  Cancel    •    F  Light    •    R  Transmit"
 	if siege:
-		guide = "Grab the crate    •    Mouse  Aim    •    Hold "+u.keys.label("attack")+"  Fire    •    Select a gear slot to switch"
+		guide = "Mouse  Aim    •    Hold "+u.keys.label("attack")+"  Fire    •    Hold "+u.keys.label("auto")+"  Auto-fire    •    Select a slot to switch"
 	h.label(guide,Vector2(width/2,-49),17)
 
 func rank(s):

@@ -1,18 +1,20 @@
 extends RefCounted
 
 var rects: Dictionary[String,Rect2] = {}
-var stick = preload("res://mobile/touch_controls.gd").new()
+var stick = preload("res://mobile/touch_hud.gd").new()
 var motion: Vector2:
 	get: return stick.arrows
 var sprint: bool:
 	get: return runner != -1
 var runner := -1
 var thrower := -1
-var fire_finger := -1
+var auto_held := false
+var auto: bool:
+	get: return auto_held or (stick.assisted and stick.aim==Vector2.ZERO)
 var fire_held := false
 var fire_pending := false
 var fire: bool:
-	get: return fire_held or fire_finger != -1
+	get: return fire_held or auto or stick.aim!=Vector2.ZERO
 var pointer := Vector2.ZERO
 var drag_from := Vector2.ZERO
 var drag_started := false
@@ -22,9 +24,10 @@ var page := 0
 
 func reset():
 	stick.reset()
+	stick.rects.clear()
 	runner = -1
 	thrower = -1
-	fire_finger = -1
+	auto_held = false
 	fire_held = false
 	fire_pending = false
 	rects.clear()
@@ -63,6 +66,7 @@ func _invoke(r,action):
 		"fire":
 			fire_held = true
 			fire_pending = true
+		"auto": auto_held = true
 		"storage":
 			storage = not storage
 			selected = ""
@@ -119,6 +123,7 @@ func _key(r,e) -> String:
 			if esc or keys.matches("pause",e): return "pause"
 			if keys.matches("interact",e): return "use"
 			if r.s.has("siege") and r.aim_item == "":
+				if r.s.siege.armed and keys.matches("auto",e): return "auto"
 				if r.s.siege.armed and keys.matches("attack",e): return "fire"
 				for slot in ["slot1","slot2","slot3","slot4"]:
 					if keys.matches(slot,e): return slot
@@ -132,11 +137,13 @@ func handle(r,e):
 	if e is InputEventScreenTouch or e is InputEventScreenDrag:
 		_touch(r,e)
 		return
-	if fire_held and (e is InputEventKey or e is InputEventMouseButton) and not e.pressed:
+	if (fire_held or auto_held) and (e is InputEventKey or e is InputEventMouseButton) and not e.pressed:
 		var press = e.duplicate()
 		press.pressed = true
 		if r.game.settings.bindings.matches("attack",press):
 			fire_held = false
+		if r.game.settings.bindings.matches("auto",press):
+			auto_held = false
 	if e is InputEventKey:
 		if e.pressed and not e.echo:
 			_invoke(r,_key(r,e))
@@ -176,10 +183,6 @@ func _touch(r,e):
 		return
 	if not e.pressed or e.canceled:
 		stick.handle(e)
-		if fire_finger == e.index:
-			fire_finger = -1
-			if e.canceled:
-				fire_pending = false
 		if runner == e.index:
 			runner = -1
 		if thrower == e.index:
@@ -191,16 +194,12 @@ func _touch(r,e):
 				r.actions.toss(r,aim_point(r))
 		return
 	var action = _hit(e.position)
-	if action == "stick":
-		stick.rects.stick = rects.stick
+	if action == "stick" or (action in ["aim","auto"] and _armed(r)):
+		stick.rects[action] = rects[action]
 		stick.handle(e)
 	elif action == "sprint":
 		if runner < 0:
 			runner = e.index
-	elif action == "fire":
-		if fire_finger == -1 and _armed(r):
-			fire_finger = e.index
-			fire_pending = true
 	else:
 		_invoke(r,action)
 		if r.aim_item != "" and thrower == -1 and (action == "" or action == "distract"):

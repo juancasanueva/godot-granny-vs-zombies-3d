@@ -266,7 +266,7 @@ func walk(r,dt,motion,sprint):
 	s.stride = move_toward(s.stride,1.0 if travel>0 else 0.0,dt*9)
 	if travel==0:
 		return
-	if r.game.touch:
+	if r.game.touch and not (s.has("siege") and r.ui.fire):
 		s.face = s.pos.direction_to(at)
 	s.pos = at
 	s.distance += travel

@@ -389,33 +389,57 @@ func status():
 		desktop_controls(nearby,target)
 	status_feedback(nearby,target)
 
-func desktop_controls(nearby,target):
-	var active = size-Vector2(144,83)
-	draw_circle(active,50,Color("cd13101f"))
+# The Survival HUD draws in a scaled safe area. icon() uses viewport coordinates
+# and resets the canvas transform, so restore it before drawing the ammo labels.
+func _slot_icon(id,at,width,angle,origin,zoom):
+	# Keep native widths integral: icon() halves them for the texture origin.
+	if zoom!=1.0:
+		width *= zoom
+	icon(id,origin+at*zoom,width,angle)
+	draw_set_transform(origin,0,Vector2.ONE*zoom)
+
+func touch_slot(box,id,count,selected,origin:=Vector2.ZERO,zoom:=1.0):
+	pill(box,GOLD if selected else Color("615974"),18)
+	pill(box.grow(-5),INK,15)
+	_slot_icon(id,box.get_center()-Vector2(0,12),box.size.x*.83,.24,origin,zoom)
+	label(str(count),box.get_center()+Vector2(0,26),21,PAPER if count else RED,2,heavy)
+
+func desktop_loadout(active,slots,selected,ammo,capacity,origin:=Vector2.ZERO,zoom:=1.0,hits=null):
 	var shop = game.armory
-	var id = shop.current()
-	var count = shop.ammo_left(id)
+	var id = slots[selected]
+	var count = ammo[selected]
 	var color = RED if count == 0 else (GOLD if count <= shop.PACK[id]/2 else BLUE)
+	draw_circle(active,50,Color("cd13101f"))
 	draw_arc(active,47,0,TAU,64,Color("535268"),4,true)
 	if count > 0:
-		draw_arc(active,47,-PI/2,-PI/2+TAU*count/shop.capacity(id),64,color,4,true)
-	icon(id,active-Vector2(0,9),115,0.38)
+		draw_arc(active,47,-PI/2,-PI/2+TAU*count/capacity,64,color,4,true)
+	_slot_icon(id,active-Vector2(0,9),115,.38,origin,zoom)
 	var unit = "FUEL" if shop.GEAR[id].has("reach") else "AMMO"
 	pill(Rect2(active+Vector2(-55,18),Vector2(110,31)),INK,10)
 	label("%d %s" % [count,unit] if count else "EMPTY",active+Vector2(0,33),17,color,0,heavy)
 	var binds = game.settings.bindings
-	label("%s   %s" % [binds.label("slot%d" % (shop.active+1)),shop.GEAR[id].title],active+Vector2(0,62),16)
+	var key = "slot%d" % (selected+1)
+	label("%s   %s" % [binds.label(key),shop.GEAR[id].title],active+Vector2(0,62),16)
+	if hits!=null:
+		hits[key] = Rect2(origin+(active-Vector2(60,64))*zoom,Vector2(120,139)*zoom)
 	var side_slot = 0
-	for i in shop.slots.size():
-		if i == shop.active:
+	for i in slots.size():
+		if i == selected:
 			continue
+		key = "slot%d" % (i+1)
 		var point = active - Vector2(104+76*side_slot,0)
 		side_slot += 1
 		draw_circle(point,29,Color("cd13101f"))
-		icon(shop.slots[i],point,70)
-		label(binds.label("slot%d" % (i+1)),point+Vector2(-23,-21),15)
-		var reserve = shop.ammo_left(shop.slots[i])
-		label(str(reserve),point+Vector2(0,25),16,BLUE if reserve else RED)
+		_slot_icon(slots[i],point,70,.24,origin,zoom)
+		label(binds.label(key),point+Vector2(-23,-21),15)
+		label(str(ammo[i]),point+Vector2(0,25),16,BLUE if ammo[i] else RED)
+		if hits!=null:
+			hits[key] = Rect2(origin+(point-Vector2(36,36))*zoom,Vector2(72,72)*zoom)
+
+func desktop_controls(nearby,target):
+	var shop = game.armory
+	var binds = game.settings.bindings
+	desktop_loadout(size-Vector2(144,83),shop.slots,shop.active,shop.slots.map(shop.ammo_left),shop.capacity(shop.current()))
 	label("$%d" % shop.cash,Vector2(100,109),21,LIME)
 	var pos = size-Vector2(59,139)
 	draw_set_transform(pos,0,Vector2.ONE*0.78)

@@ -1,10 +1,11 @@
 extends RefCounted
 
-const LOADOUT = preload("res://survival/siege.gd").GEAR
-const ARMORY = preload("res://armory.gd")
+const Siege = preload("res://survival/siege.gd")
+const LOADOUT = Siege.GEAR
 const INK = Color("200831")
 const LIME = Color("b4fa0b")
 const HORDE_LINE = "THE HORDES!"
+var layout = preload("res://mobile/touch_controls.gd").new()
 
 func status(u,r,at):
 	var s = r.s
@@ -32,14 +33,48 @@ func controls(u,r,bottom):
 	if not siege.armed:
 		_crate(u,r,Vector2(center,row+42))
 		return
-	if u.touch:
-		u.button("fire","FIRE",Rect2(u.canvas.x-152,bottom-246,136,132),u.h.LIME if u.fire else u.RED,29)
-	for i in LOADOUT.size():
-		var box = Rect2(center+148*(i-2)+4,row,140,84)
-		_slot(u,siege,i,box)
+	var active = u.canvas-Vector2(144,180 if u.tall else 83)
+	u.h.desktop_loadout(active,LOADOUT,siege.slot,siege.ammo,Siege.capacity(siege.slot),u.origin,u.scale,u.rects)
 	if r.s.countdown>81:
-		var tip = "Hold FIRE to auto-aim" if u.touch else "Mouse to aim    •    Hold "+u.keys.label("attack")+" to fire"
-		u.strip(tip,Vector2(center,row-28),510,u.WHITE)
+		var tip = "Hold "+u.keys.label("attack")+" to fire    •    Hold "+u.keys.label("auto")+" for auto-fire"
+		u.strip(tip,Vector2(center,active.y-92),510,u.WHITE)
+
+func touch_controls(u,r,bottom):
+	var siege = r.s.siege
+	# Keep the Play thumb clusters. Run takes Burst's place on the roof.
+	layout.layout(Rect2(Vector2.ZERO,u.canvas),"play",LOADOUT.size())
+	var boxes = layout.rects
+	var sneak = Rect2(boxes.stick.get_center().x-56,boxes.stick.position.y-92,112,78)
+	if u.tall:
+		boxes.stick = Rect2(24,bottom-211,196,196)
+		boxes.aim = Rect2(u.canvas.x-224,bottom-211,200,200)
+		boxes.auto = Rect2(u.canvas.x-182,bottom-346,120,120)
+		boxes.interact = Rect2(240,bottom-211,232,90)
+		boxes.burst = Rect2(360,bottom-110,112,100)
+		sneak = Rect2(240,bottom-110,112,100)
+		for i in LOADOUT.size():
+			boxes["slot%d"%(i+1)] = Rect2(u.canvas.x/2-174+88*i,bottom-324,84,84)
+	u.button("crouch","Sneak",sneak,u.TEAL if r.s.crouch else u.TILE)
+	u.button("sprint","Run",boxes.burst,u.TEAL if u.sprint else u.TILE)
+	var target = r.target()
+	u.button("use",target.get("title","Use"),boxes.interact,u.AMBER if target else u.TILE,21)
+	if r.s.countdown>81:
+		u.strip("Right stick to fire    •    Hold AUTO to aim",Vector2(u.canvas.x/2,boxes.slot1.position.y-32),470,u.WHITE)
+	# Play's touch drawings and stick events both use viewport coordinates.
+	u.h.draw_set_transform(Vector2.ZERO)
+	for id in ["stick","aim","auto"]:
+		var box = Rect2(u.origin+boxes[id].position*u.scale,boxes[id].size*u.scale)
+		u.rects[id] = box
+		u.stick.rects[id] = box
+	u.stick.draw_stick(u.h)
+	u.stick.draw_stick(u.h,true)
+	u.stick._draw_auto(u.h)
+	for i in LOADOUT.size():
+		var key = "slot%d"%(i+1)
+		var box = Rect2(u.origin+boxes[key].position*u.scale,boxes[key].size*u.scale)
+		u.rects[key] = box
+		u.h.touch_slot(box,LOADOUT[i],siege.ammo[i],i==siege.slot)
+	u.h.draw_set_transform(u.origin,0,Vector2.ONE*u.scale)
 
 func _crate(u,r,at):
 	var delta = r.s.siege.crate-r.s.pos
@@ -55,27 +90,6 @@ func _crate(u,r,at):
 	var hint = "Use" if u.touch else u.keys.label("interact")
 	u.text("Walk to the supply crate   •   %.1f m" % delta.length(),at+Vector2(33,-14),21,u.AMBER,430,true)
 	u.text("Or press "+hint+" nearby for all four weapons",at+Vector2(33,14),18,u.WHITE,430)
-
-func _slot(u,siege,i,box):
-	var gear = ARMORY.GEAR[LOADOUT[i]]
-	var key = "slot%d" % (i+1)
-	var selected = siege.slot==i
-	var tint = Color(gear.tint)
-	var hit = Rect2(u.origin+box.position*u.scale,box.size*u.scale)
-	u.rects[key] = hit
-	var hover = not u.touch and hit.has_point(u.pointer)
-	var fill = tint.darkened(.66) if selected else u.DEEP
-	u.card(box,fill,u.WHITE if hover else (tint if selected else u.EDGE))
-	var center = box.get_center()
-	var x = 0 if u.touch else 16
-	if not u.touch:
-		var badge = center-Vector2(46,12)
-		u.h.pill(Rect2(badge-Vector2(16,16),Vector2(32,32)),tint,9)
-		u.text(u.keys.label(key),badge,18,u.INK,28,true)
-	u.text(str(siege.ammo[i]),center+Vector2(x,-12),28,u.WHITE if siege.ammo[i] else u.RED,76,true)
-	u.text(gear.title,center+Vector2(0,20),16,tint,124)
-	if selected:
-		u.h.pill(Rect2(center-Vector2(38,44),Vector2(76,6)),tint,3)
 
 # Two tilted rows share the title's deep plum silhouette and glossy bevels.
 func _announce(u,t):

@@ -12,6 +12,9 @@ const WAVES = [
 ]
 const EDGES = [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]
 
+static func capacity(slot: int) -> int:
+	return Armory.PACK[GEAR[slot]]*10
+
 func start(s,town):
 	if s.countdown<0 or s.has("siege"):
 		return
@@ -24,10 +27,15 @@ func collect(s) -> bool:
 		return false
 	s.siege.armed = true
 	for i in GEAR.size():
-		s.siege.ammo[i] = Armory.PACK[GEAR[i]]*10
+		s.siege.ammo[i] = capacity(i)
 	return true
 
-func step(s,town,dt,fire:bool) -> Vector2:
+func ready(s,dt:=0.0) -> bool:
+	var z = s.siege
+	var interval = Armory.GEAR[GEAR[z.slot]].interval
+	return z.armed and z.ammo[z.slot]>0 and s.time+dt>=z.get("ready_at",z.fired+interval)
+
+func step(s,town,dt,fire:bool,auto:=false,muzzle:=Vector3.ZERO) -> Vector2:
 	if dt<=0 or not s.has("siege") or s.won or s.health<=0:
 		return Vector2.ZERO
 	var z = s.siege
@@ -38,8 +46,8 @@ func step(s,town,dt,fire:bool) -> Vector2:
 		if z.effects[i].age>=.28:
 			z.effects.remove_at(i)
 	_spawn(s,town)
-	if fire and z.armed and z.ammo[z.slot]>0 and not s.face.is_zero_approx():
-		_fire(s,z)
+	if fire and ready(s) and not s.face.is_zero_approx():
+		_fire(s,z,town,auto,muzzle)
 	for i in range(z.shots.size()-1,-1,-1):
 		if _advance(z,town,z.shots[i],dt):
 			z.shots.remove_at(i)
@@ -120,15 +128,19 @@ func _chase(s,town,m,dt):
 	var speed = 3.55 if m.fast else 2.0
 	m.p = town.move(m.p,(target-m.p).limit_length(speed*dt))
 
-func _fire(s,z):
+func _fire(s,z,town,auto,muzzle):
 	var gear = GEAR[z.slot]
 	var item = Armory.GEAR[gear]
-	if s.time-z.fired<item.interval:
-		return
 	z.fired = s.time
+	z.ready_at = s.time+item.interval*(1.3 if auto else 1.0)
 	z.ammo[z.slot] -= 1
 	for angle in ([0.0,-.22,.22] if item.effect=="Triple" else [0.0]):
-		z.shots.append({p=s.pos,dir=s.face.rotated(angle),gear=gear,life=1.0})
+		var dir = s.face.rotated(angle)
+		var origin = s.pos+dir*.52
+		if not town.clear(s.pos,origin):
+			origin = s.pos
+		var offset = muzzle-Vector3(origin.x,town.RISE+1.07,origin.y) if muzzle!=Vector3.ZERO else Vector3.ZERO
+		z.shots.append({p=origin,dir=dir,gear=gear,life=.95,offset=offset,start=s.pos})
 
 func _kill(z,m,gear):
 	z.effects.append({p=m.p,age=0.0,gear=gear,kill=true})
@@ -137,19 +149,22 @@ func _kill(z,m,gear):
 
 func _advance(z,town,shot,dt) -> bool:
 	var item = Armory.GEAR[shot.gear]
-	var end = shot.p+shot.dir*(24*dt)
-	var stop = town.ray(shot.p,end)
+	# Sweep from Granny on the first frame, even when the visible shot starts ahead.
+	var start = shot.get("start",shot.p)
+	shot.erase("start")
+	var end = shot.p+shot.dir*(17*dt)
+	var stop = town.ray(start,end)
 	var target = null
-	var distance = shot.p.distance_to(stop)
+	var distance = start.distance_to(stop)
 	# Sweep the whole tick up to cover; only Lime can hit several in one pass.
 	for i in range(z.mobs.size()-1,-1,-1):
 		var m = z.mobs[i]
 		if m.climb<1.0:
 			continue
-		var delta = m.p-shot.p
+		var delta = m.p-start
 		var along = delta.dot(shot.dir)
 		var gap = .57*.57-(delta-shot.dir*along).length_squared()
-		if gap<0 or along+sqrt(gap)<0 or along-sqrt(gap)>distance or not town.clear(shot.p,m.p):
+		if gap<0 or along+sqrt(gap)<0 or along-sqrt(gap)>distance or not town.clear(start,m.p):
 			continue
 		if item.effect=="Pierce":
 			_kill(z,m,shot.gear)

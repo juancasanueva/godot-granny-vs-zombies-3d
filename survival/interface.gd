@@ -175,6 +175,9 @@ func _play(r):
 	if s.thunder > 0: warning = "Thunder • steps masked"
 	if warning:
 		strip(warning,Vector2(cx,mid+84),460,AMBER)
+	if touch and s.has("siege") and s.siege.armed and r.aim_item=="":
+		siege.touch_controls(self,r,bottom)
+		return
 	if touch:
 		joystick(bottom)
 		button("sprint","Run",Rect2(right-116,bottom-100,116,100),TEAL if sprint else TILE)
@@ -207,6 +210,8 @@ func _play(r):
 		return
 	var target = r.target()
 	var box = Rect2(right-343,bottom-100,214,100) if touch else Rect2(right-277,bottom-62,277,62)
+	if not touch and not tall and s.has("siege") and s.siege.armed:
+		box.position.x = cx-box.size.x/2
 	button("use",shortcut(keys.label("interact"),target.get("title","Use")),box,AMBER if target else TILE,21)
 	var dy = box.position.y-77
 	if target.get("kind") == "door" and r.town.inside(s.pos):

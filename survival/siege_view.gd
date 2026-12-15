@@ -16,7 +16,8 @@ var lid: Node3D
 var stock: Node3D
 var cue: Node3D
 var arrow: Node3D
-var flare: Node3D
+var fx = preload("res://street_fx.gd").new()
+var deck_height: float
 var lightning: DirectionalLight3D
 var opening := false
 var sirens := []
@@ -34,13 +35,17 @@ func build(r, fresh := true):
 	opening = fresh
 	_supplies(r.game.hero,r.point(raid.crate))
 	_lights(r.town.ROOF,r.town.RISE)
-	flare = art.group(self)
-	art.ball(flare,Vector3.ZERO,Vector3(.34,.34,.62),"+fffce3")
-	art.light(flare,Vector3.ZERO,"ffcc61",4,3)
+	fx.setup(art)
+	deck_height = r.town.RISE
+	add_child(fx)
 	if r.game.mix.music:
 		score = preload("res://survival/siege_music.gd").new()
 		add_child(score)
 		score.begin(r.game,fresh)
+
+# StreetFX asks its parent for the floor when its particles bounce.
+func ground(_p: Vector3) -> float:
+	return deck_height
 
 func pause_audio(paused: bool, muted: bool):
 	if score and not stopped:
@@ -51,9 +56,15 @@ func stop():
 	if score:
 		score.stop()
 	lightning.hide()
-	flare.hide()
+	fx.clear()
 
-func sync(r, _dt):
+func equip(r):
+	var raid = r.s.siege
+	if raid.armed and equipped!=raid.slot:
+		equipped = raid.slot
+		art.equip(r.game.hero,GEARS[equipped])
+
+func sync(r, dt):
 	if stopped:
 		return
 	var s = r.s
@@ -65,11 +76,12 @@ func sync(r, _dt):
 	stock.position.y = .32+.39*opened
 	cue.visible = not raid.armed
 	arrow.position.y = 1.77+.14*sin(s.time*6.)
-	if raid.armed and equipped!=raid.slot:
-		equipped = raid.slot
-		art.equip(r.game.hero,GEARS[equipped])
+	equip(r)
 	_illuminate(r,age)
 	_horde(r,raid.mobs)
+	fx.step(dt)
+	if raid.fired!=last_shot and r.game.settings.values.flashes:
+		fx.shoot(art.muzzle(r.game.hero),r.game.hero.basis.z)
 	_bursts(r,raid)
 	if score:
 		score.swell(s.countdown)
@@ -228,24 +240,18 @@ func _climb(actor, roof: Rect2, mob):
 			hand.global_position = hand.global_position.lerp(wrist.global_position,smoothstep(.47,.62,t))
 
 func _bursts(r, raid):
-	var age: float = r.s.time-raid.fired
-	flare.visible = raid.armed and r.game.settings.values.flashes and age<.08
-	if flare.visible:
-		flare.position = art.muzzle(r.game.hero)
-		flare.rotation.y = r.game.hero.rotation.y
-		flare.scale = Vector3.ONE*maxf(.01,1-age/.08)
 	for i in raid.shots.size():
 		var shot = raid.shots[i]
 		if i==trails.size():
-			var trail = art.group(self)
-			art.ball(trail,Vector3.ZERO,Vector3(.17,.17,.23),"+fffce3")
-			art.box(trail,Vector3.FORWARD*.31,Vector3(.095,.095,.64),GOLD)
-			trails.append(trail)
+			trails.append(art.ball(self,Vector3.ZERO,Vector3.ONE,GOLD))
 		var trail = trails[i]
 		trail.show()
-		trail.position = r.point(shot.p)+Vector3.UP*1.18
+		var width = .2 if shot.gear==5 else .084
+		trail.scale = Vector3(width,width,.56)
+		trail.position = Vector3(shot.p.x,r.town.RISE+1.07,shot.p.y)
+		trail.position += shot.get("offset",Vector3.ZERO)*smoothstep(.75,.95,shot.life)
 		trail.rotation.y = atan2(shot.dir.x,shot.dir.y)
-		trail.get_child(1).material_override = art.material("+"+Armory.GEAR[shot.gear].tint)
+		trail.material_override = art.material("+"+Armory.GEAR[shot.gear].tint)
 	_retire(trails,raid.shots.size())
 	for i in raid.effects.size():
 		var fx = raid.effects[i]

@@ -71,15 +71,24 @@ func play():
 	mob.climb = .75
 	raid.slot = 3
 	raid.fired = r.s.time
-	raid.shots.append({p=lip,dir=Vector2.DOWN,gear=6})
+	raid.shots.append({p=lip,dir=Vector2.DOWN,gear=6,life=.5})
 	raid.effects.append({p=lip,age=.1,gear=6,kill=true})
 	var before = raid.duplicate(true)
 	view.sync(r,.1)
 	check(actor.get_node("Body").visible and not actor.get_node("FootShadow").visible,
 		"Vaulting over the ledge without a floating shadow")
-	check(view.flare.visible and view.trails[0].visible and view.hits[0].visible and grip.get_node("Lime").visible,
+	var fx = view.get_node_or_null("StreetFX")
+	check(fx and fx.pulse>0 and not fx.debris.is_empty(),"Play firing effects on the rooftop")
+	check(view.trails[0].visible and view.hits[0].visible and grip.get_node("Lime").visible,
 		"Impacts, tracers and equipment changes are reflected in the world")
 	check(raid==before,"Rendering never mutates the siege")
+	var round_mesh = view.trails[0]
+	check(round_mesh is MeshInstance3D and round_mesh.scale.is_equal_approx(Vector3(.084,.084,.56))
+		and is_equal_approx(round_mesh.position.y,r.town.RISE+1.07),"Play's slim glowing projectile at chest height")
+	raid.shots[0].gear = 5
+	view.sync(r,.1)
+	check(view.trails[0]==round_mesh and round_mesh.scale.is_equal_approx(Vector3(.2,.2,.56))
+		and round_mesh.material_override==game.art.material("+"+game.armory.GEAR[5].tint),"Pooled Pepper Pop uses Play's larger red projectile")
 	mob.climb = 1.
 	raid.shots.clear()
 	raid.effects.clear()

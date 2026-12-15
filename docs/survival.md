@@ -238,7 +238,7 @@ Add **Survival** alongside **Play** and **Endless**, with new-run difficulty sel
 | Distract | Select a quick item, aim with a drag, release to throw or cancel. | Select, point and confirm or cancel. |
 | Manage supplies | Backpack button, two quick slots and flashlight toggle. | Dedicated actions with visible bindings. |
 | Navigate | Map, current objective, status meters and pause. | Matching map and pause actions. |
-| Defend the roof | Tap a slot and hold **FIRE** to aim at the nearest exposed zombie. | Aim with the mouse, hold left click and switch with **1–4** by default. |
+| Defend the roof | Move with the left stick. Aim and fire with the right stick or hold **AUTO**. Tap a weapon icon to switch. | Mouse to aim, hold left click to fire or **Space** to auto-aim and fire. Switch with **1–4** or click the icons. |
 
 Never inherit a combat loadout or companion from Play. The rooftop controls replace quick slots only during the siege. Keep threat indicators readable without crowding the play area. Check landscape iPhone and iPad safe areas, button reach, simultaneous movement and actions, paused input and focus loss.
 

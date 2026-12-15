@@ -62,8 +62,8 @@ func play():
 		"Get ready outside boarding range in five seconds")
 	if game.touch:
 		var finger = InputEventScreenTouch.new()
-		run.ui.rects.fire = Rect2(1110,480,100,100)
-		finger.position = run.ui.rects.fire.get_center()
+		run.ui.rects.auto = Rect2(1110,360,100,100)
+		finger.position = run.ui.rects.auto.get_center()
 		finger.pressed = true
 		game._unhandled_input(finger)
 	else:

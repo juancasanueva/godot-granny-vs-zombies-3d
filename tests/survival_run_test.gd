@@ -90,8 +90,11 @@ func run():
 	r.step(0.1,Vector2.ZERO,false)
 	visit(r,"beacon")
 	check(r.s.countdown<90 and r.s.countdown>89,"Beacon cannot restart")
+	press(game,KEY_SPACE)
 	r.s.pos = r.s.siege.crate
 	r.act("use")
+	r.step(.02,Vector2.ZERO,false)
+	check(r.s.siege.shots.is_empty(),"No auto fire inherited from before pickup")
 	press(game,KEY_3)
 	var supplies = r.s.siege.duplicate(true)
 	check(supplies.armed and supplies.slot==2 and supplies.mobs.is_empty(),"Take supplies and switch slots before the horde")
@@ -164,6 +167,27 @@ func run():
 	check(r.s.refuge=="","Leave refuge")
 	visit(r,"police")
 	visit(r,"beacon")
+	r.s.pos = r.s.siege.crate
+	r.act("use")
+	r.s.pos = r.town.sites.board.p
+	r.s.countdown = 84.
+	r.step(.02,Vector2.ZERO,false)
+	var z = r.s.siege
+	z.mobs[0].p = r.s.pos+Vector2.RIGHT*3
+	z.mobs[1].p = r.s.pos+Vector2.LEFT*2
+	var stock = z.ammo[0]
+	press(game,KEY_SPACE)
+	r.tick(.02)
+	check(z.ammo[0]==stock-1 and r.s.face.x<-.99,"Space targets the closest visible zombie")
+	r.tick(.11)
+	check(z.ammo[0]==stock-1,"Auto uses Play's slower cadence")
+	r.tick(.04)
+	check(z.ammo[0]==stock-2 and r.s.face.x>.99,"Hold to fire again and reacquire a target")
+	var release = InputEventKey.new()
+	release.keycode = KEY_SPACE
+	game._unhandled_input(release)
+	r.tick(.2)
+	check(z.ammo[0]==stock-2,"Release Space to stop firing")
 	r.s.countdown = .05
 	r.step(.1,Vector2.ZERO,false)
 	check(not r.s.won and r.s.countdown==0,"Landing is not extraction")

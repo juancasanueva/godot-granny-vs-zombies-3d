@@ -73,6 +73,11 @@ func attacks():
 	check(siege.collect(s),"Can also use the crate")
 	s.pos = town.sites.board.p
 	var ammo = z.ammo.duplicate()
+	tick(s,true)
+	check(z.shots.size()==1 and is_equal_approx(z.shots[0].life,.95-DT)
+		and z.shots[0].p.is_equal_approx(s.pos+s.face*(.52+17*DT)),"Play's starting offset, speed and lifetime")
+	z.shots.clear()
+	s.time += 1
 	z.slot = 1
 	tick(s,true)
 	tick(s,true)
