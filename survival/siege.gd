@@ -47,6 +47,7 @@ func step(s,town,dt,fire:bool) -> Vector2:
 		if m.climb<1.0:
 			m.climb = minf(1.0,m.climb+dt/(.95 if m.fast else 1.45))
 			continue
+		m.phase += dt*(10.0 if m.fast else 6.5)
 		_chase(s,town,m,dt)
 		if s.time>=s.hit_at+1.25 and m.p.distance_to(s.pos)<.86 and town.clear(m.p,s.pos):
 			s.hit_at = s.time

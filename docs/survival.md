@@ -4,13 +4,13 @@
 
 **Play from source:** choose **Survival** on the title screen. See the [controls and route guide](../README.md#survival-the-last-evacuation). The design below records the original targets, not a release announcement.
 
-Ravenwood currently fits all twelve neighborhoods into a continuous 78 × 104 m street grid. The [on-foot test](../tests/survival_escape_test.gd) follows a known route with live patrols, makes the tower call, waits behind rooftop cover and boards without altering player stats. On seed 4321 the 116 m route to the beacon took 29 seconds walking, or 21 seconds with sprinting, followed by the full 90 seconds until landing. This is a compact layout, **not** the proposed 10–15 minute walk. First-time player pacing, balance and physical iPhone/iPad measurements remain open.
+Ravenwood currently fits all twelve neighborhoods into a continuous 78 × 104 m street grid. The [on-foot test](../tests/survival_escape_test.gd) follows a known route with live patrols, makes the tower call, collects rooftop supplies, fights through the siege and boards without altering player stats. On seed 4321 the sprint route to the beacon takes about 21 seconds, followed by the full 90 seconds until landing. This is a compact layout, **not** the proposed 10–15 minute walk. First-time player pacing, balance and physical iPhone/iPad measurements remain open.
 
-Granny starts at home, unarmed, on a stormy night. She must find food and water, contact a rescue team and reach the roof of Ravenwood General Hospital. She can outrun a zombie, lose it around a corner or draw it away with a noise. **She cannot kill it.** Success means getting aboard the helicopter alive.
+Granny starts at home, unarmed, on a stormy night. She must find food and water, contact a rescue team and reach the roof of Ravenwood General Hospital. She can outrun a zombie, lose it around a corner or draw it away with a noise. **Only the rooftop beacon unlocks combat.** Success means getting aboard the helicopter alive.
 
 | Status | Scope |
 |---|---|
-| Core decisions | A separate Survival mode, no weapons, the current isometric camera, permanent night with storms, visible sight cones, pursuit and escape, scavenging and a final extraction. |
+| Core decisions | A separate Survival mode, unarmed exploration, the current isometric camera, permanent night with storms, visible sight cones, pursuit and escape, scavenging and a rooftop last stand. |
 | Design direction | A story with a fixed destination but several ways to get there. The systems below describe the proposed implementation, not changes to Play or Endless. |
 | Playtest targets | Map size, timings, distances, loot quantities, difficulty and inventory limits are starting values. Test them before building the full town. |
 
@@ -30,7 +30,7 @@ The television cuts out. The power fails. The player takes control in Granny's h
 | Make contact | Find a working radio using **one** of the routes below. | A rescue operator acknowledges the call and identifies the hospital rooftop. Record contact once. |
 | Reach the hospital | Choose a route, scavenge, evade patrols and enter the hospital. | Reach the roof by a clearly marked access point. Visiting early is allowed; the beacon explains any missing prerequisite. |
 | Signal rescue | Activate the rooftop beacon after making contact. | Start one **90-second** arrival countdown. Repeated interactions cannot restart it. |
-| Survive the wait | Use rooftop cover and distractions as the approaching helicopter draws nearby zombies toward the hospital. | At zero the helicopter lands. The player must still reach it alive and board. |
+| Hold off the hordes | Collect the crate and defend the roof against waves from the stairs and walls. | At zero the helicopter lands. The player must still reach it alive and board. |
 | Extract | Board the helicopter. | Show the flight over the stormy town, then the run results. Award completion only once. |
 
 ### Three ways to call for help
@@ -49,7 +49,22 @@ The player can switch plans at any time. All three routes set the same contact f
 
 Rescue stranded survivors, find Granny's missing cat, restore power to a neighborhood, recover survivor diaries, discover hidden supply caches or investigate the outbreak's origin. These are optional stories and rewards, never extraction requirements.
 
-Show survival time, distance traveled, zombies avoided, times detected, buildings explored, supplies collected, safe houses discovered and a final survival rank. Reward evasion and exploration, not kills. Define encounter boundaries and rank thresholds during playtesting so repeatedly stepping in and out of one cone cannot inflate the score.
+Show survival time, distance traveled, zombies avoided, times detected, buildings explored, supplies collected, safe houses discovered and a final survival rank. Show rooftop kills separately. Reward evasion and exploration, not kills.
+
+### Hospital rooftop siege
+
+The beacon triggers **HOLD OFF THE HORDES!**, thunder and a camera pullback. The 18 × 12 m roof becomes the arena. The supply case opens beside the beacon. Walking up to it or using it nearby grants Blueberry Blitz, Honeycomb, Pepper Pop and Lime Zest together, without taking bag slots.
+
+| Time left | What changes |
+|---|---|
+| 90–85 s | Collect supplies. Street patrols stop and the stairs close to Granny. |
+| 85–65 s | The first groups arrive via the stairs. |
+| 65–45 s | Watch for hands on the ledges. Climbers become dangerous once they vault onto the deck. |
+| 45–25 s | Runners join the waves from all four sides. |
+| 25–10 s | Larger groups arrive more often. Rescue lights sweep the roof on approach. |
+| 10–0 s | The final rush continues at full strength even after landing. |
+
+Save & Quit preserves the countdown, crate, ammo, enemies, projectiles and kill count. Retrying from a pre-beacon checkpoint restores the unarmed journey. There is no kill quota.
 
 ## One continuous town
 
@@ -223,8 +238,9 @@ Add **Survival** alongside **Play** and **Endless**, with new-run difficulty sel
 | Distract | Select a quick item, aim with a drag, release to throw or cancel. | Select, point and confirm or cancel. |
 | Manage supplies | Backpack button, two quick slots and flashlight toggle. | Dedicated actions with visible bindings. |
 | Navigate | Map, current objective, status meters and pause. | Matching map and pause actions. |
+| Defend the roof | Tap a slot and hold **FIRE** to aim at the nearest exposed zombie. | Aim with the mouse, hold left click and switch with **1–4** by default. |
 
-Remove the firing stick, Auto, Burst, ammunition and combat loadout from Survival. Never allow an inherited combat input or companion to attack. Keep threat indicators readable without crowding the play area. Check landscape iPhone and iPad safe areas, button reach, simultaneous movement and actions, paused input and focus loss.
+Never inherit a combat loadout or companion from Play. The rooftop controls replace quick slots only during the siege. Keep threat indicators readable without crowding the play area. Check landscape iPhone and iPad safe areas, button reach, simultaneous movement and actions, paused input and focus loss.
 
 ## Implementation order
 
@@ -233,7 +249,7 @@ Build a short, complete escape before scaling Ravenwood. The first prototype sho
 | Stage | Build | Ready to advance when… |
 |---|---|---|
 | 1. One street | Home, a shop with two exits, a parked car, one Walker, the current camera and storm lighting. | Granny can sneak past, get spotted, break sight and hide. The Walker searches the correct place. |
-| 2. One complete escape | Add needs, a six-slot bag, supplies, a distraction, one working radio route, a roof, a beacon and boarding. | An unarmed run can be completed or lost from the title screen on desktop and touch. |
+| 2. One complete escape | Add needs, a six-slot bag, supplies, a distraction, one working radio route, a roof, a beacon and boarding. | An unarmed journey followed by a rooftop defense can be completed or lost on desktop and touch. |
 | 3. Persistence | Add a safe house, Normal checkpoints, Hardcore death and Save & Quit. | Mid-chase and mid-extraction resumes preserve state, with no reset or item duplication. |
 | 4. Connected neighborhoods | Add a second neighborhood, alternate routes, indoor pursuit, weather effects and seeded placement. | Crossing a boundary never drops a chase. Validate route reachability and measure performance on iPhone and iPad before expanding. |
 | 5. Full town and polish | Expand toward the 12-area plan, all contact options, roster, optional stories, results, progression and audio. | A complete run meets the acceptance checks below and the existing modes still play as before. |
@@ -256,7 +272,8 @@ Profile frame time, peak memory and visible loading pauses during storms, dense 
 
 The [Survival tests](../tests/) exercise these scenarios on desktop. Keep the checklist for human playtesting; simulated touch input is not a physical device test.
 
-- [ ] A new Survival run starts at home at night with the current camera. No combat gear, input, companion, distraction or environmental interaction lets Granny kill zombies.
+- [ ] A new Survival run starts at home at night with the current camera. Granny cannot kill zombies before collecting the rooftop case.
+- [ ] Confirm five seconds of preparation, all four slots, escalating stair and wall waves, manual boarding under pressure and the final kill count.
 - [ ] A Walker behind an opaque wall cannot see Granny. Its drawn cone matches detection at corners. Crouching, distance and breaking sight affect awareness predictably.
 - [ ] A bottle draws listeners to its landing point. One growl causes local investigation, not a map-wide chase. A Blind Zombie cannot detect a silent player visually.
 - [ ] A pursuer follows through a doorway and across a neighborhood boundary. It checks a witnessed hiding spot but loses a player who hides unseen.

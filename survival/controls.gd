@@ -11,7 +11,6 @@ var thrower := -1
 var fire_finger := -1
 var fire_held := false
 var fire_pending := false
-var fire_aim := Vector2.ZERO
 var fire: bool:
 	get: return fire_held or fire_finger != -1
 var pointer := Vector2.ZERO

@@ -52,20 +52,49 @@ func play():
 			return
 	check(run.s.contact and run.s.countdown==90,"Reach the beacon on foot")
 	var reached = run.s.time
-	run.act("crouch")
-	check(walk_to(Vector2(-6.95,-83.5)),"Reach cover behind the vent")
+	if not run.s.has("siege"):
+		push_error("Beacon must trigger the siege")
+		quit(1)
+		return
+	var raid = run.s.siege
+	check(walk_to(raid.crate) and raid.armed and raid.ammo.min()>0,"Pick up the four supplies on foot")
+	check(walk_to(run.town.sites.board.p-Vector2(2.7,0)) and run.s.countdown>85 and raid.mobs.is_empty(),
+		"Get ready outside boarding range in five seconds")
+	if game.touch:
+		var finger = InputEventScreenTouch.new()
+		run.ui.rects.fire = Rect2(1110,480,100,100)
+		finger.position = run.ui.rects.fire.get_center()
+		finger.pressed = true
+		game._unhandled_input(finger)
+	else:
+		var click = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = Vector2(640,360)
+		click.pressed = true
+		game._unhandled_input(click)
+	var mouse = InputEventMouseMotion.new()
 	for i in 5401:
 		if run.s.countdown==0:
 			break
-		run.step(DT,Vector2.ZERO,false)
+		if not game.touch:
+			var distance = INF
+			for mob in raid.mobs:
+				var d = run.s.pos.distance_squared_to(mob.p)
+				if mob.climb==1 and d<distance and run.town.clear(run.s.pos,mob.p):
+					mouse.position = game.camera.unproject_position(run.point(mob.p)+Vector3.UP*1.1)
+					distance = d
+			game._unhandled_input(mouse)
+		game._physics_process(DT)
 		if run.panel!="play":
 			break
-	print("Arrival: ",reached," elapsed: ",run.s.time," health ",run.s.health," detected ",run.s.detected)
+	print("Arrival: ",reached," elapsed: ",run.s.time," health ",run.s.health," kills ",raid.kills)
 	check(run.s.countdown==0 and not run.s.won and run.s.health>0,"Survive until the helicopter lands")
-	run.act("crouch")
+	check(raid.kills>60 and not raid.mobs.is_empty(),"Fight sustained waves through landing")
+	run.act("use")
+	check(not run.s.won and run.panel=="play","Cannot board at a distance")
 	check(use("board") and run.s.won and run.panel=="flight","Approach the aircraft and board")
 	check(run.journal.profile.extractions==1 and run.s.distance>80,"Record one stormy crossing")
-	check(game.shots.is_empty() and game.enemies.is_empty(),"No combat")
+	check(game.shots.is_empty() and game.enemies.is_empty(),"No Play combat state")
 	run.act("title")
 	print("On-foot extraction: ", "FAILED" if failed else "OK")
 	quit(int(failed))

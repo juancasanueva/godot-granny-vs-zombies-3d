@@ -11,6 +11,8 @@ var game
 var home
 var town
 var patrol
+var siege = preload("res://survival/siege.gd").new()
+var siege_view
 var stage
 var world: Node3D
 var kit = preload("res://survival/supplies.gd").new()
@@ -36,9 +38,6 @@ var dressing
 
 func setup(owner_game):
 	game = owner_game
-	# Grip includes Granny’s arms. Only its loadout children should disappear.
-	for prop in game.hero.get_node("Body/Chest/Grip").get_children():
-		prop.hide()
 	game.mix.pause(true)
 	storm_seed = game.weather.rng.seed
 	storm_state = game.weather.rng.state
@@ -113,8 +112,30 @@ func _build():
 	message_left = 0.0
 	message = ""
 	source = ""
+	if s.countdown>=0:
+		start_siege(false)
 	game.follow.position = point(s.pos)
 	_render(0.0)
+
+func start_siege(fresh := true):
+	if siege_view or s.countdown<0:
+		return
+	# Pre-siege suspensions could have an active timer anywhere in town.
+	if not s.has("siege"):
+		if not town.ROOF.has_point(s.pos):
+			s.pos = town.sites.beacon.p
+		s.hidden = ""
+		s.refuge = ""
+		s.crouch = false
+		siege.start(s,town)
+	aim_item = ""
+	message_left = 0.0
+	for actor in patrol.visuals.views:
+		actor.root.hide()
+	siege_view = preload("res://survival/siege_view.gd").new()
+	world.add_child(siege_view)
+	siege_view.build(self,fresh)
+	_audio()
 
 func point(p: Vector2):
 	return Vector3(p.x,town.height(p),p.y)
@@ -149,9 +170,16 @@ func show_panel(next):
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if panel=="play" else Input.MOUSE_MODE_VISIBLE
 	if next=="menu":
 		dressing.reset_audio()
+	_audio()
+
+func _audio():
 	var paused = not live() and panel!="flight"
 	game.weather.pause(paused)
 	dressing.pause_audio(paused and panel!="menu",game.muted)
+	if siege_view:
+		siege_view.pause_audio(paused,game.muted)
+		if dressing.score:
+			dressing.score.music.stream_paused = true
 
 func live():
 	return panel in ["play","search"]
@@ -200,6 +228,8 @@ func _continue():
 	show_panel("play")
 
 func leave():
+	if siege_view:
+		siege_view.stop()
 	game.weather.reset(self)
 	game.weather.rng.seed = storm_seed
 	game.weather.rng.state = storm_state
@@ -265,7 +295,7 @@ func act(action: String):
 			game.mix.mute(game.muted,true)
 			if game.muted:
 				game.weather.silence()
-			dressing.pause_audio(not live() and panel!="menu",game.muted)
+			_audio()
 		"outfit":
 			if not journal.cycle_outfit():
 				say("Could not save your outfit")
@@ -354,19 +384,41 @@ func step(dt: float,motion: Vector2,sprint: bool):
 			s.rings.append({p=cue.p,time=s.time,radius=cue.radius,kind=cue.kind})
 	while s.rings and s.time-s.rings.front().time>.78:
 		s.rings.pop_front()
-	patrol.step(s,town,dt)
+	var hit: Vector2
+	if siege_view:
+		var fire = ui.take_fire() and panel=="play" and aim_item==""
+		if fire and game.touch:
+			fire = _touch_aim()
+		hit = siege.step(s,town,dt,fire)
+		s.sounds.clear()
+	else:
+		patrol.step(s,town,dt)
+		hit = patrol.lethal_hit
 	if s.health<=0:
-		fall_direction = Vector3(patrol.lethal_hit.x,0,patrol.lethal_hit.y)
+		fall_direction = Vector3(hit.x,0,hit.y)
 		finish(false)
 		_step_fall(dt)
 		return
 	_render(dt)
+
+func _touch_aim() -> bool:
+	var distance = INF
+	for mob in s.siege.mobs:
+		var d = s.pos.distance_squared_to(mob.p)
+		if mob.climb==1 and d<distance and town.clear(s.pos,mob.p):
+			s.face = s.pos.direction_to(mob.p)
+			distance = d
+	return distance<INF
 
 func finish(won):
 	if panel in ["fall","lost","flight","results"]:
 		return
 	if not journal.record(s):
 		say("Could not save your Survival record")
+	if siege_view:
+		siege_view.stop()
+		if won:
+			siege_view.hide()
 	if won:
 		show_panel("flight")
 		game.sound("fanfare")
@@ -377,6 +429,12 @@ func finish(won):
 		game.sound("hurt")
 
 func _reset_fall():
+	if siege_view:
+		siege_view.stop()
+		siege_view = null
+	# Grip includes Granny’s arms. Only its loadout children should disappear.
+	for prop in game.hero.get_node("Body/Chest/Grip").get_children():
+		prop.hide()
 	down_time = 0.0
 	fall_direction = Vector3.ZERO
 	game.art.reset_granny(game.hero)
@@ -405,12 +463,15 @@ func _render(dt):
 	if panel=="fall":
 		game.art.fall_back(hero,fall_direction,down_time)
 	else:
-		game.art.pose(hero,s.distance*2.35+s.time*1.1,s.stride,0,0)
+		var recoil = maxf(0,1.0-(s.time-s.siege.fired)*9.0) if siege_view else 0.0
+		game.art.pose(hero,s.distance*2.35+s.time*1.1,s.stride,recoil,0)
 		hero.get_node("Body").scale.y = .68 if s.crouch else 1.0
 	game.follow.position = game.follow.position.lerp(hero.position,minf(1,dt*10))
 	var focus = game.follow.position+Vector3.UP*.92
 	game.view_scale = move_toward(game.view_scale,game.target_view_scale,dt*.75)
 	var zoom = game.view_scale
+	if siege_view:
+		zoom += .25*smoothstep(0,1.2,90.-s.countdown)
 	if panel=="fall":
 		# Match Play's knockout framing, retaining Ravenwood's local floor height.
 		var knockout = smoothstep(0,.88,down_time)
@@ -423,8 +484,10 @@ func _render(dt):
 	game.frame_camera(focus,game.NEAR,30.,11.3*zoom,1.25)
 	game.camera.far = maxf(52.,2.4*game.camera.position.distance_to(focus))
 	town.sync(s,game.camera.position,dt)
-	if panel!="fall":
-		patrol.sync(s,town,dt)
 	stage.sync(self,dt)
+	if siege_view:
+		siege_view.sync(self,dt)
+	elif panel!="fall":
+		patrol.sync(s,town,dt)
 	if panel!="fall":
 		dressing.audio(self,dt)

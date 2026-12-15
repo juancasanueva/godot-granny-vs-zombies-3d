@@ -309,9 +309,11 @@ Granny starts unarmed. Move the **mouse** to turn her and aim the flashlight. **
 
 1. **Prepare.** Search the pantry or go straight outside. **Shift** runs, **C** toggles sneaking, **E** uses the nearest object, and **F** toggles a scavenged flashlight. Open amber doors, break sight around corners and hide *before* a zombie sees you enter.
 2. **Call for help.** Open the map with **Tab**. North is up-right on screen. Use the police radio, restart the generator and use the tower console, **or** find the portable radio and radio battery and press **R**. You only need one call.
-3. **Reach Ravenwood General.** Climb the stairs and use the red rooftop beacon. Stay alive for **90 seconds**. The helicopter attracts zombies. Use the vents for cover and press **E** by the aircraft to board. Landing alone doesn't win.
+3. **Reach Ravenwood General.** Climb the hospital stairs and use the red rooftop beacon. This starts the **90-second** rescue countdown. The first **five seconds** are yours: walk up to the marked crate or press **E** beside it to collect all four arcade weapons and ammo.
+4. **Hold off the hordes!** Aim with the mouse, hold **left click** to fire and use **1–4** to switch weapons. On touch, tap a slot and hold **FIRE** to auto-aim. Watch the stairs first, then look for hands gripping the roof edges. Zombies can climb all four walls.
+5. **Board alive.** When the helicopter lands, reach the glowing ring and press **E** or tap **Board**. The horde keeps coming until you board. The results screen shows your rooftop kill count.
 
-**B** opens the bag and pauses the world, unlike searching a container. Eat or drink straight from a container when full. Bind supplies to **1** and **2** for quick use. **Q** selects a distraction. Click to throw a bottle or stone; right-click to cancel. A clock rings after five seconds, and a radio keeps playing until retrieved or drained.
+**B** opens the bag and pauses the world, unlike searching a container. Eat or drink straight from a container when full. Bind supplies to **1** and **2** for quick use before the siege. **Q** selects a distraction. Click to throw a bottle or stone; right-click to cancel. A clock rings after five seconds, and a radio keeps playing until retrieved or drained.
 
 Lose pursuers before entering a **green lantern** refuge. Use the bag to store supplies there. Normal retries restore the entire last checkpoint, or home if you haven't visited a refuge. **Esc → Save & quit** suspends either difficulty for a single resume. Survival records, outfits and discoveries live in the Field Journal, separately from Play and Endless.
 

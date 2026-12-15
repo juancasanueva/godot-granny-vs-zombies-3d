@@ -56,7 +56,9 @@ func supplies():
 	tick(s)
 	check(z.mobs.size()>=2 and z.mobs.all(func(m): return town.STAIRS.has_point(m.p)),
 		"First wave takes the stairs at 85 seconds")
+	var phase = z.mobs[0].phase
 	tick(s,true)
+	check(z.mobs[0].phase!=phase,"Stair attackers animate as they move")
 	var saved = bytes_to_var(var_to_bytes(s))
 	siege.start(saved,town)
 	check(saved==s and not siege.collect(saved),"Restore in-flight combat without restocking or restarting")

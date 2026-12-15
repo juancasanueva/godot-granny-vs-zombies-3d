@@ -81,16 +81,25 @@ func run():
 	visit(r,"beacon")
 	check(r.s.countdown<0 and not r.message.is_empty(),"Early visit explains missing radio")
 	visit(r,"police")
-	check(r.s.contact,"Police radio works without inventory")
+	check(r.s.contact and not r.s.has("siege"),"Radio works without inventory and leaves Granny unarmed")
 	visit(r,"beacon")
-	check(r.s.countdown==90,"One countdown")
+	check(r.s.countdown==90 and r.s.has("siege"),"One countdown and one siege")
+	if failed:
+		quit(1)
+		return
 	r.step(0.1,Vector2.ZERO,false)
 	visit(r,"beacon")
 	check(r.s.countdown<90 and r.s.countdown>89,"Beacon cannot restart")
+	r.s.pos = r.s.siege.crate
+	r.act("use")
+	press(game,KEY_3)
+	var supplies = r.s.siege.duplicate(true)
+	check(supplies.armed and supplies.slot==2 and supplies.mobs.is_empty(),"Take supplies and switch slots before the horde")
 	r.s.enemies[0].state = "chasing"
 	r.s.sounds.append({p=r.s.pos,radius=3.0,kind="search"})
 	press(game,KEY_ESCAPE)
-	check(r.panel=="pause","Pause")
+	r.step(6.,Vector2.ZERO,false)
+	check(r.panel=="pause" and r.s.siege==supplies,"Pause freezes preparation")
 	r.act("save")
 	check(game.mode=="title" and game.hero.get_node("Body/Chest/Grip").get_children().any(func(prop):return prop.visible),"Return to armed title")
 	press(game,KEY_S)
@@ -98,10 +107,28 @@ func run():
 	r.journal = r.journal.get_script().new(prefix)
 	r.act("resume")
 	check(r.s.contact and r.s.countdown>89 and r.s.countdown<90 and r.s.enemies[0].state=="chasing"
-		and not r.s.sounds.is_empty() and r.journal.read_run().is_empty(),"Exact one-use restoration")
+		and r.s.siege==supplies and not r.s.sounds.is_empty() and r.journal.read_run().is_empty(),"Exact one-use restoration")
+	r.s.countdown=84.
+	r.step(.03,Vector2.ZERO,false)
+	game._unhandled_input(click)
+	r.step(.03,Vector2.ZERO,false)
+	var assault = r.s.siege.duplicate(true)
+	check(assault.mobs.size()==2 and assault.shots.size()==1,"Live stair wave and projectile")
+	r.interrupt(true)
+	r.act("title")
+	press(game,KEY_S)
+	r = game.survival
+	r.journal = r.journal.get_script().new(prefix)
+	r.act("resume")
+	check(r.s.siege==assault and not r.ui.fire and not r.siege_view.opening,
+		"Resume mid-wave with no restock, held input or opening strike")
+	# Let the restored Pepper Pop burst against the vent before staging the hit.
+	r.step(.06,Vector2.ZERO,false)
+	check(r.s.siege.shots.is_empty() and not r.s.siege.effects.is_empty(),"Restored shot continues")
 	r.s.health=1.0
 	r.s.hit_at=-5.0
-	r.s.enemies[0].p=r.s.pos-Vector2.RIGHT*.45
+	r.s.siege.mobs[0].p=r.s.pos-Vector2.RIGHT*.45
+	r.s.siege.mobs[0].face=Vector2.RIGHT
 	game.settings.values.shake=true
 	watch_fall(r)
 	check(game.hero.get_node("Body").global_basis.y.x>.9,"Fall away from the lethal hit")
@@ -113,7 +140,9 @@ func run():
 	check(is_equal_approx(game.camera.position.distance_to(game.hero.position),normal_distance)
 		and game.camera.h_offset==0 and game.camera.v_offset==0,
 		"Retry restores the normal view")
-	check(r.s.countdown<0 and not r.s.contact and r.s.pos==r.town.start,"Normal restores the initial snapshot")
+	check(r.s.countdown<0 and not r.s.contact and r.s.pos==r.town.start and not r.s.has("siege")
+		and not game.hero.get_node("Body/Chest/Grip").get_children().any(func(prop):return prop.visible),
+		"Normal restores the initial unarmed snapshot")
 	for id in r.town.sites:
 		if r.town.sites[id].kind=="safe":
 			r.s.enemies[0].state = "chasing"

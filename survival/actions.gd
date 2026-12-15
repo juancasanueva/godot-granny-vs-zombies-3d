@@ -37,6 +37,12 @@ func target(r) -> Dictionary:
 		return {id=s.hidden,kind="leave",title="Step out"}
 	var best = {}
 	var distance := 2.15
+	if s.has("siege"):
+		if not s.siege.armed and s.pos.distance_to(s.siege.crate)<=1.5:
+			return {id="crate",kind="crate",title="Take supplies"}
+		var pad = r.town.sites.board.p
+		if s.countdown==0 and s.pos.distance_to(pad)<distance and r.town.clear(s.pos,pad):
+			return {id="board",kind="board",title="Board"}
 	for id in s.drops:
 		var drop = s.drops[id]
 		var d = s.pos.distance_to(drop.p)
@@ -182,6 +188,9 @@ func _use(r,t):
 		return
 	var s = r.s
 	match t.kind:
+		"crate":
+			if r.siege.collect(s):
+				r.game.sound("unbox")
 		"leave":
 			s.refuge = ""
 			s.hidden = ""
@@ -226,6 +235,8 @@ func _use(r,t):
 			r.game.sound("ready")
 		_:
 			r.say(r.kit.rescue(s,t.kind))
+			if t.kind=="beacon" and s.countdown>=0 and not s.has("siege"):
+				r.start_siege()
 			if s.won:
 				r.finish(true)
 			elif s.contact:
@@ -246,6 +257,9 @@ func walk(r,dt,motion,sprint):
 	s.running = sprint and not s.exhausted and not s.crouch and not motion.is_zero_approx()
 	var speed = 6.4 if s.running else (2.0 if s.crouch else 4.0)
 	var at = r.town.move(s.pos,motion.limit_length()*dt*speed,s)
+	if s.has("siege"):
+		# The incoming horde owns the stairwell until extraction.
+		at.y = minf(at.y,r.town.ROOF.end.y-.05)
 	if r.town.car_hit!=null:
 		_car_alarm(r,r.town.car_hit)
 	var travel = at.distance_to(s.pos)
@@ -274,7 +288,7 @@ func walk(r,dt,motion,sprint):
 func environment(r,dt):
 	var s = r.s
 	var zone = r.town.zone(s.pos)
-	if s.time>=s.alarm_at:
+	if not s.has("siege") and s.time>=s.alarm_at:
 		# Congregate existing patrols at a fixed sound source, never at the player.
 		s.alarm_at += 74.0+posmod(s.run_seed+int(s.time),37)
 		var car = r.town.sites.get("car_"+zone)
