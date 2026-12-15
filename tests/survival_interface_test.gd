@@ -27,6 +27,12 @@ class Sample:
 	extends "res://hud.gd"
 	var render: Callable
 	var captions = []
+	var health_layers = []
+
+	func pill(rect,color,radius):
+		if rect.position == Vector2(68,35) and rect.size.y == 26:
+			health_layers.append([rect.size,color])
+		super.pill(rect,color,radius)
 
 	func label(text,pos,px,tint := PAPER,border := 4,face = font):
 		captions.append(text)
@@ -123,8 +129,20 @@ func _initialize():
 		for safe in [Rect2(64,20,1332,654),Rect2(0,0,1220,720),Rect2(0,0,720,1180),Rect2(0,0,1280,720)]:
 			r.game.touch = {safe=safe} if safe.size.x != 1280 else null
 			h.size = safe.end
+			for hp in [100.0,30.5,30.0,0.0]:
+				r.s.health = hp
+				h.health_layers.clear()
+				ui.draw(h,r)
+				var expected = [[Vector2(241,26),Color("62221e")]]
+				if hp > 0:
+					expected.append([Vector2(241.0*hp/100.0,26),h.RED if hp <= 30 else Color("6ab534")])
+				check(h.health_layers == expected,"Play health bar at %s HP" % hp)
+			r.s.health = 100.0
 			h.captions.clear()
 			ui.draw(h,r)
+			check("Health  100" not in h.captions and "Hunger  100" in h.captions
+				and "Thirst  100" in h.captions and "Stamina  100" in h.captions,
+				"Only the old health meter is replaced")
 			check(h.captions.has("Light" if r.game.touch else "F  Light") and not "%" in " ".join(h.captions),
 				"Show a flashlight toggle instead of a charge percentage")
 			if r.game.touch:

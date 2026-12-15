@@ -132,12 +132,18 @@ func use_button(r,box):
 func clock(seconds):
 	return "%02d:%02d" % [floori(seconds/60.0),int(seconds)%60]
 
-func _meters(s):
-	var width = (138 if touch else 168) if tall else 135
-	var stats = [["health",RED],["hunger",AMBER],["thirst",SKY],["stamina",TEAL]]
-	var x = (canvas.x-4*width)/2 if tall else 15
-	h.pill(Rect2(x,14,4*width,58),DEEP,14)
-	for i in 4:
+func _meters(s) -> float:
+	var stats = [["hunger",AMBER],["thirst",SKY],["stamina",TEAL]]
+	var width = 96 if canvas.x < 900 else 135
+	var meters_width = stats.size()*width
+	# Play's heart and bar end at x=256. Leave a gap before the other meters.
+	var health_width = 267
+	var x = (canvas.x-health_width-meters_width)/2 if tall else 0
+	h.health_bar(s.health,100.0,origin+Vector2(x,0)*scale,scale)
+	h.draw_set_transform(origin,0,Vector2.ONE*scale)
+	x += health_width
+	h.pill(Rect2(x,14,meters_width,58),DEEP,14)
+	for i in stats.size():
 		var id = stats[i][0]
 		var value = ceili(s[id])
 		var hue = stats[i][1]
@@ -146,6 +152,7 @@ func _meters(s):
 		h.pill(Rect2(left,Vector2(width-20,8)),TILE,4)
 		if value:
 			h.pill(Rect2(left,Vector2((width-20)*value/100.0,8)),hue,4)
+	return x+meters_width
 
 func joystick(bottom):
 	var area = Rect2(24,bottom-196,196,196)
@@ -156,7 +163,7 @@ func joystick(bottom):
 
 func _play(r):
 	var s = r.s
-	_meters(s)
+	var meters_end = _meters(s)
 	var cx = canvas.x/2
 	var right = canvas.x-16
 	var bottom = canvas.y-15
@@ -175,7 +182,7 @@ func _play(r):
 	for i in actions.size():
 		button(actions[i],shortcut(hints[i],names[i]),Rect2(group+i*stride,y,stride-8,58),AMBER if actions[i]=="light" and s.lit else TILE,17)
 	if not tall:
-		text(clock(s.time),Vector2((group+555)/2,42),22,WHITE,group-575)
+		text(clock(s.time),Vector2((group+meters_end)/2,42),22,WHITE,group-meters_end-20)
 	var mid = 166 if tall else 95
 	if s.has("siege"):
 		siege.status(self,r,Vector2(cx,mid))

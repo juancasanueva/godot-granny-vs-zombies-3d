@@ -328,15 +328,17 @@ func boss_bar(boss):
 		label("STUNNED!",Vector2(0,78),22,LIME,5,heavy)
 	draw_set_transform(Vector2.ZERO)
 
-func status():
-	draw_set_transform(safe.position+Vector2(5,2),0,Vector2.ONE*0.79)
+# Leave the status transform active for Play's score directly below the heart.
+func health_bar(current, maximum, origin, zoom := 1.0):
+	draw_set_transform(origin+Vector2(5,2)*zoom,0,Vector2.ONE*0.79*zoom)
 	var left = Vector2(54,48)
 	pill(Rect2(41,30,277,37),INK,4)
 	pill(Rect2(68,35,241,26),Color("62221e"),3)
-	if game.health > 0:
-		var w = 241.0*game.health/game.max_health
-		pill(Rect2(68,35,w,26),Color("6ab534") if game.health>30 else RED,3)
-		pill(Rect2(69,36,w-1,8),Color("75ffffa5"),2)
+	if current > 0:
+		var w = 241.0*current/maximum
+		pill(Rect2(68,35,w,26),Color("6ab534") if current>30 else RED,3)
+		if w > 1:
+			pill(Rect2(69,36,w-1,8),Color("75ffffa5"),2)
 	for i in range(1,5):
 		draw_line(Vector2(68+48*i,35),Vector2(68+48*i,61),Color("751f1c32"),2)
 	var heart := PackedVector2Array()
@@ -347,6 +349,9 @@ func status():
 	heart.append(heart[0])
 	draw_polyline(heart,INK,5,true)
 	draw_circle(left+Vector2(-12,-9),4,Color("ffbbaf"))
+
+func status():
+	health_bar(game.health,game.max_health,safe.position)
 	star(Vector2(54,100),17,INK,5)
 	star(Vector2(54,100),13,GOLD,5)
 	label("%06d" % game.score,Vector2(137,99),29,GOLD)
