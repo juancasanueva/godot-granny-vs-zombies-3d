@@ -1,0 +1,272 @@
+extends SceneTree
+
+const Patrol = preload("res://survival/patrol.gd")
+var patrol = Patrol.new()
+var failed := false
+var town
+var s
+var walker
+var rendered := false
+
+class Street:
+	var spawns = [Vector2.ZERO]
+	var wall := false
+	var corner := false
+	var sites = {"exit":{kind="door", center=Vector2(2,0), rect=Rect2(1.9,-1,0.2,2)}}
+
+	func ray(a, b):
+		if wall and (a.x - 2) * (b.x - 2) < 0:
+			var hit = a.lerp(b, (2 - a.x) / (b.x - a.x))
+			if not corner or hit.y >= 0:
+				return hit
+		return b
+
+	func clear(a, b):
+		return ray(a,b) == b
+
+	func passable(a,b):
+		return clear(a,b)
+
+	func apply(doors):
+		wall = doors.exit != 1
+
+	func move(a, delta):
+		return a + delta if clear(a,a+delta) else a
+
+	func path(a, b):
+		if corner and not clear(a,b):
+			return PackedVector2Array([Vector2(2,-1),b])
+		return PackedVector2Array([b] if clear(a,b) else [])
+
+	func height(_point):
+		return 0.0
+
+func check(ok, rule):
+	if not ok:
+		failed = true
+		push_error(rule)
+
+func start(distance := 4.0, extra := []):
+	town = Street.new()
+	town.spawns.append_array(extra)
+	s = {pos=Vector2(distance,0), hard=false, run_seed=123, time=0.0, health=100.0,
+		hidden="", refuge="", crouch=false, running=false, lit=false, dark=false, sounds=[],
+		enemies=[], detected=0, avoided=0, discovered={}, doors={exit=1}, growl=-10.0}
+	patrol.setup(s,town)
+	walker = s.enemies.front()
+	walker.face = Vector2.RIGHT
+
+func advance(seconds):
+	for i in roundi(seconds * 20):
+		s.time += 0.05
+		patrol.step(s,town,0.05)
+
+func sight():
+	start()
+	check(walker.kind == "Walker", "The first street teaches one Walker")
+	town.wall = true
+	s.lit = true
+	advance(0.5)
+	check(walker.awareness == 0 and not patrol.active(s), "Solid walls block even a lit flashlight")
+	town.wall = false
+	s.lit = false
+	advance(0.3)
+	var partial = walker.awareness
+	town.wall = true
+	advance(0.2)
+	check(partial > 0 and partial == walker.awareness, "A glimpse is remembered briefly")
+	advance(1.5)
+	check(walker.awareness == 0, "Partial awareness decays out of sight")
+	for rule in ["crouch", "running", "lit", "hard", "distance"]:
+		start(8.0 if rule == "distance" else 4.0)
+		if rule != "distance":
+			s[rule] = true
+		advance(0.3)
+		check(walker.awareness < partial if rule in ["distance", "crouch"] else walker.awareness > partial, rule)
+	start(8.0)
+	s.dark = true
+	advance(0.3)
+	check(walker.awareness == 0, "Local darkness shortens range")
+	start(-4)
+	advance(0.5)
+	s.pos = Vector2(-11,0)
+	advance(0.1)
+	check(s.avoided == 1 and s.detected == 0, "A quiet close pass rewards stealth without requiring detection")
+
+func hearing():
+	start()
+	town.wall = true
+	s.sounds.append({p=s.pos,radius=5.0,kind="door"})
+	advance(0.1)
+	check(walker.heard < 0, "A closed door muffles distant noise")
+	start(-8.0, [Vector2(0,12),Vector2(0,24)])
+	var listener = s.enemies[1]
+	listener.kind = "Walker"
+	s.enemies[2].kind = "Walker"
+	s.sounds.append({p=Vector2(4,0),radius=8.0,kind="bottle"})
+	advance(0.7)
+	check(walker.state == "investigating" and walker.goal == Vector2(4,0) and walker.p.x > 0, "Inspect bottle landing")
+	check(s.sounds.is_empty() and s.detected == 0, "Hearing is not confirmation")
+	s.pos = Vector2(4,0)
+	advance(2)
+	check(s.detected == 1 and listener.state == "investigating", "First confirmation attracts a neighbor")
+	check(s.enemies[2].state == "patrol", "The neighbor did not relay the alert")
+	var growl = s.growl
+	s.pos = Vector2(1,0)
+	town.wall = true
+	advance(0.3)
+	check(walker.state == "searching", "Temporary sight break")
+	town.wall = false
+	s.pos = Vector2(4,0)
+	advance(0.4)
+	check(s.detected == 1 and s.growl == growl, "Reacquisition does not repeat the growl")
+	start()
+	walker.kind = "Blind Zombie"
+	advance(1.5)
+	check(walker.awareness == 0 and s.detected == 0, "Silent player stays undetected by Blind")
+	s.sounds.append({p=Vector2(5,0),radius=3.0,kind="glass"})
+	advance(0.8)
+	check(walker.state == "investigating", "Blind has excellent hearing")
+	s.pos = walker.p
+	advance(0.3)
+	check(s.detected == 1 and s.health > 60 and s.health < 100, "Contact confirms once with a damage grace period")
+	s.refuge = "haven"
+	var health = s.health
+	advance(2)
+	check(health == s.health, "A secure refuge prevents contact damage")
+	start(-4.0)
+	walker.kind = "Sleeper"
+	walker.awake = false
+	s.sounds.append({p=Vector2(3,0),radius=2.0,kind="alarm"})
+	var frozen = s.duplicate(true)
+	patrol.step(s,town,0.0)
+	check(s == frozen, "Paused perception consumes neither sounds nor timers")
+	advance(0.4)
+	check(walker.awake and walker.wake > s.time and walker.p == Vector2.ZERO, "Sleepers telegraph waking up before moving")
+	advance(0.6)
+	check(walker.p.x > 0, "Sleeper investigates after waking")
+	start(11)
+	walker.kind = "Watcher"
+	advance(0.4)
+	check(walker.awareness > 0, "Watcher can spot Granny beyond a Walker's normal range")
+	start(4)
+	walker.kind = "Screamer"
+	advance(1.3)
+	check(s.scream == s.growl and s.scream > 0,"Screamer has its own warning sound cue")
+
+func pursuit():
+	start(7)
+	advance(1.8)
+	check(patrol.active(s) and walker.state == "chasing", "Sight confirmed")
+	var last = s.pos
+	s.pos = Vector2(5,2)
+	town.wall = true
+	s.hidden = "bed"
+	advance(0.2)
+	check(walker.state == "searching" and walker.goal == last, "Search last seen point, not unseen hiding place")
+	advance(13)
+	check(not patrol.active(s) and s.hidden == "bed" and s.avoided == 1, "Lose an active search by hiding unseen")
+	s.hidden = ""
+	s.pos = walker.p + Vector2(3,0)
+	walker.face = Vector2.RIGHT
+	town.wall = false
+	advance(1.3)
+	s.pos = Vector2(40,0)
+	advance(14)
+	check(s.avoided == 1, "The same zombie cannot be farmed")
+	start(6)
+	advance(1.5)
+	town.wall = true
+	town.corner = true
+	town.sites.clear()
+	s.hidden = "hedge"
+	advance(0.2)
+	var snapshot = var_to_bytes(s)
+	advance(1.4)
+	check(walker.p.x > 2 and s.hidden == "hedge", "Follow a bent route without discovering an unseen hiding spot")
+	var expected = s
+	s = bytes_to_var(snapshot)
+	advance(1.4)
+	check(s == expected, "Suspension keeps the same evidence, route and timer")
+	start(5)
+	advance(1.5)
+	s.hidden = "wardrobe"
+	advance(0.05)
+	check(s.hidden != "" and walker.state == "searching", "A witnessed hide triggers a visit, not remote damage")
+	advance(3)
+	check(s.hidden == "" and s.health < 100, "Witness inspects the wardrobe and discovers Granny")
+	start(.24)
+	advance(.05)
+	check(walker.sight, "Walker is already beside the hedge")
+	s.hidden = "hedge"
+	advance(.1)
+	check(s.hidden == "" and walker.confirmed, "A witness already at the hideout flushes Granny")
+	start(6)
+	advance(1.5)
+	s.doors.exit = 3
+	town.apply(s.doors)
+	advance(7)
+	check(s.doors.exit == 1 and walker.p.x > 2, "A barricade delays but does not stop pursuit")
+	for i in 100:
+		s.pos += Vector2(0.24,0)
+		advance(0.1)
+	check(walker.p.x > 26 and patrol.active(s), "Cross a district boundary without dropping the chase")
+
+func rendering():
+	var street := []
+	for i in 25:
+		street.append(Vector2(8+i*0.4,0))
+	start(1.5,street)
+	check(s.enemies.size() == 14,"Normal uses the smaller population")
+	var hard = s.duplicate(true)
+	hard.hard = true
+	hard.enemies.clear()
+	patrol.setup(hard,town)
+	check(hard.enemies.size() == 22,"Hardcore sends more patrols")
+	town.wall = true
+	var scene := Node3D.new()
+	root.add_child(scene)
+	patrol.build(scene,preload("res://cast.gd").new(),s)
+	advance(0.15)
+	patrol.sync(s,town,0.1)
+	var view = patrol.visuals.views.front()
+	check(view.root.visible and view.cone.visible and view.meter.visible, "Render nearby visible threats and meters")
+	check(not patrol.visuals.views[3].root.visible and not s.discovered.has("Blind Zombie"), "No enemy markers through walls")
+	var vertices = view.cone.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var furthest := 0.0
+	for point in vertices:
+		furthest = maxf(furthest,point.x)
+	check(absf(furthest-2.0) < 0.02, "The drawn cone stops at the physical wall")
+	town.corner = true
+	patrol.sync(s,town,0.1)
+	var seen_past_corner := false
+	var bleed := false
+	vertices = view.cone.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for i in range(0,vertices.size(),3):
+		var center = (vertices[i]+vertices[i+1]+vertices[i+2])/3
+		seen_past_corner = seen_past_corner or (center.x > 4 and center.z < -1)
+		bleed = bleed or (center.x > 2.02 and center.z > 0.02)
+	check(seen_past_corner and not bleed,"The cone reaches past cover only on the clear side")
+	s.pos = Vector2(4,0.2)
+	var before = walker.awareness
+	advance(0.1)
+	check(walker.awareness == before, "Hidden side of a corner blocks awareness")
+	s.pos.y = -0.2
+	advance(0.1)
+	check(walker.awareness > before, "Visible side of the same corner raises awareness")
+	town.wall = false
+	patrol.sync(s,town,0.1)
+	check(patrol.visuals.views[3].root.visible and not patrol.visuals.views[3].cone.visible, "Blind has no cone")
+	check(patrol.visuals.views[8].icon.text == "Zz", "Visual wake-up state without audio")
+	check(bytes_to_var(var_to_bytes(s)) == s, "Patrol snapshots do not retain scene references")
+	scene.free()
+	rendered = true
+
+func _initialize():
+	sight()
+	hearing()
+	pursuit()
+	rendering()
+	check(rendered, "Completed scene checks")
+	print("Survival patrol: ", "FAILED" if failed else "passed")
+	quit(1 if failed else 0)
