@@ -12,6 +12,7 @@ const TYPES = {
 const ROSTER = ["Walker","Runner","Walker","Blind Zombie","Walker","Watcher","Walker","Screamer","Sleeper"]
 const CONTACT = 0.88
 const SEARCH_SECONDS = 12.0
+const RUSH_SPEED = 1.45
 var visuals
 var lethal_hit := Vector2.ZERO
 
@@ -65,18 +66,37 @@ func step(s, town, dt):
 			if not e.confirmed and not e.sight:
 				_listen(s,town,e,sound)
 
+func _rushing(town,e) -> bool:
+	# Only an alarm starts pursuit on the hearing tick. A bottle can land here too.
+	return e.state=="investigating" and e.turn==e.heard and town.cars.has(e.goal)
+
 func _listen(s, town, e, sound):
+	var alarm: bool = sound.kind=="alarm"
+	if not alarm and _rushing(town,e):
+		return
 	var hearing: float = TYPES[e.kind].ear
 	var radius: float = sound.radius * (minf(hearing,1.0) if sound.kind == "growl" else hearing)
 	var distance: float = e.p.distance_to(sound.p)
-	if distance > radius or (distance > radius*0.42 and not town.clear(e.p,sound.p)):
+	if distance > radius:
 		return
+	if distance > radius*0.42:
+		var source: Vector2 = sound.p
+		if alarm and town.cars.has(source):
+			# Test walls to the nearest side, not through the vehicle itself.
+			var body: Rect2 = town.cars[source].grow(.01)
+			source = e.p.max(body.position).min(body.end)
+		if not town.clear(e.p,source):
+			return
 	_wake(s,e)
-	if e.state not in ["suspicious","investigating"]:
+	if alarm:
+		e.turn = s.time
+	elif e.state not in ["suspicious","investigating"]:
 		e.turn = s.time + 0.33
 	e.state = "suspicious" if s.time < e.turn else "investigating"
 	e.heard = s.time
 	e.expires = s.time + SEARCH_SECONDS
+	if alarm:
+		e.expires += distance / (TYPES[e.kind].speed * RUSH_SPEED)
 	_target(e,sound.p)
 
 func _wake(s, e):
@@ -120,7 +140,12 @@ func _update(s, town, e, dt, alerts):
 	if contact and (witnessed or inspecting):
 		s.hidden = ""
 	e.sight = in_view and s.hidden == ""
-	if e.sight or witnessed or (contact and s.hidden == ""):
+	var spotted: bool = e.sight or witnessed or (contact and s.hidden == "")
+	if e.hide == "" and (not spotted or not e.confirmed):
+		for sound in s.sounds:
+			if not spotted or sound.kind=="alarm":
+				_listen(s,town,e,sound)
+	if spotted:
 		_wake(s,e)
 		e.seen = s.time
 		var rate := 0.30 if s.crouch else (1.3 if s.running else 0.74)
@@ -133,7 +158,7 @@ func _update(s, town, e, dt, alerts):
 				s.hit_at = s.time
 				if s.health==0:
 					lethal_hit = offset.normalized()
-		else:
+		elif not _rushing(town,e):
 			e.state = "suspicious"
 			e.expires = s.time
 			e.face = offset.normalized()
@@ -145,9 +170,6 @@ func _update(s, town, e, dt, alerts):
 			e.state = "searching"
 		if s.time > e.seen + 0.45:
 			e.awareness = maxf(0,e.awareness - dt * 0.6)
-		if e.hide == "":
-			for sound in s.sounds:
-				_listen(s,town,e,sound)
 		if e.state == "suspicious" and s.time >= e.turn and e.heard > e.seen:
 			e.state = "investigating"
 		if e.state != "patrol" and s.time >= e.expires and e.awareness == 0:
@@ -166,7 +188,8 @@ func _update(s, town, e, dt, alerts):
 	if not e.awake or e.wake > s.time:
 		return
 	_move(s,town,e,dt)
-	e.phase += dt * (7.5 if e.moving else 2.3)
+	var pace := RUSH_SPEED if _rushing(town,e) else 1.0
+	e.phase += dt * (7.5*pace if e.moving else 2.3)
 
 func _avoid(s,e):
 	e.passed = false
@@ -189,6 +212,8 @@ func _move(s,town,e,dt):
 			e.face = e.face.rotated(2.2)
 			_target(e,town.move(e.home,e.face*3.2))
 		else:
+			if _rushing(town,e):
+				e.expires = s.time + SEARCH_SECONDS
 			e.state = "searching"
 			e.hide = ""
 			e.face = e.face.rotated(dt * 1.5)
@@ -197,7 +222,9 @@ func _move(s,town,e,dt):
 			e.turn = s.time + 2.6
 			_target(e,town.move(e.goal,e.face.rotated(1.15)*2.1))
 	var speed: float = TYPES[e.kind].speed
-	if e.state != "chasing":
+	if _rushing(town,e):
+		speed *= RUSH_SPEED
+	elif e.state != "chasing":
 		speed *= 0.42 if e.state == "patrol" else 0.73
 	var next: Vector2 = e.goal
 	if town.passable(e.p,e.goal):

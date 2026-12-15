@@ -10,6 +10,7 @@ var scream: AudioStreamPlayer
 var pulse: AudioStreamPlayer
 var radio: AudioStreamPlayer
 var alarm: AudioStreamPlayer
+var siren: AudioStreamPlayer
 var pressure := 0.0
 var quiet := false
 
@@ -32,12 +33,13 @@ func setup(game):
 	pulse = _voice(_heartbeat(),buses.music,-80)
 	radio = _voice(_signal(true),buses.effects,-12)
 	alarm = _voice(_signal(false),buses.effects,-8)
+	siren = _voice(_siren(),buses.effects,-8)
 	for layer in [music,wind,pulse]:
 		layer.play()
 	pause_audio(false,game.muted)
 
 func reset_audio():
-	for cue in [growl,scream,rotor,radio,alarm]:
+	for cue in [growl,scream,rotor,radio,alarm,siren]:
 		cue.stop()
 	pressure = 0.0
 	pulse.volume_db = -80
@@ -86,7 +88,7 @@ func _diversions(s):
 			continue
 		var distance: float = cue.p.distance_to(s.pos)
 		if distance <= cue.radius:
-			var voice = radio if cue.kind=="Radio" else alarm
+			var voice = {"Radio":radio,"Alarm clock":alarm,"alarm":siren}[cue.kind]
 			voice.volume_db = -6.0-distance*1.35
 			voice.play()
 	if radio.playing:
@@ -150,6 +152,18 @@ func _signal(distress: bool):
 	else:
 		for i in 7:
 			_note(samples,i*.13,.5,1190 if i%2 else 1480,.56,true)
+	var clip = _loop(samples)
+	clip.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return clip
+
+func _siren():
+	var samples := PackedFloat32Array()
+	samples.resize(3*RATE)
+	for i in samples.size():
+		var t := fmod(float(i)/RATE,.5)
+		var phase := TAU*(650*t + 710*t*t)
+		var envelope := minf(1,80*t)*(1-smoothstep(.35,.44,t))
+		samples[i] = envelope*(.42*sin(phase)+.12*sin(2*phase))
 	var clip = _loop(samples)
 	clip.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	return clip

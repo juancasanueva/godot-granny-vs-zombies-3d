@@ -14,6 +14,9 @@ var _grid := AStarGrid2D.new()
 var _buckets := {}
 var _doors := {}
 var _view
+var cars := {}
+var car_hit
+var _contact := Rect2()
 
 func generate(seed_value: int):
 	_grid.region = Rect2i(Vector2i(bounds.position / CELL), Vector2i(bounds.size / CELL))
@@ -30,6 +33,11 @@ func generate(seed_value: int):
 		apply(unlocked)
 		if _valid():
 			apply(initial_doors)
+			cars.clear()
+			_contact = Rect2()
+			for prop in props:
+				if prop.kind=="alarm":
+					cars[sites[prop.id].p] = prop.rect
 			return
 	push_error("Ravenwood fallback layout is unreachable")
 
@@ -211,13 +219,25 @@ func move(p: Vector2, delta: Vector2, player = null) -> Vector2:
 	# Substeps are shorter than the thinnest padded obstacle, including on a hitch.
 	var steps := maxi(1, ceili(delta.length()/MOVE_STEP))
 	var step := delta / steps
+	if player!=null:
+		car_hit = null
+		# A blocked step can stop just short of the body. Rearm only after separation.
+		if not _contact.grow(RADIUS+MOVE_STEP).has_point(p):
+			_contact = Rect2()
 	for i in steps:
 		var next := p + step
 		if player!=null and not walkable(next):
 			next = _push_gate(player,next,step)
 		if walkable(next):
 			p = next
-		elif walkable(Vector2(next.x,p.y)):
+			continue
+		if player!=null and _contact==Rect2():
+			for point in cars:
+				if cars[point].grow(RADIUS).has_point(next):
+					_contact = cars[point]
+					car_hit = point
+					break
+		if walkable(Vector2(next.x,p.y)):
 			p.x = next.x
 		elif walkable(Vector2(p.x,next.y)):
 			p.y = next.y

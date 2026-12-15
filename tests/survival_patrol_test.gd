@@ -11,6 +11,7 @@ var rendered := false
 class Street:
 	var spawns = [Vector2.ZERO]
 	var roadblocks = {}
+	var cars = {}
 	var wall := false
 	var corner := false
 	var sites = {"exit":{kind="door", center=Vector2(2,0), rect=Rect2(1.9,-1,0.2,2)}}

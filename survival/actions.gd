@@ -215,9 +215,8 @@ func _use(r,t):
 			r.game.sound("slurp")
 			r.say("Thirst quenched")
 		"alarm":
-			_noise(s,r.town.sites[t.id].p,40.0,"alarm")
+			_car_alarm(r,r.town.sites[t.id].p,"Alarm! Move away")
 			r.game.sound("bell")
-			r.say("Alarm! Move away")
 		"stairs": r.say("Walk north up the stairs")
 		"story":
 			s.stories[t.id] = true
@@ -236,6 +235,10 @@ func _noise(s,p,radius,kind):
 	if radius>0:
 		s.sounds.append({p=p,radius=radius,kind=kind})
 
+func _car_alarm(r,p,message="Car alarm  •  Watch for a crowd"):
+	_noise(r.s,p,40.0,"alarm")
+	r.say(message)
+
 func walk(r,dt,motion,sprint):
 	var s = r.s
 	if s.hidden!="" or s.refuge!="":
@@ -243,6 +246,8 @@ func walk(r,dt,motion,sprint):
 	s.running = sprint and not s.exhausted and not s.crouch and not motion.is_zero_approx()
 	var speed = 6.4 if s.running else (2.0 if s.crouch else 4.0)
 	var at = r.town.move(s.pos,motion.limit_length()*dt*speed,s)
+	if r.town.car_hit!=null:
+		_car_alarm(r,r.town.car_hit)
 	var travel = at.distance_to(s.pos)
 	s.stride = move_toward(s.stride,1.0 if travel>0 else 0.0,dt*9)
 	if travel==0:
@@ -274,8 +279,7 @@ func environment(r,dt):
 		s.alarm_at += 74.0+posmod(s.run_seed+int(s.time),37)
 		var car = r.town.sites.get("car_"+zone)
 		if car and s.refuge=="":
-			_noise(s,car.p,40.0,"alarm")
-			r.say("Car alarm  •  Watch for a crowd")
+			_car_alarm(r,car.p)
 	var light = r.town.room(s.pos)+"_light"
 	s.dark = not s.lights.get(light,false) and (r.town.inside(s.pos) or
 		(s.outage and zone not in ["Hospital","Police station"] and not ("restore" in s.stories and zone=="Park")))
