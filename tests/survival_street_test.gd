@@ -16,6 +16,9 @@ func run():
 	game.set_physics_process(false)
 	game._enter_survival()
 	var r = game.survival
+	# The checkpoint test records a death. Never write it to the player's journal.
+	var prefix = "user://street_test_%s_%s" % [OS.get_process_id(),Time.get_ticks_usec()]
+	r.journal = r.journal.get_script().new(prefix)
 	r.begin(false,13)
 	r.act("continue")
 	var s = r.s
@@ -86,8 +89,10 @@ func run():
 	r.act("use")
 	s.health = 0.0
 	r.step(.05,Vector2.ZERO,false)
+	check(FileAccess.file_exists(prefix+".profile"),"Death records the isolated test profile")
 	r.act("retry")
 	check(r.s.refuge=="safe_0" and r.s.outage and game.weather.power_cut,"A checkpoint preserves a local blackout")
 	r.act("title")
+	DirAccess.remove_absolute(prefix+".profile")
 	print("Ravenwood street: ", "FAILED" if failed else "OK")
 	quit(int(failed))
