@@ -8,6 +8,8 @@ uniform bool cross_town;
 uniform bool urban;
 uniform bool parking;
 uniform bool station;
+uniform bool mall;
+uniform vec2 garage;
 uniform vec4 subways;
 uniform vec3 cutaway;
 uniform vec4 park_a;
@@ -55,6 +57,13 @@ vec2 passage(vec2 p) {
 	return abs(a.y)<abs(b.y) ? abs(a) : abs(b);
 }
 
+// Match MallParking.depth: a west ramp, P1 and opposing east escalators.
+float garage_depth(vec2 p) {
+	float span = p.x >= -9. && p.x <= 6. ? 7.5 : 3.2;
+	float ramp = min((p.x+16.)/7.,(15.-p.x)/9.);
+	return 3.2*clamp(ramp,0.,1.)*step(abs(p.y),span);
+}
+
 void vertex() {
 	// Stretch only the outer grass apron, not the playable streets or curbs.
 	if (half_size.x > 0. && !parking) {
@@ -65,6 +74,9 @@ void vertex() {
 	if (half_size.x > 0.) {
 		vec3 d = abs(lanes(road));
 		VERTEX.y = 0.124*smoothstep(3.55,3.91,min(d.x,min(d.y,d.z)));
+		if (mall) {
+			VERTEX.y -= garage_depth(road-garage);
+		}
 		if (station) {
 			// Match Railway.depth so feet and shadows follow the ramp.
 			vec2 dsub = passage(road);
@@ -184,6 +196,33 @@ void fragment() {
 			float ridges = step(.3,fract(road.x*5.))*step(.42,fract(sub.y*8.));
 			ALBEDO = mix(ALBEDO,vec3(.98,.56,.052)*(.85+.15*ridges),stripe);
 			ROUGHNESS = mix(.63,.29,wet);
+		}
+	}
+	if (mall) {
+		// Speckled terrazzo, brass joints and a double teal/pink border.
+		vec2 tile = abs(fract(road*.8)-.5);
+		float joint = smoothstep(.474,.497,max(tile.x,tile.y));
+		float checker = mod(dot(floor(road*.8),vec2(1.)),2.);
+		vec3 stone_tile = mix(vec3(.146,.136,.203),vec3(.243,.244,.315),checker*.57);
+		stone_tile *= .83+grain*.14+gravel*.2;
+		float inlay = 1.-smoothstep(.26,.31,abs(dist-3.13));
+		ALBEDO = mix(stone_tile,vec3(.024,.218,.221),inlay)*(1.-.56*joint);
+		ALBEDO = mix(ALBEDO,vec3(.68,.283,.176),1.-smoothstep(.04,.07,abs(dist-3.55)));
+		EMISSION = vec3(.24,.02,.082)*(1.-smoothstep(.02,.05,abs(dist-2.64)));
+		ROUGHNESS = .31+.08*grain;
+		SPECULAR = .54;
+		wet = 0.;
+		float drop = garage_depth(road-garage);
+		if (drop > 0.) {
+			ALBEDO = vec3(.117,.133,.178)*(.74+grain*.4+gravel*.14);
+			EMISSION = vec3(0.);
+			ROUGHNESS = .71;
+		}
+		vec2 rel = road-cutaway.xy;
+		if (cutaway.z>0. && dot(rel,vec2(.643,.766))>0.
+			&& abs(dot(rel,vec2(.766,-.643)))<1.6 && length(rel)<cutaway.z
+			&& drop < .5 && mod(FRAGCOORD.x+FRAGCOORD.y*2.,4.)>0.5) {
+			discard;
 		}
 	}
 	// Distort the reflected scene a little at the water's edge and on impact.
