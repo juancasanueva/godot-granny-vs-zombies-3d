@@ -314,6 +314,10 @@ Granny starts unarmed. Move the **mouse** to turn her and aim the flashlight. **
 4. **Hold off the hordes!** As in Play, aim with the mouse and hold **left click** to fire, or hold **Space** to auto-aim and fire. Use **1–4** or click a weapon icon to switch. On touch, move with the left stick, aim and fire with the right stick, or hold **AUTO**. Tap an icon to switch. Watch the stairs first, then look for hands gripping the roof edges. Zombies can climb all four walls.
 5. **Board alive.** When the helicopter lands, reach the glowing ring and press **E** or tap **Board**. The horde keeps coming until you board. The results screen shows your rooftop kill count.
 
+**Optional side stories.** Press **Tab** or tap **Map** to see all six encounters for this run. Match a gold number on the map to the floating marker in town. Walk up and press **E** or tap the encounter's name to check it off. Complete at least three and escape in the same run to earn **Good neighbor**.
+
+The stranded survivor, missing cat and supply cache each add one water bottle to refuge storage. The substation keeps the park lit during outages. Read the diary and outbreak files for clues.
+
 **B** opens the bag and pauses the world, unlike searching a container. Eat or drink straight from a container when full. Bind supplies to **1** and **2** for quick use before the siege. **Q** selects a distraction. Click to throw a bottle or stone; right-click to cancel. A clock rings after five seconds, and a radio keeps playing until retrieved or drained.
 
 Lose pursuers before entering a **green lantern** refuge. Use the bag to store supplies there. Normal retries restore the entire last checkpoint, or home if you haven't visited a refuge. **Esc → Save & quit** suspends either difficulty for a single resume. Survival records, outfits and discoveries live in the Field Journal, separately from Play and Endless.
