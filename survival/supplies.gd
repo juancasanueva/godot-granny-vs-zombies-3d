@@ -4,7 +4,7 @@ const RESTORES = {
 	"Apple":["hunger",25], "Sandwich":["hunger",45], "Canned food":["hunger",60],
 	"Chocolate":["hunger",20], "Water bottle":["thirst",40], "Juice":["thirst",35],
 	"Soda":["thirst",25], "Bandage":["health",20], "First aid kit":["health",60],
-	"Medicine":["health",35], "Battery":["charge",100],
+	"Medicine":["health",35],
 }
 const DISTRACTIONS = ["Stone","Bottle","Alarm clock","Radio"]
 const PROTECTED = ["Map","Shop key","Portable radio","Radio battery"]
@@ -13,7 +13,8 @@ const EFFECTS = {
 	"Apple":"+25 hunger", "Sandwich":"+45 hunger", "Canned food":"+60 hunger",
 	"Chocolate":"+20 hunger", "Water bottle":"+40 thirst", "Juice":"+35 thirst",
 	"Soda":"+25 thirst", "Bandage":"+20 health", "First aid kit":"+60 health",
-	"Medicine":"+35 health", "Battery":"Recharge flashlight", "Flashlight":"Toggle beam",
+	"Medicine":"+35 health", "Flashlight":"Toggle beam · Unlimited power",
+	"Battery":"No longer needed · Safe to drop",
 	"Map":"Town map", "Shop key":"Unlock shop", "Lockpick":"Open a locked door",
 	"Portable radio":"Call with radio battery", "Radio battery":"Powers portable radio",
 	"Stone":"Throw · 9 m", "Bottle":"Throw · 20 m", "Alarm clock":"Rings in 5 s",
@@ -24,22 +25,23 @@ const STOCK = {
 	"home":["Map","Flashlight","Water bottle","Apple","Bottle"],
 	"shop":["Juice","Canned food","Bottle","Alarm clock"],
 	"farm":["Shop key","Apple","Water bottle","Stone"],
-	"gas":["Soda","Battery","Chocolate"],
-	"school":["School Backpack","Sandwich","Battery"],
+	"gas":["Soda","Chocolate"],
+	"school":["School Backpack","Sandwich"],
 	"police_cache":["Medicine","Radio"],
-	"tower_cache":["Battery","Lockpick"],
+	"tower_cache":["Lockpick"],
 	"downtown":["Alarm clock","Lockpick","Bandage"],
 	"mall":["School Backpack","Canned food","Juice"],
 	"cemetery":["Stone","Bottle"],
 	"forest":["Apple","Stone"],
 	"hospital":["Bandage","First aid kit","Medicine"],
 }
-const EXTRAS = ["Water bottle","Juice","Sandwich","Bandage","Chocolate","Bottle","Battery"]
+const EXTRAS = ["Water bottle","Juice","Sandwich","Bandage","Chocolate","Bottle"]
 
 func setup(s, town):
 	s.merge({
 		health=100.0, hunger=100.0, thirst=100.0, stamina=100.0, exhausted=false,
-		charge=100.0, lit=false, slots=6, bag_name="Granny's Handbag",
+		charge=100.0, # Kept for older save readers; the flashlight no longer uses it.
+		lit=false, slots=6, bag_name="Granny's Handbag",
 		bag={}, stash={}, quick=["",""], loot={}, drops={}, gear={}, collected=0,
 		power=false, contact=false, countdown=-1.0, won=false, drop_id=0, radio_charge=30.0,
 	},true)
@@ -76,9 +78,6 @@ func step(s, dt:float):
 		s.stamina = minf(100,s.stamina + dt * (30 if s.refuge != "" else 10))
 		if s.stamina >= 20:
 			s.exhausted = false
-	if s.lit:
-		s.charge = maxf(0,s.charge - dt * 0.8)
-		s.lit = s.charge > 0
 	if s.countdown > 0:
 		s.countdown = maxf(0,s.countdown - dt)
 	for id in s.drops:
@@ -123,8 +122,6 @@ func take(s, id:String, index:int, direct := false) -> String:
 func _consume(s, item:String) -> bool:
 	if not RESTORES.has(item) or s.health <= 0:
 		return false
-	if item == "Battery" and not s.bag.has("Flashlight"):
-		return false
 	var effect = RESTORES[item]
 	var meter = effect[0]
 	if s[meter] >= 100:
@@ -146,8 +143,6 @@ func use_item(s, item:String) -> String:
 	if not s.bag.has(item):
 		return "Not in the bag."
 	if item == "Flashlight":
-		if s.charge <= 0:
-			return "Find a battery."
 		s.lit = not s.lit
 		return "Flashlight on" if s.lit else "Flashlight off"
 	if item != "Lockpick" and not _consume(s,item):

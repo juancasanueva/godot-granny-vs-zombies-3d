@@ -172,8 +172,6 @@ func _play(r):
 	var hints = ["B","Tab",keys.label("mute"),"F"]
 	var row_width = actions.size()*stride-8
 	var group = cx-row_width/2 if tall else row_end-row_width
-	if s.bag.has("Flashlight"):
-		names[3] = ("Light " if touch else "")+"%d%%" % ceili(s.charge)
 	for i in actions.size():
 		button(actions[i],shortcut(hints[i],names[i]),Rect2(group+i*stride,y,stride-8,58),AMBER if actions[i]=="light" and s.lit else TILE,17)
 	if not tall:

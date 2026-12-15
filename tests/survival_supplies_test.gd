@@ -28,7 +28,7 @@ func escape():
 	s.running = true
 	supplies.step(s,4.0)
 	check(s.health == 100 and s.hunger < 100 and s.thirst < 100 and s.stamina < 100 and
-		s.lit and s.charge < 100,"Sprint, flashlight and needs have separate costs")
+		s.lit,"Sprint and needs still cost resources while the flashlight is on")
 	supplies.distract(s,"Bottle",Vector2(5,-3))
 	check(not s.bag.has("Bottle") and s.sounds.size() == 1 and s.sounds[0].p == Vector2(5,-3),
 		"Bottles are consumed and attract listeners at the landing point")
@@ -61,8 +61,12 @@ func routes():
 			locations[item] = id
 			check(supplies.EFFECTS.has(item),"Missing item hint: " + item)
 	check(s.loot.gas.size() > hard.loot.gas.size(),"Scarcer Hardcore supplies")
+	for run in [s,hard]:
+		for items in run.loot.values():
+			check(not items.has("Battery"),"No spare flashlight batteries in Survival loot")
+	# A flashlight from a depleted older run must still work.
 	s.charge = 0.0
-	s.bag = {"Flashlight":1,"Battery":1,"Radio":1,"Stone":1,"Apple":1,"Bottle":1}
+	s.bag = {"Flashlight":1,"Bandage":1,"Radio":1,"Stone":1,"Apple":1,"Bottle":1}
 	var tower = s.duplicate(true)
 	supplies.rescue(tower,"tower")
 	check(not tower.contact,"The tower needs power")
@@ -79,10 +83,10 @@ func routes():
 			check(id != "shop","Portable route bypasses the lock")
 			supplies.take(run,id,run.loot[id].find(item))
 		check(not run.contact and run.bag == s.bag,"Neither part needs a slot or auto-transmits")
-		supplies.use_item(run,"Battery")
+		supplies.use_item(run,"Flashlight")
 		supplies.distract(run,"Radio",run.pos)
-		check(run.charge == 100 and not run.bag.has("Battery") and run.gear.has("Radio battery"),
-			"Distractions and flashlight never spend rescue gear")
+		check(run.lit and run.gear.has("Radio battery"),
+			"A flat legacy flashlight works without spending rescue gear")
 		supplies.rescue(run,"portable")
 		check(run.contact,"Either order enables the portable route")
 
@@ -149,8 +153,12 @@ func needs():
 	s.bag.Flashlight = 1
 	supplies.use_item(s,"Flashlight")
 	supplies.step(s,290)
-	check(not s.lit and s.charge == 0 and s.health == 100 and is_zero_approx(s.thirst),
-		"Empty battery cuts the light, not health; thirst depletes before injury")
+	check(s.lit and s.health == 100 and is_zero_approx(s.thirst),
+		"The flashlight stays on past its former limit while thirst still depletes")
+	supplies.use_item(s,"Flashlight")
+	check(not s.lit,"The flashlight still switches off manually")
+	supplies.use_item(s,"Flashlight")
+	check(s.lit,"The flashlight can be switched on again without a refill")
 	supplies.step(s,10)
 	check(is_equal_approx(s.health,90) and s.thirst == 0,"Dehydration damages gradually")
 	s.bag.Bandage = 1

@@ -26,6 +26,11 @@ class Run:
 class Sample:
 	extends "res://hud.gd"
 	var render: Callable
+	var captions = []
+
+	func label(text,pos,px,tint := PAPER,border := 4,face = font):
+		captions.append(text)
+		super.label(text,pos,px,tint,border,face)
 
 	func _process(_dt):
 		pass
@@ -100,10 +105,15 @@ func _initialize():
 	var play = preload("res://mobile/touch_controls.gd").new()
 	hud.render = func(h):
 		r.panel = "play"
+		r.s.bag = {"Flashlight":1}
+		r.s.charge = 0.0
 		for safe in [Rect2(64,20,1332,654),Rect2(0,0,1220,720),Rect2(0,0,720,1180),Rect2(0,0,1280,720)]:
 			r.game.touch = {safe=safe} if safe.size.x != 1280 else null
 			h.size = safe.end
+			h.captions.clear()
 			ui.draw(h,r)
+			check(h.captions.has("Light" if r.game.touch else "F  Light") and not "%" in " ".join(h.captions),
+				"Show a flashlight toggle instead of a charge percentage")
 			if r.game.touch:
 				play.layout(safe,"play",0)
 				check(ui.rects.get("pause")==play.rects.pause,"Use Play's top-right pause target on touch")
@@ -122,7 +132,7 @@ func _initialize():
 					if a != b:
 						check(not ui.rects[a].intersects(ui.rects[b]),a+" clear of "+b)
 		check(ui.rects.has("break"),"Nearby window offers break")
-		r.s.bag = {"Water bottle":1,"Bottle":1,"Radio":1,"Stone":1,"Apple":1,"Battery":1}
+		r.s.bag = {"Water bottle":1,"Bottle":1,"Radio":1,"Stone":1,"Apple":1,"Flashlight":1}
 		r.panel = "search"
 		ui.draw(h,r)
 		check(ui.rects.has("consume:0") and ui.rects.has("take:0"),"Direct consumption remains visible when full")

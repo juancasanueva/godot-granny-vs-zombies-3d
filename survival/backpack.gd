@@ -40,7 +40,6 @@ func _verb(r,item):
 		match r.kit.RESTORES[item][0]:
 			"thirst": return "Drink"
 			"hunger": return "Eat"
-			"charge": return "Charge"
 	return "Use"
 
 func _search(u,r,p):

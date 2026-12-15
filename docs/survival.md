@@ -82,7 +82,7 @@ Use a handcrafted street plan so players can learn shortcuts. Change the circums
 | Area | Reason to visit | Initial danger |
 |---|---|---|
 | Granny's house and farmland | Starting gear, food and water | Low |
-| Park, school and gas station | Fountains, backpacks, snacks, drinks and batteries | Medium |
+| Park, school and gas station | Fountains, backpacks, snacks, drinks and a possible radio battery | Medium |
 | Cemetery and forest | Alternate paths around busy streets; test sight lines among trees and monuments | To tune |
 | Industrial area and police station | Fixed radio alternatives | High |
 | Downtown and shopping mall | Concentrated supplies, more patrols, fewer quiet exits | High |
@@ -108,9 +108,9 @@ Keep the camera angle, zoom and movement behavior. Fade the roof and obstructing
 | Homes | Food, water, clothing, wardrobes and beds |
 | Supermarkets and restaurants | Drinks, groceries, bags and kitchen supplies |
 | Pharmacies and hospital | Bandages, medicine, first aid kits and rescue clues |
-| Schools | Backpacks, snacks and batteries |
+| Schools | Backpacks, snacks and a possible radio battery |
 | Hardware stores | Flashlights, tools and lockpicks |
-| Gas stations | Drinks, snacks and batteries |
+| Gas stations | Drinks, snacks and a possible radio battery |
 
 Let Granny search cupboards, drawers and refrigerators; switch lights on or off; open, close or lock doors from inside; and open or climb through windows. Furniture can temporarily barricade an entrance. Zombies can follow indoors and eventually break through an ordinary barricaded door. Keep exit routes usable if a door is blocked.
 
@@ -180,7 +180,7 @@ Prototype the Walker first. Blind Zombies have no cone: they follow fresh noises
 | Power outage | Reduce sight range in unlit areas, not across the whole town. |
 | Wind / puddles | Wind masks some environmental sounds; running through water adds a splash. |
 
-Granny can toggle a flashlight to inspect streets and interiors. The beam spends battery power and makes her easier to notice in clear sight. It must not reveal her through walls. Replacement batteries are scavenged. Keep the route readable without power, and do not let an accessibility setting change detection rules.
+Granny can toggle a flashlight to inspect streets and interiors. The flashlight never needs batteries. Its beam makes her easier to notice in clear sight but must not reveal her through walls. Keep the route readable without power, and do not let an accessibility setting change detection rules.
 
 ## Survival needs and inventory
 
@@ -204,7 +204,7 @@ Start by testing gradual health loss only after hunger or thirst is depleted. Wa
 
 Use slots, not weight. Automatically stack compatible small items. Transfer existing contents when upgrading and change the visible bag on Granny. No complex crafting in the first version.
 
-- Carry food, drinks, bandages, first aid kits, medicine, distractions, a flashlight, batteries and lockpicks. Keep keys, the map and critical extraction items in separate protected storage.
+- Carry food, drinks, bandages, first aid kits, medicine, distractions, a flashlight and lockpicks. Keep keys, the map and critical extraction items in separate protected storage.
 - Show capacity, item count, effect and available actions. For example: **Water bottle · Restores 40% thirst · Drink / Drop / Close**. The amount is illustrative.
 - Allow direct consumption from containers even with a full bag. Dropped items stay where left. Bind two quick-access slots to carried stacks without duplicating them.
 - Pause the simulation in the backpack, including pursuit, weather, needs and the rescue countdown. Searching the world and using a quick slot happen in real time.
@@ -277,7 +277,7 @@ The [Survival tests](../tests/) exercise these scenarios on desktop. Keep the ch
 - [ ] A Walker behind an opaque wall cannot see Granny. Its drawn cone matches detection at corners. Crouching, distance and breaking sight affect awareness predictably.
 - [ ] A bottle draws listeners to its landing point. One growl causes local investigation, not a map-wide chase. A Blind Zombie cannot detect a silent player visually.
 - [ ] A pursuer follows through a doorway and across a neighborhood boundary. It checks a witnessed hiding spot but loses a player who hides unseen.
-- [ ] A locked shop, flat flashlight battery or full backpack cannot permanently block extraction. Test each contact route independently and try arriving at the hospital before making contact.
+- [ ] A locked shop, missing flashlight or full backpack cannot permanently block extraction. Test each contact route independently and try arriving at the hospital before making contact.
 - [ ] A full bag supports direct consumption, dropping and recovery. Restoring a checkpoint cannot duplicate an item across a bag, container, stash and street.
 - [ ] Normal death, Hardcore death, interruption and resume follow distinct rules. Old Play and Endless saves remain usable and unchanged by the Survival run.
 - [ ] Pausing freezes all gameplay timers. The beacon starts once, arrival does not auto-win, death before boarding is a loss, and boarding grants exactly one extraction.
