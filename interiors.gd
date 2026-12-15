@@ -3,13 +3,19 @@ extends RefCounted
 const Furnishings = preload("res://furnishings.gd")
 const HOMES = {0:Vector2(-6,-20.5), 1:Vector2(26.55,-31)}
 var house
+var mall
 var glass
 var rooms := []
 var walls: Array[Rect2] = []
 var indoor := false
 
 func build(map):
-	if map.index in HOMES:
+	if map.mall:
+		mall = preload("res://mall_interactions.gd").new()
+		mall.build(map)
+		glass = mall.glazing
+		walls.append_array(mall.walls)
+	elif map.index in HOMES:
 		house = preload("res://cottage.gd").new()
 		house.build(map,HOMES[map.index])
 		glass = house.glazing
@@ -30,24 +36,33 @@ func _furnish(map,root,at,half):
 
 func reset(map):
 	indoor = false
+	if mall:
+		mall.reset(map)
 	if house:
 		house.reset(map)
 	for room in rooms:
 		room.reset(map)
 
 func near_building(p: Vector2) -> bool:
+	if mall:
+		return mall.near_store(p)
 	for room in rooms:
 		if room.floor_area.grow(1.0).has_point(p):
 			return true
 	return false
 
 func step(game,dt,travel):
+	if mall:
+		mall.step(game.clock)
 	if house:
 		house.step(game,dt)
 	for room in rooms:
 		room.step(game,dt,travel)
 
 func sight_lines(hero,camera):
+	if mall:
+		indoor = mall.sight_lines(hero,camera)
+		return
 	if house:
 		house.sight_lines(hero,camera)
 	indoor = false
@@ -57,6 +72,8 @@ func sight_lines(hero,camera):
 			break
 
 func nearby(pos: Vector3) -> Dictionary:
+	if mall:
+		return mall.nearby(pos)
 	if house and house.near_gate(pos):
 		return {title=house.prompt(pos),garage=true}
 	for room in rooms:

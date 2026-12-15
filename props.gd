@@ -24,6 +24,17 @@ func build(map):
 		part.mesh.surface_get_material(0).vertex_color_use_as_albedo = true
 	kit.free()
 
+	if map.mall:
+		for block in map.blocks:
+			if block.kind in ["storefront","arcade"]:
+				var mid = block.rect.get_center()
+				_cart(map,mid+Vector2(-3.2,6.1),0.17)
+				_cart(map,mid+Vector2(5.8,7.3),-1.08)
+		for side in [-1,1]:
+			_lamp(map,Vector2(side*22,-4.5),0)
+			_lamp(map,Vector2(side*40,-4.5),0)
+			_lamp(map,Vector2(side*22,map.center.y*2+4.5),PI)
+		return
 	_cart(map,Vector2(-0.9,2.88),-1.12)
 	if map.beach:
 		_beach_balls(map)
