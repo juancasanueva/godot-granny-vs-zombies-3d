@@ -233,9 +233,12 @@ func coverage():
 				for other in homes:
 					check(e.home.distance_to(other)>=6.0, "Patrols start at least six metres apart")
 				homes.append(e.home)
-			var quota := 3 if hard else 2
-			check(homes.size()==quota*12, "Normal starts with 24 patrols and Hardcore with 36")
+			var total := 30 if hard else 18
+			check(homes.size()==total, "Normal starts with 18 patrols and Hardcore with 30")
 			for district in map.zones:
+				var quota := 2 if hard else 1
+				if district in ["School", "Police station", "Industrial area", "Downtown", "Shopping mall", "Hospital"]:
+					quota += 1
 				check(counts.get(district,0)==quota, "%s: %d patrols, expected %d (seed %d)" %
 					[district,counts.get(district,0),quota,seed_value])
 			check(homes.front()==map.spawns.front() and run.enemies.front().kind=="Walker",

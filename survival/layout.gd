@@ -9,6 +9,9 @@ const ZONES := {
 	"Shopping mall": Vector2(26,-52), "Cemetery": Vector2(-26,-78),
 	"Forest": Vector2(26,-78), "Hospital": Vector2(0,-78),
 }
+const EXTRA_PATROL_ZONES := [
+	"School", "Police station", "Industrial area", "Downtown", "Shopping mall", "Hospital",
+]
 const ROOF := Rect2(-9,-88,18,12)
 const STAIRS := Rect2(-1.5,-76,3,4.5)
 const RISE := 3.6
@@ -192,7 +195,6 @@ func _streets():
 	spawns.append_array([Vector2(3,-67), Vector2(-8.5,-72)])
 
 func patrol_spawns(hard: bool) -> Array:
-	var quota := 3 if hard else 2
 	var chosen := [spawns.front(), spawns[-2], spawns[-1]]
 	var streets := {}
 	for district in zones:
@@ -201,7 +203,9 @@ func patrol_spawns(hard: bool) -> Array:
 		streets[zone(p)].append(p)
 	for district in streets:
 		var candidates: Array = streets[district]
-		var remaining := quota
+		var remaining := 2 if hard else 1
+		if district in EXTRA_PATROL_ZONES:
+			remaining += 1
 		for p in chosen:
 			if p in candidates:
 				candidates.erase(p)
