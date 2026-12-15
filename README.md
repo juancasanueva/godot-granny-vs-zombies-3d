@@ -4,7 +4,7 @@ Granny has a jar of jam, a helicopter on standby, and a horde of zombies between
 
 **[Download v1.5.0](#prebuilt-downloads)** · [iPhone and iPad](#iphone-and-ipad) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source) · [Website](https://granny3d-web.vercel.app/)
 
-**Next version · [Survival](#survival-the-last-evacuation) and [Midnight Mall](#midnight-mall)** are playable from source. The eighth district brings the campaign to 68 waves. The v1.5.0 downloads below still end at Deadwater Beach.
+**v1.6.0 · [Survival](#survival-the-last-evacuation) and [Midnight Mall](#midnight-mall)** are playable from source. The eighth district brings the campaign to 68 waves. The v1.5.0 downloads below still end at Deadwater Beach.
 
 ## What's new in v1.5.0
 
@@ -453,7 +453,7 @@ Godot signs macOS exports ad hoc, and Gatekeeper blocks those. [scripts/release-
 2. Run the script:
 
    ```sh
-   VERSION=1.5.0 \
+   VERSION=1.6.0 \
    ASC_KEY_PATH=~/.private_keys/AuthKey_XXXXXXXXXX.p8 ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=<issuer-uuid> \
    scripts/release-macos.sh path/to/export
    ```
