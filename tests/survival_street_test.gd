@@ -90,6 +90,7 @@ func run():
 	s.health = 0.0
 	r.step(.05,Vector2.ZERO,false)
 	check(FileAccess.file_exists(prefix+".profile"),"Death records the isolated test profile")
+	r.step(game.art.DOWN_TIME,Vector2.ZERO,false)
 	r.act("retry")
 	check(r.s.refuge=="safe_0" and r.s.outage and game.weather.power_cut,"A checkpoint preserves a local blackout")
 	r.act("title")

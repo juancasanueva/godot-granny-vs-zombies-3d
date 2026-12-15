@@ -20,6 +20,31 @@ func visit(r,id):
 	r.s.pos = r.town.sites[id].p
 	r.act("use")
 
+func watch_fall(r):
+	var game = r.game
+	var body = game.hero.get_node("Body")
+	var ring = game.hero.get_node("FootRing")
+	var start = r.s.pos
+	var distance = game.camera.position.distance_to(r.point(start))
+	r.step(.05,Vector2.ZERO,false)
+	check(r.panel=="fall" and not r.live() and game.hero.visible,"Show Granny before the loss report")
+	var frozen = r.s.duplicate(true)
+	press(game,KEY_ENTER)
+	r.act("retry")
+	r.step(.27,Vector2.RIGHT,true)
+	check(r.s==frozen and r.panel=="fall","No movement, combat, or early retry during the fall")
+	check(body.position.y>.4 and not ring.visible and body.get_node("Chest/Head/ClosedEyes").visible,
+		"Granny goes airborne with eyes shut and no ground ring")
+	r.step(game.art.LAND_TIME-.32+.01,Vector2.ZERO,false)
+	check(not game.effects.debris.is_empty(),"Impact raises dust")
+	check((game.camera.h_offset!=0 or game.camera.v_offset!=0)==game.settings.values.shake,
+		"Landing respects the camera shake setting")
+	r.step(.32,Vector2.ZERO,false)
+	check(game.camera.position.distance_to(r.point(start)) < distance*.8,"Camera pushes in on Granny")
+	check(r.panel=="fall" and absf(body.global_basis.y.y)<.15,"Stay on the ground before showing the report")
+	r.step(game.art.DOWN_TIME-game.art.LAND_TIME-.32,Vector2.ZERO,false)
+	check(r.panel=="lost" and r.s==frozen and game.effects.debris.is_empty(),"Loss follows the settled pose")
+
 func run():
 	var game = load("res://street.tscn").instantiate()
 	root.add_child(game)
@@ -36,6 +61,7 @@ func run():
 	r.journal = r.journal.get_script().new(prefix)
 	r.begin(false,413)
 	r.act("continue")
+	var normal_distance = game.camera.position.distance_to(game.hero.position)
 	check(r.s.pos == r.town.start and game.hero.get_node("Body/Chest/Grip").get_children().all(func(prop):return not prop.visible),"Home, no gear")
 	check(game.enemies.is_empty() and not game.endless.active,"No wave lifecycle")
 	for k in [KEY_SPACE,KEY_1,KEY_2,KEY_3,KEY_4]:
@@ -73,10 +99,20 @@ func run():
 	r.act("resume")
 	check(r.s.contact and r.s.countdown>89 and r.s.countdown<90 and r.s.enemies[0].state=="chasing"
 		and not r.s.sounds.is_empty() and r.journal.read_run().is_empty(),"Exact one-use restoration")
-	r.s.health=0.0
-	r.step(.1,Vector2.ZERO,false)
+	r.s.health=1.0
+	r.s.hit_at=-5.0
+	r.s.enemies[0].p=r.s.pos-Vector2.RIGHT*.45
+	game.settings.values.shake=true
+	watch_fall(r)
+	check(game.hero.get_node("Body").global_basis.y.x>.9,"Fall away from the lethal hit")
 	check(r.panel=="lost" and r.journal.profile.extractions==0,"Death before boarding loses")
 	r.act("retry")
+	check(game.hero.get_node("Body").rotation.is_zero_approx() and not game.hero.get_node("Body/Chest/Head/ClosedEyes").visible
+		and game.hero.get_node("FootRing").visible==game.settings.values.ground_indicators
+		and game.hero.get_node("FootShadow").position.is_equal_approx(Vector3.UP*.038),"Retry restores Granny and her shadow")
+	check(is_equal_approx(game.camera.position.distance_to(game.hero.position),normal_distance)
+		and game.camera.h_offset==0 and game.camera.v_offset==0,
+		"Retry restores the normal view")
 	check(r.s.countdown<0 and not r.s.contact and r.s.pos==r.town.start,"Normal restores the initial snapshot")
 	for id in r.town.sites:
 		if r.town.sites[id].kind=="safe":
@@ -90,7 +126,8 @@ func run():
 			check(r.s.refuge==id,"Enter the marked refuge")
 			r.kit.drop(r.s,"Apple")
 			r.s.health = 0.0
-			r.step(.1,Vector2.ZERO,false)
+			r.step(game.art.DOWN_TIME,Vector2.ZERO,false)
+			check(r.panel=="lost" and game.hero.visible and not r.stage.marker.visible,"Death in a refuge reveals Granny")
 			r.act("retry")
 			check(r.s.refuge==id and r.s.health==58 and r.s.bag.Apple==1 and r.s.drops.is_empty(),"Checkpoint restores the entire moment")
 			r.act("use")
@@ -124,7 +161,8 @@ func run():
 	r.act("resume")
 	check(r.s.hard and r.s.run_seed==414 and not r.journal.read_run(),"Resume Hardcore once")
 	r.s.health=0.0
-	r.step(.1,Vector2.ZERO,false)
+	game.settings.values.shake=false
+	watch_fall(r)
 	check(r.panel=="lost" and r.checkpoint.is_empty(),"No Hardcore checkpoint")
 	r.act("retry")
 	check(r.s.run_seed!=414 and r.s.hard,"Hardcore restarts with a new seed")

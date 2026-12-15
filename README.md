@@ -301,9 +301,13 @@ Each of the five arcade machines near the entrance has one free play per run. St
 
 ### Survival: The Last Evacuation
 
-Choose **Survival** or press **S** on the title screen. Pick **Normal** for checkpoints or **Hardcore** for one life, fewer provisions and more patrols. Granny starts unarmed. There are no waves or kills to score.
+Choose **Survival** or press **S** on the title screen to enter Granny's house. Walk to a ring and press **E**, or click the furniture or sign. The green door starts **Normal** (**N**) with checkpoints. The red door starts **Hardcore** (**H**) with one life, fewer provisions and more patrols.
 
-1. **Prepare.** Search the pantry or go straight outside. Move with **WASD** or the arrow keys. **Shift** runs, **C** toggles sneaking, **E** uses the nearest object, and **F** toggles a scavenged flashlight. Open amber doors, break sight around corners and hide *before* a zombie sees you enter.
+Visit the **Wardrobe** (**V**) to preview and switch unlocked outfits. The desk opens the **Field Journal** (**J**). If you've saved a journey, **Resume** (**R**) appears on the TV. Exploring the house doesn't start the clock or use up your save.
+
+Granny starts unarmed. Move the **mouse** to turn her and aim the flashlight. **W/S** move forward and backward relative to where she's facing, **A/D** strafe, and the **arrow keys** move relative to the screen.
+
+1. **Prepare.** Search the pantry or go straight outside. **Shift** runs, **C** toggles sneaking, **E** uses the nearest object, and **F** toggles a scavenged flashlight. Open amber doors, break sight around corners and hide *before* a zombie sees you enter.
 2. **Call for help.** Open the map with **Tab**. North is up-right on screen. Use the police radio, restart the generator and use the tower console, **or** find the portable radio and radio battery and press **R**. You only need one call.
 3. **Reach Ravenwood General.** Climb the stairs and use the red rooftop beacon. Stay alive for **90 seconds**. The helicopter attracts zombies. Use the vents for cover and press **E** by the aircraft to board. Landing alone doesn't win.
 

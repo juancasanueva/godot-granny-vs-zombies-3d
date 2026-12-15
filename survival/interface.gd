@@ -30,16 +30,20 @@ func draw(hud,r):
 	if not safe.has_area():
 		return
 	rects.clear()
+	if r.panel=="fall":
+		return
 	keys = r.game.settings.bindings
 	touch = r.game.touch != null
+	if r.panel == "pause":
+		_pause(r)
+		h.draw_set_transform(Vector2.ZERO)
+		return
 	tall = safe.size.aspect() < 1.38
 	var design = Vector2(720,1040) if tall else Vector2(1220,720)
 	scale = minf(safe.size.x/design.x,safe.size.y/design.y)
 	canvas = safe.size/scale
 	origin = safe.position
-	if r.panel == "menu":
-		panels.sky(self)
-	elif r.panel != "play" and r.panel != "flight":
+	if r.panel not in ["menu","wardrobe","play","flight"]:
 		h.draw_rect(Rect2(Vector2.ZERO,h.size),Color("060d20a0" if r.panel != "search" else "060d2044"))
 	h.draw_set_transform(origin,0,Vector2.ONE*scale)
 	match r.panel:
@@ -48,11 +52,43 @@ func draw(hud,r):
 		"map": atlas.draw(self,r)
 		"flight": pass
 		_: panels.draw(self,r)
-	if r.message_left > 0 and r.panel in ["play","search","bag","pause","menu"]:
+	if r.message_left > 0 and r.panel in ["play","search","bag","menu"]:
 		var y = (209 if tall else 136) if r.panel == "play" else canvas.y/2-332
 		if r.aim_item == "":
 			strip(r.message,Vector2(canvas.x/2,y),660,AMBER)
+	if r.panel=="play" and not touch:
+		_cursor(AMBER if r.aim_item!="" else h.LIME)
 	h.draw_set_transform(Vector2.ZERO)
+
+func _cursor(tint):
+	# Use the same viewport point as aiming, above the HUD and throw preview.
+	var p = (pointer-origin)/scale
+	h.draw_arc(p,18,0,TAU,48,INK,9,true)
+	h.draw_arc(p,18,0,TAU,48,tint,4,true)
+	h.draw_circle(p,5.5,INK)
+	h.draw_circle(p,3,WHITE)
+
+func _pause(r):
+	h.draw_rect(Rect2(Vector2.ZERO,h.size),Color(0,0,0,.6))
+	# Play draws its controls in viewport coordinates, not the bag's design grid.
+	# Keep them at native size unless cutouts or a small screen require a fit.
+	tall = false
+	scale = minf(1.0,minf(safe.size.x,safe.size.y)/720.0)
+	canvas = safe.size/scale
+	origin = safe.position
+	h.draw_set_transform(origin,0,Vector2.ONE*scale)
+	_meters(r.s)
+	var mute = Rect2(canvas.x-150,17,134,52)
+	h.chip(mute,"UNMUTE" if r.game.muted else "MUTE",h.MINT)
+	rects.mute = Rect2(origin+mute.position*scale,mute.size*scale)
+
+	var offset = safe.get_center()-h.size/2*scale
+	h.draw_set_transform(offset,0,Vector2.ONE*scale)
+	panels.pause(self,r)
+	var resume = h.action_rect()
+	var save = h.back_to_title_button()
+	rects["continue"] = Rect2(offset+resume.position*scale,resume.size*scale)
+	rects.save = Rect2(offset+save.position*scale,save.size*scale)
 
 func text(caption,at,px,tint := WHITE,width := 0.0,bold := false):
 	var face = h.heavy if bold else h.font
@@ -101,6 +137,13 @@ func _meters(s):
 		if value:
 			h.pill(Rect2(left,Vector2((width-20)*value/100.0,8)),hue,4)
 
+func joystick(bottom):
+	var area = Rect2(24,bottom-196,196,196)
+	rects.stick = Rect2(origin+area.position*scale,area.size*scale)
+	h.draw_circle(area.get_center(),98,Color("10162b99"))
+	h.draw_arc(area.get_center(),94,0,TAU,48,COOL,3,true)
+	h.draw_circle(area.get_center()+motion*55,39,Color("b1edfedd"))
+
 func _play(r):
 	var s = r.s
 	_meters(s)
@@ -130,11 +173,7 @@ func _play(r):
 	if warning:
 		strip(warning,Vector2(cx,mid+84),460,AMBER)
 	if touch:
-		var area = Rect2(24,bottom-196,196,196)
-		rects.stick = Rect2(origin+area.position*scale,area.size*scale)
-		h.draw_circle(area.get_center(),98,Color("10162b99"))
-		h.draw_arc(area.get_center(),94,0,TAU,48,COOL,3,true)
-		h.draw_circle(area.get_center()+motion*55,39,Color("b1edfedd"))
+		joystick(bottom)
 		button("sprint","Run",Rect2(right-116,bottom-100,116,100),TEAL if sprint else TILE)
 	else:
 		var move = "".join([keys.label("forward"),keys.label("left"),keys.label("back"),keys.label("right")])
@@ -154,7 +193,7 @@ func _play(r):
 		var hint = "Drag and release" if touch else "Click to throw"
 		strip(r.aim_item+"  •  "+hint,Vector2(cx,row-38),480,AMBER)
 		button("cancel",shortcut("Esc","Cancel"),Rect2(right-196,bottom-201 if touch else bottom-60,196,60),RED)
-		if not touch or thrower != -1:
+		if touch and thrower != -1:
 			var p = (pointer-origin)/scale
 			h.draw_arc(p,16,0,TAU,32,INK,7,true)
 			h.draw_arc(p,16,0,TAU,32,AMBER,3,true)

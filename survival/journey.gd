@@ -8,6 +8,7 @@ const Stage = preload("res://survival/stage.gd")
 const WEATHER_KEYS = ["rain_time","active_strike","intensity","_bolt","elapsed","duration",
 	"strike_at","thunder_in","power_cut","outage_end"]
 var game
+var home
 var town
 var patrol
 var stage
@@ -24,6 +25,8 @@ var message := ""
 var message_left := 0.0
 var aim_item := ""
 var flight := 0.0
+var down_time := 0.0
+var fall_direction := Vector3.ZERO
 var suspended := false
 var has_save := false
 var replace_hard := false
@@ -36,15 +39,33 @@ func setup(owner_game):
 	# Grip includes Granny’s arms. Only its loadout children should disappear.
 	for prop in game.hero.get_node("Body/Chest/Grip").get_children():
 		prop.hide()
-	game.hero.hide()
 	game.mix.pause(true)
 	storm_seed = game.weather.rng.seed
 	storm_state = game.weather.rng.state
-	has_save = not journal.read_run().is_empty()
 	dressing = Stage.new()
 	add_child(dressing)
 	dressing.setup(game)
-	ui.reset()
+	ui.pointer = game.get_viewport().get_mouse_position()
+	home = preload("res://survival/home.gd").new()
+	add_child(home)
+	home.build(self)
+	_open_home()
+
+func _open_home():
+	_reset_fall()
+	if world:
+		game.weather.reset(self)
+		world.queue_free()
+		world = null
+		town = null
+		patrol = null
+		stage = null
+		s = {}
+		checkpoint = {}
+		message_left = 0.0
+	has_save = not journal.read_run().is_empty()
+	show_panel("menu")
+	home.enter(self)
 
 func begin(hard: bool,run_seed = null):
 	town = Town.new()
@@ -68,6 +89,8 @@ func begin(hard: bool,run_seed = null):
 	show_panel("briefing")
 
 func _build():
+	_reset_fall()
+	home.hide()
 	if world:
 		remove_child(world)
 		world.queue_free()
@@ -122,6 +145,8 @@ func show_panel(next):
 	ui.reset()
 	aim_item = ""
 	panel = next
+	if not game.touch:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if panel=="play" else Input.MOUSE_MODE_VISIBLE
 	if next=="menu":
 		dressing.reset_audio()
 	var paused = not live() and panel!="flight"
@@ -136,6 +161,9 @@ func say(text):
 	message_left = 3.4
 
 func interrupt(background := false):
+	if home.visible:
+		ui.reset()
+		return
 	if live() or panel in ["bag","map"]:
 		show_panel("pause")
 	if background and panel=="pause" and not suspended:
@@ -183,6 +211,8 @@ func leave():
 	game.title()
 
 func act(action: String):
+	if panel=="fall" and action!="mute":
+		return
 	match action:
 		"title": leave()
 		"normal","hard":
@@ -197,7 +227,19 @@ func act(action: String):
 				begin(replace_hard)
 			else:
 				say("Could not replace the previous run")
-		"menu": show_panel("menu")
+		"menu":
+			if home.visible:
+				show_panel("menu")
+				home.update_room(self,0,Vector3.ZERO)
+			else:
+				_open_home()
+		"station":
+			var id = home.nearby(game.hero)
+			if id:
+				act(id)
+		"profile","wardrobe":
+			show_panel(action)
+			home.update_room(self,0,Vector3.ZERO)
 		"resume": _resume()
 		"continue": _continue()
 		"pause": show_panel("pause")
@@ -247,17 +289,40 @@ func event(e):
 	ui.handle(self,e)
 
 func tick(dt):
-	var move = ui.motion
-	var sprint = ui.sprint
-	if not game.touch:
-		var arrows = Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
-			int(Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_UP)))
-		move = (game.settings.bindings.movement()+arrows).limit_length()
-		sprint = Input.is_key_pressed(KEY_SHIFT)
-	var direction = game.RIGHT*move.x+game.NEAR*move.y
+	if home.visible:
+		message_left = maxf(0,message_left-dt)
+		var motion = _movement(dt) if panel=="menu" else Vector3.ZERO
+		home.update_room(self,dt,motion)
+		return
+	var direction = _movement(dt) if panel=="play" else Vector3.ZERO
+	var sprint = ui.sprint if game.touch else Input.is_key_pressed(KEY_SHIFT)
 	step(dt,Vector2(direction.x,direction.z),sprint)
 
+func _movement(dt) -> Vector3:
+	var right = game.LOT_RIGHT if home.visible else game.RIGHT
+	var near = game.LOT_NEAR if home.visible else game.NEAR
+	var hero = game.hero
+	if game.touch:
+		var motion = right*ui.motion.x+near*ui.motion.y
+		if home.visible and not motion.is_zero_approx():
+			hero.rotation.y = lerp_angle(hero.rotation.y,atan2(motion.x,motion.z),minf(1,dt*22))
+		return motion
+	# Aim at chest height relative to the actual floor, including the hospital roof.
+	if not home.visible and (s.hidden!="" or s.refuge!=""):
+		return Vector3.ZERO
+	var offset = ui.aim_point(self,1.1)-Vector2(hero.position.x,hero.position.z)
+	if offset.length()>.055:
+		hero.rotation.y = lerp_angle(hero.rotation.y,atan2(offset.x,offset.y),minf(1,dt*22))
+	if not home.visible:
+		s.face = Vector2(hero.basis.z.x,hero.basis.z.z).normalized()
+	var arrows = Vector2(int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)),
+		int(Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_UP)))
+	return game.walking_direction(game.settings.bindings.movement(),right*arrows.x+near*arrows.y)
+
 func step(dt: float,motion: Vector2,sprint: bool):
+	if panel=="fall":
+		_step_fall(dt)
+		return
 	if panel=="flight":
 		game.weather.step(dt,self,game.muted)
 		flight += dt
@@ -269,6 +334,7 @@ func step(dt: float,motion: Vector2,sprint: bool):
 		return
 	if s.health<=0:
 		finish(false)
+		_step_fall(dt)
 		return
 	s.time += dt
 	var weather = game.weather
@@ -290,31 +356,75 @@ func step(dt: float,motion: Vector2,sprint: bool):
 		s.rings.pop_front()
 	patrol.step(s,town,dt)
 	if s.health<=0:
+		fall_direction = Vector3(patrol.lethal_hit.x,0,patrol.lethal_hit.y)
 		finish(false)
+		_step_fall(dt)
 		return
 	_render(dt)
 
 func finish(won):
-	if panel in ["lost","flight","results"]:
+	if panel in ["fall","lost","flight","results"]:
 		return
 	if not journal.record(s):
 		say("Could not save your Survival record")
-	show_panel("flight" if won else "lost")
-	game.sound("fanfare" if won else "lost")
+	if won:
+		show_panel("flight")
+		game.sound("fanfare")
+	else:
+		if fall_direction.is_zero_approx():
+			fall_direction = -Vector3(s.face.x,0,s.face.y)
+		show_panel("fall")
+		game.sound("hurt")
+
+func _reset_fall():
+	down_time = 0.0
+	fall_direction = Vector3.ZERO
+	game.art.reset_granny(game.hero)
+	game.hero.get_node("FootRing").visible = game.settings.values.ground_indicators
+	game.camera.h_offset = 0
+	game.camera.v_offset = 0
+
+# Drive Play's fall on a separate clock: no patrol, survival meters or rescue timer.
+func _step_fall(dt):
+	var previous = down_time
+	down_time += dt
+	_render(dt)
+	if previous < game.art.LAND_TIME and down_time >= game.art.LAND_TIME:
+		game.sound("rumble")
+		game.effects.landing(game.hero.position+fall_direction*1.35)
+	game.effects.step(dt)
+	if down_time >= game.art.DOWN_TIME:
+		show_panel("lost")
+		game.sound("lost")
 
 func _render(dt):
 	var hero = game.hero
-	hero.visible = s.hidden=="" and s.refuge==""
+	hero.visible = panel=="fall" or (s.hidden=="" and s.refuge=="")
 	hero.position = point(s.pos)
 	hero.rotation.y = atan2(s.face.x,s.face.y)
-	game.art.pose(hero,s.distance*2.35+s.time*1.1,s.stride,0,0)
-	hero.get_node("Body").scale.y = .68 if s.crouch else 1.0
+	if panel=="fall":
+		game.art.fall_back(hero,fall_direction,down_time)
+	else:
+		game.art.pose(hero,s.distance*2.35+s.time*1.1,s.stride,0,0)
+		hero.get_node("Body").scale.y = .68 if s.crouch else 1.0
 	game.follow.position = game.follow.position.lerp(hero.position,minf(1,dt*10))
 	var focus = game.follow.position+Vector3.UP*.92
 	game.view_scale = move_toward(game.view_scale,game.target_view_scale,dt*.75)
-	game.frame_camera(focus,game.NEAR,30.,11.3*game.view_scale,1.25)
+	var zoom = game.view_scale
+	if panel=="fall":
+		# Match Play's knockout framing, retaining Ravenwood's local floor height.
+		var knockout = smoothstep(0,.88,down_time)
+		focus += (fall_direction*1.35-Vector3.UP*.48)*knockout
+		zoom = lerpf(zoom,.6,knockout)
+		var landed = down_time-game.art.LAND_TIME
+		var shake = maxf(0,.305-down_time if landed<0 else .16-landed) if game.settings.values.shake else 0.0
+		game.camera.h_offset = sin(down_time*83)*shake*.52
+		game.camera.v_offset = cos(down_time*63)*shake*.32
+	game.frame_camera(focus,game.NEAR,30.,11.3*zoom,1.25)
 	game.camera.far = maxf(52.,2.4*game.camera.position.distance_to(focus))
 	town.sync(s,game.camera.position,dt)
-	patrol.sync(s,town,dt)
+	if panel!="fall":
+		patrol.sync(s,town,dt)
 	stage.sync(self,dt)
-	dressing.audio(self,dt)
+	if panel!="fall":
+		dressing.audio(self,dt)

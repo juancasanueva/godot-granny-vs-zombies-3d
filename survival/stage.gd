@@ -47,8 +47,7 @@ func audio(r, dt: float):
 		score.audio(r,dt)
 
 func build(r):
-	art = r.game.art
-	costume = art.group(self)
+	dress(r.game,r.s.slots,r.journal.profile.outfit)
 	torch = art.group(costume,Vector3(-.09,.38,.77))
 	art.tube(torch,Vector3.ZERO,.095,.135,.32,"35415c").rotation.x = PI/2
 	art.tube(torch,Vector3.BACK*.17,.112,.112,.025,"+fff7c0").rotation.x = PI/2
@@ -74,13 +73,20 @@ func build(r):
 	pad = r.point(r.town.sites.board.p)
 	_airlift()
 
+func dress(game,capacity,style):
+	if not costume:
+		art = game.art
+		costume = art.group(self)
+	var hero = game.hero
+	costume.visible = hero.visible
+	costume.global_transform = hero.get_node("Body/Chest").global_transform
+	if slots != capacity or outfit != style:
+		_wardrobe(capacity,style)
+
 func sync(r, _dt):
 	var s = r.s
 	var hero = r.game.hero
-	costume.visible = hero.visible
-	costume.global_transform = hero.get_node("Body/Chest").global_transform
-	if slots != s.slots or outfit != r.journal.profile.outfit:
-		_wardrobe(s.slots,r.journal.profile.outfit)
+	dress(r.game,s.slots,r.journal.profile.outfit)
 	torch.visible = s.lit
 	beam.visible = hero.visible and s.lit
 	if beam.visible:
@@ -90,7 +96,7 @@ func sync(r, _dt):
 		tip = tip.move_toward(s.pos,.1)
 		beam.position = Vector3(tip.x,torch.global_position.y,tip.y)
 		beam.look_at(beam.position+Vector3(s.face.x,-.27,s.face.y))
-	marker.visible = s.hidden!="" or s.refuge!=""
+	marker.visible = not hero.visible and (s.hidden!="" or s.refuge!="")
 	if marker.visible:
 		marker.position = hero.position+Vector3.UP*(1.9+.08*sin(s.time*3))
 		marker.text = "◆ SAFE" if s.refuge!="" else "◇ HIDDEN"

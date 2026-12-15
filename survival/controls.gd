@@ -11,7 +11,6 @@ var thrower := -1
 var pointer := Vector2.ZERO
 var drag_from := Vector2.ZERO
 var drag_started := false
-var profile := false
 var storage := false
 var selected := ""
 var page := 0
@@ -21,16 +20,16 @@ func reset():
 	runner = -1
 	thrower = -1
 	rects.clear()
-	profile = false
 	storage = false
 	selected = ""
 	page = 0
 
-func aim_point(r) -> Vector2:
+func aim_point(r,height := 0.0) -> Vector2:
 	var cam = r.game.camera
-	var ground = Plane(Vector3.UP,r.game.hero.position.y)
+	var ground = Plane(Vector3.UP,r.game.hero.position.y+height)
 	var hit = ground.intersects_ray(cam.project_ray_origin(pointer),cam.project_ray_normal(pointer))
-	return Vector2(hit.x,hit.z) if hit != null else r.s.pos
+	var p = hit if hit != null else r.game.hero.position
+	return Vector2(p.x,p.z)
 
 func _hit(point) -> String:
 	for name in rects:
@@ -41,7 +40,6 @@ func _hit(point) -> String:
 func _invoke(r,action):
 	match action:
 		"": return
-		"profile": profile = not profile
 		"storage":
 			storage = not storage
 			selected = ""
@@ -65,12 +63,19 @@ func _key(r,e) -> String:
 		return "mute"
 	match r.panel:
 		"menu":
-			if profile:
-				return "profile" if esc or enter else ""
 			if key == KEY_N: return "normal"
 			if key == KEY_H: return "hard"
+			if key == KEY_J: return "profile"
+			if key == KEY_V: return "wardrobe"
+			if key == KEY_R and r.has_save: return "resume"
 			if esc: return "title"
-			if enter: return "resume" if r.has_save else "normal"
+			if keys.matches("interact",e): return "station"
+			if enter:
+				if r.home.nearby(r.game.hero): return "station"
+				return "resume" if r.has_save else "normal"
+		"profile","wardrobe":
+			if esc or enter: return "menu"
+			if r.panel=="wardrobe" and key in [KEY_LEFT,KEY_RIGHT]: return "outfit"
 		"replace":
 			if esc: return "menu"
 		"briefing":
