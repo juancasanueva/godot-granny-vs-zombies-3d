@@ -30,6 +30,18 @@ func _initialize():
 	var stairs = ward.get_node("EvacStairs")
 	var pad = ward.get_node("LandingCircle")
 	var board = town.sites.board.p
+	var deck = ward.get_node("RescueDeck")
+	check(town.ROOF.size==Vector2(18,12) and town.ROOF.end.y==town.STAIRS.position.y,
+		"The wider last stand deck meets the stair landing")
+	check(is_equal_approx(deck.get_aabb().size.z*deck.scale.z,town.ROOF.size.y)
+		and deck.position==Vector3(0,town.RISE,town.ROOF.get_center().y),"Deck mesh fits the battleground")
+	for side in [-1,1]:
+		var edge = Vector2(side*8,-87)
+		check(town.height(edge)==town.RISE and not town.path(board,edge).is_empty(),"Use the extra roof space")
+		check(not town.passable(edge,edge+Vector2.UP*2)
+			and not town.passable(Vector2(side*8,-77),Vector2(side*8,-75)),"No gaps in the parapet")
+	for spawn in town.spawns:
+		check(not town.ROOF.has_point(spawn),"No patrols spawn on the helipad")
 	check(is_equal_approx(stairs.get_aabb().end.y,town.RISE),"Last step meets the landing")
 	check(pad.position.is_equal_approx(Vector3(board.x,town.RISE,board.y)),"H marks the boarding site")
 	check(is_equal_approx(ward.get_node("beacon").position.y,town.RISE) and ward.get_node("hospital").position.y==0,

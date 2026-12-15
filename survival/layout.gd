@@ -9,7 +9,7 @@ const ZONES := {
 	"Shopping mall": Vector2(26,-52), "Cemetery": Vector2(-26,-78),
 	"Forest": Vector2(26,-78), "Hospital": Vector2(0,-78),
 }
-const ROOF := Rect2(-7.5,-86,15,10)
+const ROOF := Rect2(-9,-88,18,12)
 const STAIRS := Rect2(-1.5,-76,3,4.5)
 const RISE := 3.6
 const WALL := 0.26
@@ -131,11 +131,12 @@ func _hospital():
 	_site("stairs", "stairs", Vector2(0,-71), "Roof access")
 	_site("beacon", "beacon", Vector2(-5,-81), "Rescue beacon")
 	_site("board", "board", Vector2(1,-81), "Helipad")
-	_wall(Vector2(0,-86), Vector2(15,WALL), "deck")
+	var wing := (ROOF.size.x-STAIRS.size.x)*.5
+	_wall(Vector2(0,ROOF.position.y),Vector2(ROOF.size.x,WALL),"deck")
 	for side in [-1,1]:
-		_wall(Vector2(7.5*side,-81), Vector2(WALL,10), "deck")
+		_wall(Vector2(ROOF.end.x*side,ROOF.get_center().y),Vector2(WALL,ROOF.size.y),"deck")
 		_wall(Vector2(7.5*side,-72.5), Vector2(WALL,7), "hospital")
-		_wall(Vector2(4.5*side,-76), Vector2(6,WALL), "foundation")
+		_wall(Vector2((STAIRS.end.x+wing*.5)*side,ROOF.end.y),Vector2(wing,WALL),"foundation")
 		_wall(Vector2(1.5*side,-73.75), Vector2(WALL,4.5), "stairwell")
 		_prop("Vent", Vector2(-3,-81 + side*3), Vector2(2.5,1.25))
 	_prop("Vent", Vector2(5.5,-80), Vector2(1.5,3))
@@ -178,7 +179,10 @@ func _streets():
 			_prop("Barrier", pos + Vector2(12,1), Vector2(1,4))
 		for edge in [-1,1]:
 			spawns.append(pos + Vector2(10*edge, rng.randf_range(-6,6)))
-			spawns.append(pos + Vector2(rng.randf_range(-6,6), 10*edge))
+			var lane = pos.y + 10*edge
+			if district=="Hospital" and edge<0:
+				lane = ROOF.position.y-1.0
+			spawns.append(Vector2(pos.x+rng.randf_range(-6,6),lane))
 	spawns.sort_custom(func(a,b): return a.distance_squared_to(start) < b.distance_squared_to(start))
 	preload("res://survival/playground.gd").layout(self)
 	preload("res://survival/cemetery.gd").new().layout(self)

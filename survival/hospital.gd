@@ -7,7 +7,8 @@ func build(view,town):
 	var pad = town.sites.board.p
 	view._place("TriageFloor",lobby.x,lobby.y)
 	view._place("EvacStairs",stairs.x,stairs.y)
-	view._place("RescueDeck",deck.x,deck.y,town.RISE)
+	var floor_mesh = view._place("RescueDeck",deck.x,deck.y,town.RISE)
+	floor_mesh.scale = Vector3(town.ROOF.size.x/15.,1,town.ROOF.size.y/10.)
 	view._place("LandingCircle",pad.x,pad.y,town.RISE)
 	for side in [-1,1]:
 		view.light(view.street,Vector3(side*4.1,2.65,lobby.y),"86cdff",2.5,6.5)
@@ -34,7 +35,7 @@ func cladding(view,base,prop):
 		"stairwell":
 			view._house_piece(base,"StairLiner")
 		"foundation":
-			view._house_piece(base,"TriageWall")
+			view._house_piece(base,"TriageWall").scale.x = dims.x/6.
 			var panel = view._house_piece(base,"RadiologyPanel" if base.position.x<0 else "VitalsPanel")
 			# Recess the cases into the dado, within the player's wall clearance.
 			panel.scale.z = .5
