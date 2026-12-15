@@ -24,6 +24,7 @@ var industrial = preload("res://survival/industrial.gd").new()
 var cemetery = preload("res://survival/cemetery.gd").new()
 var playground = preload("res://survival/playground.gd").new()
 var sidewalks = preload("res://survival/sidewalks.gd").new()
+var story_art = preload("res://survival/story_art.gd").new()
 var _districts := {}
 var _roofs := {}
 var _doorways := {}
@@ -48,7 +49,7 @@ func populate(town, parent: Node3D, art):
 	for source in [preload("res://props.gd").KIT,preload("res://models/block/ravenwood_houses.glb"),
 			preload("res://models/block/ravenwood_granny.glb"),preload("res://models/block/ravenwood_fittings.glb"),
 			preload("res://models/block/ravenwood_civic.glb"),preload("res://models/block/ravenwood_retail.glb"),
-			preload("res://models/block/ravenwood_pharmacy.glb"),
+			preload("res://models/block/ravenwood_pharmacy.glb"),preload("res://models/block/ravenwood_stories.glb"),
 			preload("res://models/block/ravenwood_hospital.glb"),preload("res://models/block/ravenwood_forest.glb")]:
 		var kit = source.instantiate()
 		for part in kit.find_children("*","MeshInstance3D",true,false):
@@ -85,6 +86,7 @@ func populate(town, parent: Node3D, art):
 		var p = prop.rect.get_center()
 		street = _districts[town.zone(p)]
 		_object(town, prop, p)
+	story_art.markers(_stories)
 	street = world
 
 func _at(p: Vector2, y := 0.0) -> Vector3:
@@ -493,11 +495,7 @@ func _object(town, prop, p: Vector2):
 			_facade(lamp,base.position,false)
 			_lamps[id] = light(base,Vector3(-0.74,2.18,-0.57),"ffb967",4.7,8)
 		"story":
-			# Leave the crate behind after pickup; it still blocks sight and movement.
-			box(base,Vector3(0,0.17,0),Vector3(1.3,0.34,0.8),"87523d")
-			var story = group(base,Vector3.UP*0.34)
-			_story(story,id)
-			_stories[id] = story
+			story_art.fixture(self,base,prop)
 		"fountain":
 			farmland.fixture(self,base,prop)
 		"Grave":
@@ -519,25 +517,6 @@ func _console(base, kind):
 	box(base,Vector3(0,0.59,0),Vector3(width,1.18,0.8),"394565")
 	box(base,Vector3(0,1.48,0),Vector3(width,0.83,0.6),CREAM)
 	box(base,Vector3(0,1.48,0.31),Vector3(width-0.22,0.55,0.04),INK if tv else CYAN)
-
-func _story(base, id):
-	match id:
-		"survivor":
-			tube(base,Vector3(0,0.7,0),0.42,0.33,1.3,"e17933",7)
-			ball(base,Vector3(0,1.57,0),Vector3(0.61,0.63,0.61),"dc935f")
-			tube(base,Vector3(0,1.8,0),0.38,0.23,0.22,"e17933",8)
-		"cat":
-			ball(base,Vector3(0,0.28,0),Vector3(0.6,0.62,0.52),"f99843")
-			for side in [-1,1]:
-				tube(base,Vector3(0.17*side,0.62,0),0.1,0.01,0.23,"f99843",4)
-				ball(base,Vector3(0.13*side,0.34,0.235),Vector3.ONE*0.085,SEAGLASS)
-		_:
-			box(base,Vector3(0,0.42,0),Vector3(1.3,0.84,0.8),"514461")
-			if id=="cache":
-				box(base,Vector3(0,0.86,0),Vector3(1.37,0.16,0.86),SEAGLASS)
-			else:
-				box(base,Vector3(0,0.93,0),Vector3(0.53,0.18,0.64),CREAM if id=="origin" else "c74558").rotation.y = -0.4
-	light(base,Vector3(0,1.5,0.65),"ffc46f",2.0,3.9)
 
 func _cut(node, rect: Rect2, h: float, mesh := false):
 	var part = {node=node, area=rect, h=h, mesh=mesh, cut=false}
@@ -599,8 +578,7 @@ func sync(town, s: Dictionary, camera: Vector3, dt := 0.0):
 		_doorways[id].brace.visible = state == 3
 	for id in _supplies:
 		_supplies[id].visible = not s.loot.get(id,[]).is_empty()
-	for id in _stories:
-		_stories[id].visible = not s.get("stories",{}).has(id)
+	story_art.sync(_stories,s,_at(p,town.height(p)),camera)
 	if _powered == s.outage:
 		_powered = not s.outage
 		set_power(_powered)
