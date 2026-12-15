@@ -8,6 +8,12 @@ var sprint: bool:
 	get: return runner != -1
 var runner := -1
 var thrower := -1
+var fire_finger := -1
+var fire_held := false
+var fire_pending := false
+var fire_aim := Vector2.ZERO
+var fire: bool:
+	get: return fire_held or fire_finger != -1
 var pointer := Vector2.ZERO
 var drag_from := Vector2.ZERO
 var drag_started := false
@@ -19,10 +25,22 @@ func reset():
 	stick.reset()
 	runner = -1
 	thrower = -1
+	fire_finger = -1
+	fire_held = false
+	fire_pending = false
 	rects.clear()
 	storage = false
 	selected = ""
 	page = 0
+
+# Preserve a tap that began and ended between physics ticks.
+func take_fire() -> bool:
+	var active = fire or fire_pending
+	fire_pending = false
+	return active
+
+func _armed(r):
+	return r.panel == "play" and r.s.has("siege") and r.s.siege.armed and r.aim_item == ""
 
 func aim_point(r,height := 0.0) -> Vector2:
 	var cam = r.game.camera
@@ -40,6 +58,12 @@ func _hit(point) -> String:
 func _invoke(r,action):
 	match action:
 		"": return
+		"slot1","slot2","slot3","slot4":
+			if _armed(r):
+				r.s.siege.slot = int(action.right(1))-1
+		"fire":
+			fire_held = true
+			fire_pending = true
 		"storage":
 			storage = not storage
 			selected = ""
@@ -95,6 +119,10 @@ func _key(r,e) -> String:
 			if esc and r.aim_item != "": return "cancel"
 			if esc or keys.matches("pause",e): return "pause"
 			if keys.matches("interact",e): return "use"
+			if r.s.has("siege") and r.aim_item == "":
+				if r.s.siege.armed and keys.matches("attack",e): return "fire"
+				for slot in ["slot1","slot2","slot3","slot4"]:
+					if keys.matches(slot,e): return slot
 			if keys.matches("slot1",e): return "quick1"
 			if keys.matches("slot2",e): return "quick2"
 			return {KEY_B:"bag", KEY_TAB:"map", KEY_C:"crouch", KEY_Q:"distract",
@@ -105,6 +133,11 @@ func handle(r,e):
 	if e is InputEventScreenTouch or e is InputEventScreenDrag:
 		_touch(r,e)
 		return
+	if fire_held and (e is InputEventKey or e is InputEventMouseButton) and not e.pressed:
+		var press = e.duplicate()
+		press.pressed = true
+		if r.game.settings.bindings.matches("attack",press):
+			fire_held = false
 	if e is InputEventKey:
 		if e.pressed and not e.echo:
 			_invoke(r,_key(r,e))
@@ -123,8 +156,11 @@ func handle(r,e):
 		elif rects.has("prev" if up else "next"):
 			_invoke(r,"prev" if up else "next")
 		return
-	if e.button_index == MOUSE_BUTTON_LEFT and _hit(pointer):
-		_invoke(r,_hit(pointer))
+	var button = _hit(pointer)
+	if e.button_index == MOUSE_BUTTON_LEFT and button:
+		_invoke(r,button)
+	elif button and _armed(r):
+		return
 	elif r.aim_item != "" and e.button_index == MOUSE_BUTTON_LEFT:
 		r.actions.toss(r,aim_point(r))
 	elif r.aim_item != "" and e.button_index == MOUSE_BUTTON_RIGHT:
@@ -141,6 +177,10 @@ func _touch(r,e):
 		return
 	if not e.pressed or e.canceled:
 		stick.handle(e)
+		if fire_finger == e.index:
+			fire_finger = -1
+			if e.canceled:
+				fire_pending = false
 		if runner == e.index:
 			runner = -1
 		if thrower == e.index:
@@ -158,6 +198,10 @@ func _touch(r,e):
 	elif action == "sprint":
 		if runner < 0:
 			runner = e.index
+	elif action == "fire":
+		if fire_finger == -1 and _armed(r):
+			fire_finger = e.index
+			fire_pending = true
 	else:
 		_invoke(r,action)
 		if r.aim_item != "" and thrower == -1 and (action == "" or action == "distract"):

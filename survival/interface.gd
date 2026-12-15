@@ -13,6 +13,7 @@ const RED = Color("ff8683")
 var panels = preload("res://survival/panels.gd").new()
 var bag = preload("res://survival/backpack.gd").new()
 var atlas = preload("res://survival/atlas.gd").new()
+var siege = preload("res://survival/siege_hud.gd").new()
 var h
 var canvas := Vector2.ZERO
 var origin := Vector2.ZERO
@@ -162,9 +163,11 @@ func _play(r):
 		button(actions[i],shortcut(hints[i],names[i]),Rect2(group+i*stride,y,stride-8,58),AMBER if i == 4 and s.lit else TILE,17)
 	if not tall:
 		text(clock(s.time),Vector2((group+555)/2,42),22,WHITE,group-575)
-	var obj = r.objective()
 	var mid = 166 if tall else 95
-	strip(obj,Vector2(cx,mid),650,TEAL if s.countdown < 0 else AMBER)
+	if s.has("siege"):
+		siege.status(self,r,Vector2(cx,mid))
+	else:
+		strip(r.objective(),Vector2(cx,mid),650,TEAL if s.countdown < 0 else AMBER)
 	var warning = ""
 	if s.hunger < 15: warning = "Eat soon"
 	if s.thirst < 15: warning = "Drink soon"
@@ -183,12 +186,15 @@ func _play(r):
 		row = bottom-(302 if touch else 217)
 	var stride_x = 164 if tall else 146
 	var center = cx-54 if touch and not tall else cx
-	for i in 2:
-		var caption = s.quick[i] if s.quick[i] else "Quick %d" % (i+1)
-		button("quick%d" % (i+1),shortcut(keys.label("slot%d" % (i+1)),caption),
-			Rect2(center+(i-2)*stride_x,row,stride_x-8,72 if touch else 58))
-	button("crouch",shortcut("C","Sneak"),Rect2(center,row,stride_x-8,72 if touch else 58),TEAL if s.crouch else TILE)
-	button("distract",shortcut("Q","Distract"),Rect2(center+stride_x,row,stride_x-8,72 if touch else 58))
+	if s.has("siege") and r.aim_item == "":
+		siege.controls(self,r,bottom)
+	else:
+		for i in 2:
+			var caption = s.quick[i] if s.quick[i] else "Quick %d" % (i+1)
+			button("quick%d" % (i+1),shortcut(keys.label("slot%d" % (i+1)),caption),
+				Rect2(center+(i-2)*stride_x,row,stride_x-8,72 if touch else 58))
+		button("crouch",shortcut("C","Sneak"),Rect2(center,row,stride_x-8,72 if touch else 58),TEAL if s.crouch else TILE)
+		button("distract",shortcut("Q","Distract"),Rect2(center+stride_x,row,stride_x-8,72 if touch else 58))
 	if r.aim_item != "":
 		var hint = "Drag and release" if touch else "Click to throw"
 		strip(r.aim_item+"  •  "+hint,Vector2(cx,row-38),480,AMBER)

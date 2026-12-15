@@ -33,7 +33,7 @@ func draw(u,r):
 			for i in BROADCAST.size():
 				u.text(BROADCAST[i],top+Vector2(0,126+i*39),23,u.WHITE,604)
 			u.text("The power cuts out. You’re on your own.",top+Vector2(0,421),21,u.SKY)
-			u.text("No weapons. Sneak, break sight and hide.",top+Vector2(0,459),21,u.TEAL)
+			u.text("Stay hidden until you reach the rooftop supplies.",top+Vector2(0,459),21,u.TEAL)
 			u.button("continue",u.shortcut("Enter","Wake up"),Rect2(top+Vector2(-216,510),Vector2(432,70)),u.AMBER,23)
 		"results","lost": _report(u,r,top)
 
@@ -122,15 +122,16 @@ func pause(u,r):
 	h.label(rule+"    •    Each save can be resumed once",center+Vector2(0,210),18,h.GOLD)
 	if r.message_left > 0:
 		h.label(r.message,center-Vector2(0,210),19,h.GOLD)
-	_pause_guide(u)
+	_pause_guide(u,r.s.has("siege"))
 
-func _pause_guide(u):
+func _pause_guide(u,siege):
 	var h = u.h
 	var bottom = h.size/2+Vector2(0,u.canvas.y/2)
 	if u.touch:
 		h.label("Move with the left stick. Hold Run to sprint.",bottom-Vector2(0,99),18)
 		h.label("Tap Use at amber doors. Break sight before hiding.",bottom-Vector2(0,68),18)
-		h.label("Drag from Distract and release to throw.",bottom-Vector2(0,37),18)
+		var tip = "Grab the crate, then hold Fire to auto-aim." if siege else "Drag from Distract and release to throw."
+		h.label(tip,bottom-Vector2(0,37),18)
 		return
 	var move = []
 	for id in ["forward","left","back","right"]:
@@ -160,6 +161,8 @@ func _pause_guide(u):
 		h.label(items[i][1],Vector2(x+span.y/2,0),18,h.PAPER,0)
 		x += span.y+17
 	var guide = "Mouse  Turn    •    Wheel  Zoom    •    Click  Throw    •    Right-click  Cancel    •    F  Light    •    R  Transmit"
+	if siege:
+		guide = "Grab the crate    •    Mouse  Aim    •    Hold "+u.keys.label("attack")+"  Fire    •    Select a gear slot to switch"
 	h.label(guide,Vector2(width/2,-49),17)
 
 func rank(s):
@@ -174,6 +177,8 @@ func _report(u,r,p):
 	var win = r.panel == "results"
 	u.text("EXTRACTED" if win else "LOST IN THE STORM",p+Vector2(0,57),37,u.TEAL if win else u.RED,600,true)
 	u.text("SURVIVAL RANK    "+rank(s),p+Vector2(0,127),29,u.AMBER,560,true)
+	if s.has("siege"):
+		u.text("Zombies killed    %d" % s.siege.kills,p+Vector2(0,164),21,u.TEAL,560,true)
 	var stats = [
 		"Survived    "+u.clock(s.time),"Distance    %d m" % s.distance,
 		"Zombies avoided    %d" % s.avoided,"Detections    %d" % s.detected,
