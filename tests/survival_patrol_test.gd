@@ -307,6 +307,51 @@ func rendering():
 	scene.free()
 	rendered = true
 
+func blind_model():
+	start(4,[Vector2.ZERO,Vector2.ZERO,Vector2.ZERO])
+	var blind = s.enemies[3]
+	blind.face = Vector2.RIGHT
+	s.enemies = [blind,walker]
+	var scene = Node3D.new()
+	root.add_child(scene)
+	var art = preload("res://cast.gd").new()
+	patrol.build(scene,art,s)
+	var view = patrol.visuals.views.front()
+	var body = view.actor.get_node("Body")
+	check(body.scene_file_path=="res://models/cast/blind_zombie.glb", "Blind Zombie has its own model")
+	check(patrol.visuals.views[1].actor.get_node("Body").scene_file_path=="res://models/cast/walker.glb",
+		"Walker keeps its original model")
+	var cloth = body.get_node_or_null("Chest/Head/Blindfold")
+	check(cloth is MeshInstance3D and cloth.mesh.surface_get_material(0).vertex_color_use_as_albedo,
+		"Blindfold is a painted part of the animated head")
+	var rest = cloth.global_transform if cloth else Transform3D.IDENTITY
+	for stage in ["day","night","light","sound","contact"]:
+		s.dark = stage!="day"
+		s.lit = stage=="light"
+		if stage=="sound":
+			s.sounds.append({kind="stone",p=s.pos,radius=3.0})
+		if stage=="contact":
+			s.enemies.pop_back()
+			s.pos = blind.p+Vector2.RIGHT*.75
+		s.time += .1
+		patrol.step(s,town,.1)
+		patrol.sync(s,town,.1)
+		check(cloth and cloth.is_visible_in_tree() and not view.cone.visible and not blind.sight,
+			"Blindfold stays visible without a sight cone: "+stage)
+		if stage!="contact":
+			check(patrol.visuals.views[1].cone.is_visible_in_tree() and walker.sight,
+				"Walker retains normal sight: "+stage)
+			check(not blind.confirmed and blind.awareness==0,"Blind Zombie cannot see Granny: "+stage)
+		if stage=="sound":
+			check(view.ear.visible and blind.heard==s.time,"Blind Zombie hears the stone")
+		if stage=="contact":
+			check(blind.confirmed and s.health==79 and cloth and cloth.global_transform!=rest,
+				"Blindfold follows the head through the attack")
+	var mime = art.actor(scene,18)
+	check(mime.get_node("Body").scene_file_path=="res://models/cast/mime.glb"
+		and not mime.find_child("Blindfold",true,false),"Play Mime keeps its original costume")
+	scene.free()
+
 func player_visibility():
 	start()
 	town = preload("res://survival/town.gd").new()
@@ -397,12 +442,16 @@ func repeated_strikes():
 	scene.free()
 
 func _initialize():
+	run.call_deferred()
+
+func run():
 	sight()
 	hearing()
 	pursuit()
 	coverage()
 	return_to_district()
 	rendering()
+	blind_model()
 	player_visibility()
 	repeated_strikes()
 	check(rendered, "Completed scene checks")

@@ -3,7 +3,9 @@ extends RefCounted
 const Cast = preload("res://cast.gd")
 const STRIKE_TIME = .38
 const ARM_SPAN = 1.12
-const MODELS = {"Walker":1, "Runner":2, "Blind Zombie":18, "Watcher":29, "Screamer":15, "Sleeper":16}
+# The blind patient uses the Walker rig without joining the Play roster.
+const BLIND_PATIENT = preload("res://models/cast/blind_zombie.glb")
+const MODELS = {"Walker":1, "Runner":2, "Blind Zombie":1, "Watcher":29, "Screamer":15, "Sleeper":16}
 const COLORS = {"patrol":"62e4a6","suspicious":"ffe063","investigating":"ff9942","chasing":"ff524d","searching":"ce90ff"}
 const SIGNS = {"patrol":"", "suspicious":"?", "investigating":"…", "chasing":"!", "searching":"?!"}
 var views := []
@@ -28,7 +30,8 @@ func build(parent, cast, s):
 		_draw_ear(ear.mesh)
 		var meter := _mesh(root,true)
 		meter.position.y = 2.39
-		views.append({root=root, actor=art.actor(root,MODELS[e.kind]), icon=mark, ear=ear,
+		var costume = BLIND_PATIENT if e.kind == "Blind Zombie" else null
+		views.append({root=root, actor=art.actor(root,MODELS[e.kind],costume), icon=mark, ear=ear,
 			meter=meter, cone=_mesh(root,false), refresh=0.0, level=-1, state="",
 			origin=Vector3.ZERO, face=e.face, radius=0.0, doors=0})
 

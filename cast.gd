@@ -57,7 +57,7 @@ const DOWN_TIME = 1.48
 const PROPS = [&"Preserver", &"Sherbet", &"Honeycomb", &"Blueberry", &"Pepper", &"Lime", &"Cherry", &"Melon", &"Fizz"]
 
 # The ground shadow stays still under the animated, squashable model.
-func actor(parent, kind: int) -> Node3D:
+func actor(parent, kind: int, costume: PackedScene = null) -> Node3D:
 	var root: Node3D = group(parent)
 	root.scale *= [1.0, 0.96, 0.80, 1.22, 1.75, 1.82, 1.65, 0.92, 0.99, 1.03, 1.09, 0.81, 0.92, 1.8,
 		0.94, 0.93, 0.89, 0.97, 0.96, 1.86, 1.9, 1.02, 0.83, 0.9, 0.89, 1.05, 0.94, 1.04, 1.94,
@@ -70,7 +70,7 @@ func actor(parent, kind: int) -> Node3D:
 		shadow.scale = Vector3(1.65, 1, 1.96)
 	if kind == 0:
 		hoop(root, Vector3(0,0.043,0), 0.69, 0.018, "+ffbb48").name = "FootRing"
-	var body: Node3D = CAST[kind].instantiate()
+	var body: Node3D = (costume if costume else CAST[kind]).instantiate()
 	if kind == CONDUCTOR:
 		for item in PASSENGER_KIT:
 			body.get_node(item).free()

@@ -168,7 +168,7 @@ Throw stones for small distractions or glass bottles for louder ones. Set an ala
 | Screamer | Normal | Normal | Slow | 40 m |
 | Sleeper | Limited | Excellent | Medium once awake | 10 m |
 
-Prototype the Walker first. Blind Zombies have no cone: they follow fresh noises but cannot visually confirm Granny. Test direct contact as their confirmation condition, rather than granting them perfect tracking. Sleepers need a readable wake-up cue. Give the Screamer a recognizable silhouette and warning sound.
+Prototype the Walker first. Look for the Blind Zombie’s ivory blindfold, trailing ties and teal scrubs. Blind Zombies have no cone: they follow fresh noises but cannot visually confirm Granny. Test direct contact as their confirmation condition, rather than granting them perfect tracking. Sleepers need a readable wake-up cue. Give the Screamer a recognizable silhouette and warning sound.
 
 ## Night, weather and light
 
