@@ -2,13 +2,42 @@
 
 Granny has a jar of jam, a helicopter on standby, and a horde of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
 
-**[Download v1.5.0](#prebuilt-downloads)** · [iPhone and iPad](#iphone-and-ipad) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source) · [Website](https://granny3d-web.vercel.app/)
+**[Download v1.6.0](#prebuilt-downloads)** · [iPhone and iPad](#iphone-and-ipad) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source) · [Website](https://granny3d-web.vercel.app/)
 
-**v1.6.0 · [Survival](#survival-the-last-evacuation) and [Midnight Mall](#midnight-mall)** are playable from source. The eighth district brings the campaign to 68 waves. The v1.5.0 downloads below still end at Deadwater Beach.
+## What's new in v1.6.0
 
-## What's new in v1.5.0
+Press **S** on the title screen to sneak across Ravenwood in **[Survival: The Last Evacuation](#survival-the-last-evacuation)**. Prefer a fight? Choose **Play** and press **Q** once from Willow Park to visit **[Midnight Mall](#midnight-mall)**. The eighth district brings the campaign to **68 waves**.
 
-**Granny now runs on iPhone and iPad.** Play all 56 campaign waves across seven districts in landscape, or see how long you can last in [Endless Mode](#endless-mode). Move and aim independently with two thumbsticks, or hold **Auto** while you dodge the horde.
+<table>
+  <tr>
+    <td width="50%">
+      <a href=".github/images/survival-hospital.png"><img src=".github/images/survival-hospital.png" alt="Granny slips behind a zombie as its green sight cone sweeps the rainy street outside Ravenwood General"></a>
+      <strong>Survival</strong> · Start unarmed. Scavenge food and water, slip past patrols and call for rescue. Then hold the hospital roof for 90 seconds and board the helicopter.
+    </td>
+    <td width="50%">
+      <a href=".github/images/midnight-mall.png"><img src=".github/images/midnight-mall.png" alt="Granny fires at the giant rabbit Mascot beside the Pixel Palace arcade as a pink circle marks its stomp"></a>
+      <strong>Midnight Mall</strong> · Search nine shops, ride the escalator down to the parking garage and use arcade cabinets for a free Jam Burst. The Mascot awaits on wave 12.
+    </td>
+  </tr>
+</table>
+
+**Already downloaded v1.6.0?** Get the [updated desktop build and matching checksums](#prebuilt-downloads). The refreshed release adds numbered map pins and a checklist for [six side stories](#optional-side-stories). Patrol density now varies by neighborhood, the flashlight never runs out of power, and [Career](#career-and-achievements) shows Survival records from your Field Journal.
+
+## Prebuilt downloads
+
+The **v1.6.0 desktop downloads** include the campaign, Endless and Survival. You don't need Godot or Blender to play. For iPhone and iPad, follow the [iOS build guide](docs/ios.md).
+
+- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.0/Granny-vs-Zombies-3D-v1.6.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned.
+- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.0/Granny-vs-Zombies-3D-v1.6.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
+- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.0/Granny-vs-Zombies-3D-v1.6.0-macos-arm64.zip)** — Extract the ZIP and open `Granny vs Zombies 3D.app`. The app is signed with a Developer ID and **notarized by Apple**.
+
+On Windows and Linux, keep the `.pck` file next to the executable. Both packages were inspected but not tested natively.
+
+[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.6.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.0/SHA256SUMS.txt)
+
+## iPhone and iPad
+
+Play in landscape with two thumbsticks. In the campaign and [Endless Mode](#endless-mode), aim independently or hold **Auto** while you dodge the horde.
 
 <table>
   <tr>
@@ -21,11 +50,9 @@ Granny has a jar of jam, a helicopter on standby, and a horde of zombies between
   </tr>
 </table>
 
-### iPhone and iPad
-
 [Build for iOS with Godot 4.8 and Xcode](docs/ios.md). The iOS export creates an Xcode project on your Mac, not an installable IPA.
 
-Tap **Play** to visit the depot or **Endless** for a survival run. Use the arrows to pick a district. Walk up to a shop and tap the button at the bottom right to gear up. Tap **Board** on the helicopter and stay inside the blue ring for three seconds to launch.
+Tap **Play** for the campaign or **Endless** for unlimited waves. Use the arrows to pick a district. Walk up to a shop and tap the button at the bottom right to gear up. Tap **Board** on the helicopter and stay inside the blue ring for three seconds to launch.
 
 <table>
   <tr>
@@ -48,18 +75,6 @@ Tap **Play** to visit the depot or **Endless** for a survival run. Use the arrow
 | **Use** above Burst | Tap to interact with a nearby crate or object. The button appears only when an action is available. |
 | **Burst** | Tap to send jam in every direction. The ring and countdown show when it's ready again. |
 | Bottom slots and pause | Tap a slot to switch gear. Tap the two bars at the top right to pause. |
-
-## Prebuilt downloads
-
-The **v1.5.0 desktop downloads** include all seven campaign districts and Endless Mode. You don't need Godot or Blender to play. For iPhone and iPad, follow the [iOS build guide](docs/ios.md).
-
-- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.5.0/Granny-vs-Zombies-3D-v1.5.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned.
-- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.5.0/Granny-vs-Zombies-3D-v1.5.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
-- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.5.0/Granny-vs-Zombies-3D-v1.5.0-macos-arm64.zip)** — Extract the ZIP and open `Granny vs Zombies 3D.app`. The app is signed with a Developer ID and **notarized by Apple**.
-
-On Windows and Linux, keep the `.pck` file next to the executable. Both packages were inspected but not tested natively.
-
-[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.5.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.5.0/SHA256SUMS.txt)
 
 ## Gameplay
 
@@ -158,7 +173,7 @@ Choose **Play** and use **Q / R** on desktop or tap the arrows on iOS to select 
 | Abandoned Carnival | Mayhem | 9 | The Ringmaster |
 | [Central Station](#central-station) | Last Stop | 10 | The Conductor |
 | [Deadwater Beach](#deadwater-beach) | High Tide | 11 | The Captain |
-| [Midnight Mall](#midnight-mall) (source) | After Hours | 12 | Mascot |
+| [Midnight Mall](#midnight-mall) | After Hours | 12 | Mascot |
 
 - **E** opens the Armory. Pick up to four weapons for your loadout. Press **R** in the Armory to buy ammo or fuel for the selected weapon.
 - **F** opens the Perks stand. Try **Quick Feet** for faster movement or **Magnet** to collect drops from farther away.
@@ -264,7 +279,7 @@ Listen for *Last Ride at Midnight*, a music-box waltz that builds as the crowd c
 
 ### Central Station
 
-From Willow Park, press **Q** three times in the source build (twice in v1.5.0) to reach **Central Station**. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
+From Willow Park, press **Q** three times to reach **Central Station**. Look for the clock hall, flickering departure boards and abandoned luggage. Break ticket booths to open shortcuts, or follow the blue lights down the two underpasses.
 
 When you hear the station announcement, look for arrows along the rails. The horn sounds one second before the express enters. Lead the horde onto the marked track: trains take out ordinary zombies, but spare Granny, bosses and anyone underground.
 
@@ -272,7 +287,7 @@ On **wave 10**, **The Conductor** calls a train and summons three passengers. At
 
 ### Deadwater Beach
 
-Press **Q** twice from Willow Park in the source build (once in v1.5.0) to reach **Deadwater Beach** in Play or Endless. Look for the beachfront hotels and abandoned seafood restaurants.
+Press **Q** twice from Willow Park to reach **Deadwater Beach** in Play or Endless. Look for the beachfront hotels and abandoned seafood restaurants.
 
 Walk into a striped beach ball to kick it, or send a surfboard or ice cream cart through a crowd to knock zombies down. Push a lounger across a gap for a temporary barricade. Knock over an umbrella and the wind can roll it away.
 
@@ -304,6 +319,8 @@ Each of the five arcade machines near the entrance has one free play per run. St
 
 Choose **Survival** or press **S** on the title screen to enter Granny's house. Select **BACK** or press **Esc** to return to the title screen. Walk to a ring and press **E**, or click the furniture or sign. The green door starts **Normal** (**N**) with checkpoints. The red door starts **Hardcore** (**H**) with one life, fewer provisions and more patrols.
 
+<a href=".github/images/survival-house.png"><img src=".github/images/survival-house.png" alt="Granny’s living room with the green Normal door, red Hardcore door, Wardrobe and Field Journal desk" width="800"></a>
+
 Visit the **Wardrobe** (**V**) to preview and switch unlocked outfits. The desk opens the **Field Journal** (**J**). If you've saved a journey, **Resume** (**R**) appears on the TV. Exploring the house doesn't start the clock or use up your save.
 
 Granny starts unarmed. Move the **mouse** to turn her and aim the flashlight. **W/S** move forward and backward relative to where she's facing, **A/D** strafe, and the **arrow keys** move relative to the screen.
@@ -314,15 +331,32 @@ Granny starts unarmed. Move the **mouse** to turn her and aim the flashlight. **
 4. **Hold off the hordes!** As in Play, aim with the mouse and hold **left click** to fire, or hold **Space** to auto-aim and fire. Use **1–4** or click a weapon icon to switch. On touch, move with the left stick, aim and fire with the right stick, or hold **AUTO**. Tap an icon to switch. Watch the stairs first, then look for hands gripping the roof edges. Zombies can climb all four walls.
 5. **Board alive.** When the helicopter lands, reach the glowing ring and press **E** or tap **Board**. The horde keeps coming until you board. The results screen shows your rooftop kill count.
 
-**Optional side stories.** Press **Tab** or tap **Map** to see all six encounters for this run. Match a gold number on the map to the floating marker in town. Walk up and press **E** or tap the encounter's name to check it off. Complete at least three and escape in the same run to earn **Good neighbor**.
+#### Optional side stories
+
+Press **Tab** or tap **Map** to see all six encounters for this run. Match a gold number on the map to the floating marker in town. Walk up and press **E** or tap the encounter's name to check it off. Complete at least three and escape in the same run to earn **Good neighbor**.
+
+<table>
+  <tr>
+    <td width="50%">
+      <a href=".github/images/survival-missing-cat.png"><img src=".github/images/survival-missing-cat.png" alt="Granny finds Mittens under the gold number 2 beside the park fountain and swings"></a>
+      <strong>In town</strong> · Follow marker 2 to find Mittens.
+    </td>
+    <td width="50%">
+      <a href=".github/images/survival-map.png"><img src=".github/images/survival-map.png" alt="The Ravenwood map shows a green 2 in the park and a check beside Missing cat, one of six side stories complete"></a>
+      <strong>On the map</strong> · Once Mittens is safe, marker 2 turns green and Missing cat is checked off.
+    </td>
+  </tr>
+</table>
 
 The stranded survivor, missing cat and supply cache each add one water bottle to refuge storage. The substation keeps the park lit during outages. Read the diary and outbreak files for clues.
+
+#### Supplies and safe houses
 
 **B** opens the bag and pauses the world, unlike searching a container. Eat or drink straight from a container when full. Bind supplies to **1** and **2** for quick use before the siege. **Q** selects a distraction. Click to throw a bottle or stone; right-click to cancel. A clock rings after five seconds, and a radio keeps playing until retrieved or drained.
 
 Lose pursuers before entering a **green lantern** refuge. Use the bag to store supplies there. Normal retries restore the entire last checkpoint, or home if you haven't visited a refuge. **Esc → Save & quit** suspends either difficulty for a single resume. The Field Journal tracks Survival records and discoveries separately from Play and Endless. Change outfits at the Wardrobe in Granny's house.
 
-See the [Survival design and testing notes](docs/survival.md). This mode is not included in the v1.5.0 downloads.
+See the [Survival design and testing notes](docs/survival.md).
 
 ### Endless Mode
 
