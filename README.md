@@ -302,7 +302,7 @@ Each of the five arcade machines near the entrance has one free play per run. St
 
 ### Survival: The Last Evacuation
 
-Choose **Survival** or press **S** on the title screen to enter Granny's house. Walk to a ring and press **E**, or click the furniture or sign. The green door starts **Normal** (**N**) with checkpoints. The red door starts **Hardcore** (**H**) with one life, fewer provisions and more patrols.
+Choose **Survival** or press **S** on the title screen to enter Granny's house. Select **BACK** or press **Esc** to return to the title screen. Walk to a ring and press **E**, or click the furniture or sign. The green door starts **Normal** (**N**) with checkpoints. The red door starts **Hardcore** (**H**) with one life, fewer provisions and more patrols.
 
 Visit the **Wardrobe** (**V**) to preview and switch unlocked outfits. The desk opens the **Field Journal** (**J**). If you've saved a journey, **Resume** (**R**) appears on the TV. Exploring the house doesn't start the clock or use up your save.
 
@@ -320,7 +320,7 @@ The stranded survivor, missing cat and supply cache each add one water bottle to
 
 **B** opens the bag and pauses the world, unlike searching a container. Eat or drink straight from a container when full. Bind supplies to **1** and **2** for quick use before the siege. **Q** selects a distraction. Click to throw a bottle or stone; right-click to cancel. A clock rings after five seconds, and a radio keeps playing until retrieved or drained.
 
-Lose pursuers before entering a **green lantern** refuge. Use the bag to store supplies there. Normal retries restore the entire last checkpoint, or home if you haven't visited a refuge. **Esc → Save & quit** suspends either difficulty for a single resume. Survival records, outfits and discoveries live in the Field Journal, separately from Play and Endless.
+Lose pursuers before entering a **green lantern** refuge. Use the bag to store supplies there. Normal retries restore the entire last checkpoint, or home if you haven't visited a refuge. **Esc → Save & quit** suspends either difficulty for a single resume. The Field Journal tracks Survival records and discoveries separately from Play and Endless. Change outfits at the Wardrobe in Granny's house.
 
 See the [Survival design and testing notes](docs/survival.md). This mode is not included in the v1.5.0 downloads.
 

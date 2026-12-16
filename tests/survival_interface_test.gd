@@ -1,8 +1,16 @@
 extends SceneTree
 
+class House:
+	var stations = {}
+
+	func nearby(_hero):
+		return ""
+
 class Run:
 	var panel = "play"
-	var game = {touch=null,muted=false,settings={bindings=preload("res://bindings.gd").new()}}
+	var home = House.new()
+	var journal = {profile={best=0,extractions=0,longest=0,badges={},kinds={},outfit="Nightfall"}}
+	var game = {touch=null,hero=null,muted=false,settings={bindings=preload("res://bindings.gd").new()}}
 	var aim_item = ""
 	var has_save = false
 	var actions = []
@@ -129,6 +137,18 @@ func _initialize():
 		for safe in [Rect2(64,20,1332,654),Rect2(0,0,1220,720),Rect2(0,0,720,1180),Rect2(0,0,1280,720)]:
 			r.game.touch = {safe=safe} if safe.size.x != 1280 else null
 			h.size = safe.end
+			r.panel = "menu"
+			h.captions.clear()
+			ui.draw(h,r)
+			check(h.captions.has("BACK" if r.game.touch else "BACK esc") and ui.rects.has("title"),
+				"House Back button shows the Escape shortcut only on desktop")
+			r.panel = "profile"
+			h.captions.clear()
+			ui.draw(h,r)
+			check("Back to house" in h.captions and ui.rects.has("menu")
+				and not ui.rects.has("wardrobe") and "Wardrobe" not in " ".join(h.captions),
+				"Field Journal keeps Back to house without a Wardrobe button")
+			r.panel = "play"
 			for hp in [100.0,30.5,30.0,0.0]:
 				r.s.health = hp
 				h.health_layers.clear()

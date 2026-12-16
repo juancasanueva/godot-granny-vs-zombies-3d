@@ -48,7 +48,7 @@ const STATIONS = {
 func _menu(u,r):
 	var center = u.canvas.x/2
 	var focus = r.home.nearby(r.game.hero)
-	u.button("title",u.shortcut("Esc","Title"),Rect2(18,18,139,56))
+	u.button("title","BACK" if u.touch else "BACK esc",Rect2(18,18,139,56))
 	u.button("mute",u.shortcut(u.keys.label("mute"),"Sound" if r.game.muted else "Mute"),Rect2(u.canvas.x-157,18,139,56))
 	u.h.pill(Rect2(center-180,12,360,76),u.DEEP,20)
 	u.text("SURVIVAL",Vector2(center,36),35,u.AMBER,330,true)
@@ -105,7 +105,6 @@ func _profile(u,r,p):
 	u.text("   •   ".join(info.badges.keys()) if info.badges else "Escape Ravenwood to earn your first badge.",p+Vector2(0,240),19,u.WHITE,605)
 	u.text("ZOMBIEPEDIA    %d / 6" % info.kinds.size(),p+Vector2(0,307),19,u.TEAL)
 	u.text("   •   ".join(info.kinds.keys()) if info.kinds else "No sightings yet.",p+Vector2(0,352),19,u.WHITE,605)
-	u.button("wardrobe","Wardrobe: "+info.outfit+"   >",Rect2(p+Vector2(-200,406),Vector2(400,60)))
 	u.button("menu","Back to house",Rect2(p+Vector2(-200,504),Vector2(400,62)),u.AMBER)
 
 func pause(u,r):
