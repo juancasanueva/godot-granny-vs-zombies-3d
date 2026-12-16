@@ -19,6 +19,20 @@ The device uses Mobile. The main viewport uses Low even when the saved preferenc
 is High: no MSAA, SSAO, SSR, glow or directional shadows. Desktop still defaults
 to Forward+ and High. Compare on hardware before increasing quality.
 
+## After a fresh Godot export
+
+Godot regenerates the local Xcode project. For the current game, check these
+settings before building with Xcode 27.2:
+
+- In `Granny/Granny-Info.plist`, remove the **empty** entries for
+  `NSCameraUsageDescription`, `NSMicrophoneUsageDescription` and
+  `NSPhotoLibraryUsageDescription`. The game doesn't use those APIs.
+- In the Granny target's Debug and Release build settings, clear **Objective-C
+  Bridging Header** if it points to the empty `Granny/dummy.h`. Keep
+  `dummy.swift` in Compile Sources: the engine needs Swift runtime linking.
+- Set `LM_SKIP_METADATA_EXTRACTION = YES` in both configurations. This target
+  has no App Intents. Remove the setting if you add any.
+
 ## Simulator only
 
 Godot 4.8 requires Compatibility for the iOS simulator. In a disposable copy of
