@@ -120,6 +120,8 @@ Granny can hide under beds, inside wardrobes or dumpsters, or behind outdoor cov
 
 ### Sight and awareness
 
+Granny can spot patrols within 19 metres across cars, hedges and other non-building obstacles. Building walls and closed or barricaded openings hide patrols. An open doorway lets Granny see through the gap. This rule affects what the player sees, not what zombies detect.
+
 Each sighted zombie has a facing direction, viewing angle, range and individual awareness meter. Draw a translucent cone clipped by walls, buildings, vehicles and other solid cover. Use the same blockers for detection and the visual cone. A solid wall fully blocks vision even at close range.
 
 When Granny is inside the cone with an unobstructed line of sight, fill the meter above that zombie. Crouching fills it slowly, walking faster and sprinting fastest. Proximity increases the rate. Partial exposure carries over briefly and decays behind cover. A full meter confirms detection. Tune the rates so a brief mistake at the edge of a cone is recoverable.

@@ -12,6 +12,7 @@ const NEIGHBORS := [
 ]
 var _grid := AStarGrid2D.new()
 var _buckets := {}
+var _building_buckets := {}
 var _doors := {}
 var _view
 var cars := {}
@@ -62,12 +63,17 @@ func apply(doors: Dictionary):
 		return
 	_doors = doors.duplicate()
 	_buckets.clear()
+	_building_buckets.clear()
 	_grid.fill_solid_region(_grid.region, false)
 	for rect in solids:
 		_index(rect)
+	for prop in props:
+		if prop.kind in ["Wall","Sealed","safe","RedBarn","CemeteryCrypt"]:
+			_bucket(_building_buckets,prop.rect)
 	for id in initial_doors:
 		if doors.get(id,0) != 1:
 			_index(sites[id].rect)
+			_bucket(_building_buckets,sites[id].rect)
 
 # Keep Granny's free pushes separate from the timed, sideways zombie shove.
 # Both are offsets from the original layout, never references to scene nodes.
@@ -180,12 +186,16 @@ func _index(rect: Rect2):
 	var first := Vector2i((padded.position / CELL).ceil())
 	var last := Vector2i((padded.end / CELL).floor())
 	_grid.fill_solid_region(Rect2i(first, last-first+Vector2i.ONE), true)
+	_bucket(_buckets,rect,RADIUS)
+
+func _bucket(buckets: Dictionary, rect: Rect2, padding := 0.0):
+	var padded := rect.grow(padding)
 	for x in range(floori(padded.position.x/BUCKET), floori(padded.end.x/BUCKET)+1):
 		for z in range(floori(padded.position.y/BUCKET), floori(padded.end.y/BUCKET)+1):
 			var key := Vector2i(x,z)
-			if not _buckets.has(key):
-				_buckets[key] = []
-			_buckets[key].append(rect)
+			if not buckets.has(key):
+				buckets[key] = []
+			buckets[key].append(rect)
 
 func walkable(p: Vector2) -> bool:
 	if not bounds.has_point(p):
@@ -246,6 +256,10 @@ func move(p: Vector2, delta: Vector2, player = null) -> Vector2:
 func clear(a: Vector2, b: Vector2) -> bool:
 	return _fraction(a,b,0) >= 1.0
 
+# Street cover conceals Granny from patrols, not patrols from the player.
+func patrol_visible(a: Vector2, b: Vector2) -> bool:
+	return _fraction(a,b,0,_building_buckets) >= 1.0
+
 func passable(a: Vector2, b: Vector2) -> bool:
 	return _fraction(a,b,RADIUS) >= 1.0
 
@@ -255,7 +269,7 @@ func ray(a: Vector2, b: Vector2) -> Vector2:
 
 # Slab intersection, clipped to the segment. Restrict hot cone queries to the
 # handful of spatial buckets intersecting their bounding boxes.
-func _fraction(a: Vector2, b: Vector2, padding: float) -> float:
+func _fraction(a: Vector2, b: Vector2, padding: float, buckets: Dictionary = _buckets) -> float:
 	var lo := Vector2i((a.min(b)/BUCKET).floor())
 	var hi := Vector2i((a.max(b)/BUCKET).floor())
 	var delta := b-a
@@ -263,7 +277,7 @@ func _fraction(a: Vector2, b: Vector2, padding: float) -> float:
 	var nearest := 1.0
 	for x in range(lo.x,hi.x+1):
 		for y in range(lo.y,hi.y+1):
-			for rect: Rect2 in _buckets.get(Vector2i(x,y), []):
+			for rect: Rect2 in buckets.get(Vector2i(x,y), []):
 				var u := rect.position - a - Vector2.ONE * padding
 				var v := rect.end - a + Vector2.ONE * padding
 				if not delta.x and (u.x > 0 or v.x < 0):

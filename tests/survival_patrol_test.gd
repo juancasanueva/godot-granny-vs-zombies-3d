@@ -29,6 +29,9 @@ class Street:
 	func clear(a, b):
 		return ray(a,b) == b
 
+	func patrol_visible(a, b):
+		return clear(a,b)
+
 	func passable(a,b):
 		return clear(a,b)
 
@@ -304,6 +307,66 @@ func rendering():
 	scene.free()
 	rendered = true
 
+func player_visibility():
+	start()
+	town = preload("res://survival/town.gd").new()
+	town.generate(533)
+	s.doors = town.initial_doors.duplicate()
+	var scene := Node3D.new()
+	root.add_child(scene)
+	patrol.build(scene,preload("res://cast.gd").new(),s)
+	var view = patrol.visuals.views.front()
+	walker.p = Vector2(-6,-7)
+	s.pos = Vector2(-2,-7)
+	advance(.05)
+	patrol.sync(s,town,.1)
+	check(view.root.visible and s.discovered.has(walker.kind), "Granny sees the Walker across the hedge")
+	check(not town.clear(walker.p,s.pos) and not walker.sight and walker.awareness==0,
+		"The same hedge still conceals Granny from the Walker")
+	var cases = {"Fir":true,"RoadBarrier":true,"CemeteryGate":true,"alarm":true,
+		"RedBarn":false,"CemeteryCrypt":false,"Sealed":false,"safe":false,"Wall":false}
+	for prop in town.props:
+		if not cases.has(prop.kind):
+			continue
+		var point = prop.rect.get_center()
+		if prop.kind=="CemeteryGate":
+			point.x += 1.2
+		var offset = Vector2.DOWN*(prop.rect.size.y/2+.7)
+		if not town.walkable(point-offset) or not town.walkable(point+offset):
+			continue
+		walker.p = point-offset
+		walker.home = walker.p
+		walker.face = Vector2.DOWN
+		s.pos = point+offset
+		s.discovered.clear()
+		patrol.sync(s,town,.1)
+		check(view.root.visible==cases[prop.kind] and s.discovered.has(walker.kind)==view.root.visible,
+			"Patrol visibility and discovery across "+prop.kind)
+		check(not town.passable(walker.p,s.pos) and town.ray(walker.p,s.pos)!=s.pos,
+			"Movement and the sight cone stop at "+prop.kind)
+		advance(.05)
+		check(not walker.sight and walker.awareness==0,"Granny remains concealed by "+prop.kind)
+		cases.erase(prop.kind)
+	check(cases.is_empty(),"Missing cover fixtures: "+str(cases))
+	for id in ["home_north","home_window","hospital_side"]:
+		var at = town.sites[id].center
+		walker.p = at-Vector2.DOWN*.7
+		s.pos = at+Vector2.DOWN*.7
+		for state in [0,1,2,1,3]:
+			s.doors[id] = state
+			town.apply(s.doors)
+			patrol.sync(s,town,.1)
+			check(view.root.visible==(state==1) and view.root.visible==town.clear(walker.p,s.pos),
+				"Only an open passage reveals the Walker: "+id)
+	s.pos = Vector2(-9.5,8)
+	for distance in [18.99,19.0,19.01]:
+		walker.p = s.pos+Vector2.RIGHT*distance
+		s.discovered.clear()
+		patrol.sync(s,town,.1)
+		check(view.root.visible==(distance<19) and s.discovered.has(walker.kind)==view.root.visible,
+			"Keep patrol visibility and discovery within 19 metres")
+	scene.free()
+
 func repeated_strikes():
 	start(.25,[Vector2(.5,0)])
 	var scene = Node3D.new()
@@ -340,6 +403,7 @@ func _initialize():
 	coverage()
 	return_to_district()
 	rendering()
+	player_visibility()
 	repeated_strikes()
 	check(rendered, "Completed scene checks")
 	print("Survival patrol: ", "FAILED" if failed else "passed")

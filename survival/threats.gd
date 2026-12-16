@@ -100,7 +100,7 @@ func sync(patrol,s,town,dt):
 	for i in s.enemies.size():
 		var e = s.enemies[i]
 		var v = views[i]
-		v.root.visible = s.pos.distance_to(e.p) < 19 and town.clear(s.pos,e.p)
+		v.root.visible = s.pos.distance_to(e.p) < 19 and town.patrol_visible(s.pos,e.p)
 		if not v.root.visible:
 			v.refresh = 0.0
 			continue
