@@ -188,7 +188,7 @@ func _advance(game,dt):
 		return
 	if choice == POWER:
 		# End just this outage. The weather controller switches all fixtures back on.
-		game.weather.outage_end = game.weather.elapsed
+		game.weather.end_outage()
 	elif choice == RESCUE:
 		crew.recruit(game,points[index],index)
 	elif choice == ESCORT:

@@ -471,6 +471,9 @@ func status_feedback(nearby,target):
 	if game.remaining == game.wave_size() and game.delay > 0:
 		var boss_wave = game.endless.active and game.endless.boss_wave(game.wave)
 		label(("BOSS WAVE  %d" if boss_wave else "WAVE  %d") % game.wave,Vector2(size.x/2,122),41,GOLD,7,heavy)
+		var theme = game.theme()
+		if theme:
+			label(theme.title,Vector2(size.x/2,162),28,PAPER,6,heavy)
 	if game.shield>0.72:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(1,0.1,0.12,(game.shield-0.72)*0.65))
 	if game.muted:

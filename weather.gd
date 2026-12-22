@@ -17,6 +17,8 @@ var duration := 0.0
 var strike_at := 0.0
 var thunder_in := 0.0
 var power_cut := false
+# Holds the power off between storms until the wave ends or Granny repairs the grid.
+var blackout := false
 var outage_end := 0.0
 var thunder: AudioStreamPlayer
 var rain_sound: AudioStreamPlayer
@@ -43,6 +45,7 @@ func reset(district):
 	if power_cut:
 		district.set_power(true)
 	power_cut = false
+	blackout = false
 	intensity = 0.0
 	_bolt = 0.0
 	_update_light()
@@ -62,6 +65,7 @@ func step(dt: float, district, muted: bool, title_view := false):
 	intensity = smoothstep(0.0,3.0,elapsed)*smoothstep(0.0,3.5,duration-elapsed)
 	district.wet_paving(rain_time,intensity)
 	if elapsed <= 0.0:
+		_set_outage(blackout,district)
 		return
 	if rain_sound and not muted:
 		if intensity > 0.0:
@@ -95,12 +99,18 @@ func step(dt: float, district, muted: bool, title_view := false):
 			thunder.volume_db = -6.0 if distant >= 0 else 0.0
 			thunder.play()
 
-	var outage = age >= 0.26 and elapsed < outage_end
+	_set_outage(blackout or (age >= 0.26 and elapsed < outage_end),district)
+	if elapsed >= duration:
+		_schedule(rng.randf_range(9.0,16.0))
+
+func _set_outage(outage: bool, district):
 	if outage != power_cut:
 		power_cut = outage
 		district.set_power(not outage)
-	if elapsed >= duration:
-		_schedule(rng.randf_range(9.0,16.0))
+
+func end_outage():
+	outage_end = elapsed
+	blackout = false
 
 func set_flashes(enabled: bool):
 	flashes_enabled = enabled

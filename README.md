@@ -382,6 +382,27 @@ The theme picks up a driving rhythm as zombies close in, adds a third layer for 
 
 The Cherry Chainsaw revs up, runs continuously while you hold the button and winds down when you let go.
 
+### Themed waves
+
+From wave five until the boss, every campaign wave has its own theme. The name appears under the wave number.
+
+| Theme | What to expect |
+| --- | --- |
+| Dog Pack | Dogs from every side. |
+| Creepy Crawlers | Spiders at your feet and Burrowers under them. |
+| Graveyard Shift | Necromancers bring back the zombies you just beat. |
+| Smash and Grab | Thieves, Runners and guard dogs. Watch your cash. |
+| Slime Time | Spitters keep you moving. |
+| Blackout | The power stays off for the whole wave. A **Lights On** repair brings it back early. |
+| Send in the Clowns | Clowns and Mimes. |
+| Short Fuse | Exploders, with Firefighters who shrug off the blasts. |
+| Dance Fever | Disco zombies speed up the Walkers. |
+| Heavy Metal | Armored zombies. Aim for their backs. |
+| Surf’s Up | Surfers and Lifeguards. Deadwater Beach only. |
+| Black Friday | Shopaholics and Security Guards. Midnight Mall only. |
+
+Willow Park meets its boss on wave five, so it has no themed waves. Endless stays random.
+
 ### New enemies
 
 The **Surfer** and **Lifeguard** join the horde at [Deadwater Beach](#deadwater-beach). Open the Zombiepedia with **Z** on the title screen to see each enemy up close.

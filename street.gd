@@ -25,6 +25,7 @@ var district
 var WAVES = WAVE_SETS[0]
 var survival
 var endless = preload("res://endless.gd").new()
+var themes = preload("res://wave_themes.gd").new()
 var career = preload("res://career.gd").new()
 var progress_store = preload("res://progress.gd").new()
 var mission = preload("res://missions.gd").new()
@@ -830,6 +831,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 			career.wave_done(self)
 			night.clear()
 			wave += 1
+			weather.blackout = theme().get("dark",false)
 			mix.say("wave")
 			checkpoint()
 			remaining = wave_size()
@@ -841,6 +843,9 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 func wave_size():
 	return endless.wave_size(wave,level) if endless.active else WAVES[wave-1]
 
+func theme():
+	return {} if endless.active else themes.at(level,wave)
+
 func horde_size():
 	var population = enemies.size()
 	# Each full-sized clown needs one spare place when it splits into two.
@@ -848,6 +853,20 @@ func horde_size():
 		if e.kind == CLOWN and not e.small:
 			population += 1
 	return population
+
+# The beach and the mall mix their own zombies into the ordinary crowd.
+func local_kind():
+	if level == District.BEACH:
+		if remaining in [10,17,22,32]:
+			return SURFER
+		if wave >= 2 and remaining in [11,23,37]:
+			return LIFEGUARD
+	elif level == District.MALL:
+		if remaining in [17,22,32,47]:
+			return SECURITY_GUARD
+		if wave >= 2 and remaining in [11,23,37,52]:
+			return SHOPAHOLIC
+	return 1
 
 func approach():
 	# Save the last scheduled slot for a solo entrance, not a second victory check.
@@ -860,6 +879,7 @@ func approach():
 		return
 	# Longer campaigns grow the horde, not the spawn rate. Stage 5 is the boss escort.
 	var stage = 5 if has_boss else mini(wave,4)
+	var special = theme()
 	# Rotate alternate approaches around Granny, even on the far side of the loop.
 	var count = 1
 	var population = horde_size() if endless.active else enemies.size()
@@ -885,6 +905,10 @@ func approach():
 			population += 2 if kind == CLOWN else 1
 		elif stage >= 3 and remaining%5 == 0:
 			kind = 3
+		elif special:
+			kind = MEDIC if remaining == 17 else themes.pick(special,remaining)
+			if kind == 1:
+				kind = local_kind()
 		elif stage in [2,3,4] and (remaining == 6 or (stage == 4 and remaining == 9)):
 			kind = DOG
 		elif NIGHT_SLOTS.has(stage) and NIGHT_SLOTS[stage].has(remaining):
@@ -912,16 +936,8 @@ func approach():
 			kind = MEDIC
 		elif stage == 4 and remaining == 16:
 			kind = MIME
-		elif level == District.BEACH:
-			if remaining in [10,17,22,32]:
-				kind = SURFER
-			elif wave >= 2 and remaining in [11,23,37]:
-				kind = LIFEGUARD
-		elif level == District.MALL:
-			if remaining in [17,22,32,47]:
-				kind = SECURITY_GUARD
-			elif wave >= 2 and remaining in [11,23,37,52]:
-				kind = SHOPAHOLIC
+		else:
+			kind = local_kind()
 		if kind == GOLDEN:
 			spot = summon_spot(RIGHT.rotated(Vector3.UP,angle),5.2)
 		spawn(spot,kind)
