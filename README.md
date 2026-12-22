@@ -2,9 +2,16 @@
 
 Granny has a jar of jam, a helicopter on standby, and a horde of zombies between her and a quiet night. Pick a district, gear up at the depot, and see how long you can keep the undead off her lawn.
 
-**[Download v1.6.0](#prebuilt-downloads)** · [iPhone and iPad](#iphone-and-ipad) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source) · [Website](https://granny3d-web.vercel.app/)
+**[Download v1.6.1](#prebuilt-downloads)** · [iPhone and iPad](#iphone-and-ipad) · [Gameplay](#gameplay) · [First run](#your-first-run) · [Controls](#street-controls) · [Run from source](#run-from-source) · [Website](https://granny3d-web.vercel.app/)
 
-## What's new in v1.6.0
+## What's new in v1.6.1
+
+- **[Themed waves](#themed-waves)** · From wave five until the boss, every campaign wave has its own theme, from Dog Pack to a Blackout that lasts the whole wave.
+- **A sound for every gun** · Each gun has its own firing sound, with a slightly different pitch from shot to shot.
+- **Granny Silhouette** · Turn it on in [Settings → Accessibility](#settings) to see Granny through a crowd. It’s off by default.
+- **Safer saves** · If the game can’t read your saved gear, it no longer overwrites the file.
+
+### Also in v1.6
 
 Press **S** on the title screen to sneak across Ravenwood in **[Survival: The Last Evacuation](#survival-the-last-evacuation)**. Prefer a fight? Choose **Play** and press **Q** once from Willow Park to visit **[Midnight Mall](#midnight-mall)**. The eighth district brings the campaign to **68 waves**.
 
@@ -21,19 +28,17 @@ Press **S** on the title screen to sneak across Ravenwood in **[Survival: The La
   </tr>
 </table>
 
-**Already downloaded v1.6.0?** Get the [updated desktop build and matching checksums](#prebuilt-downloads). The refreshed release adds numbered map pins and a checklist for [six side stories](#optional-side-stories). Patrol density now varies by neighborhood, the flashlight never runs out of power, and [Career](#career-and-achievements) shows Survival records from your Field Journal.
-
 ## Prebuilt downloads
 
-The **v1.6.0 desktop downloads** include the campaign, Endless and Survival. You don't need Godot or Blender to play. For iPhone and iPad, follow the [iOS build guide](docs/ios.md).
+The **v1.6.1 desktop downloads** include the campaign, Endless and Survival. You don't need Godot or Blender to play. For iPhone and iPad, follow the [iOS build guide](docs/ios.md).
 
-- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.0/Granny-vs-Zombies-3D-v1.6.0-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned.
-- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.0/Granny-vs-Zombies-3D-v1.6.0-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
-- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.0/Granny-vs-Zombies-3D-v1.6.0-macos-arm64.zip)** — Extract the ZIP and open `Granny vs Zombies 3D.app`. The app is signed with a Developer ID and **notarized by Apple**.
+- **[Windows x64](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.1/Granny-vs-Zombies-3D-v1.6.1-windows-x86_64.zip)** — Extract the ZIP and run `Granny-vs-Zombies-3D.exe`. This build is unsigned.
+- **[Linux x86_64 (Omarchy)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.1/Granny-vs-Zombies-3D-v1.6.1-linux-x86_64.tar.gz)** — Extract the archive and run `./Granny-vs-Zombies-3D.x86_64` from the extracted folder.
+- **[macOS 13+ (Apple Silicon)](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.1/Granny-vs-Zombies-3D-v1.6.1-macos-arm64.zip)** — Extract the ZIP and open `Granny vs Zombies 3D.app`. The app is signed with a Developer ID and **notarized by Apple**.
 
 On Windows and Linux, keep the `.pck` file next to the executable. Both packages were inspected but not tested natively.
 
-[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.6.0) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.0/SHA256SUMS.txt)
+[Release notes](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/tag/v1.6.1) · [SHA-256 checksums](https://github.com/juancasanueva/godot-granny-vs-zombies-3d/releases/download/v1.6.1/SHA256SUMS.txt)
 
 ## iPhone and iPad
 
