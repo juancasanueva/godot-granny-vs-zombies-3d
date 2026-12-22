@@ -24,6 +24,9 @@ func click(point, down := true):
 	event.pressed = down
 	game._unhandled_input(event)
 
+func silhouette() -> bool:
+	return game.art.SILHOUETTE.next_pass != null
+
 func run():
 	game = load("res://street.tscn").instantiate()
 	root.add_child(game)
@@ -42,6 +45,7 @@ func run():
 	settings.load_file(path)
 	var ring = game.hero.get_node("FootRing")
 	check(not ring.visible and game.hero.get_node("FootShadow").visible,"Only the shadow shows by default")
+	check(settings.values.get("silhouette") == false and not silhouette(),"Granny's silhouette is off by default")
 	click(hud.settings_button().get_center())
 	check(menu.is_open and game.mode == "title","Open settings without launching a run")
 	press(KEY_LEFT)
@@ -73,17 +77,23 @@ func run():
 	press(KEY_ENTER)
 	press(KEY_DOWN)
 	press(KEY_ENTER)
-	check(ring.visible and not settings.values.reticle,"Ground Indicators updates Granny independently")
+	check(ring.visible and not settings.values.reticle and not silhouette(),"Ground Indicators updates Granny independently")
+	press(KEY_DOWN)
+	press(KEY_ENTER)
+	check(silhouette() and not settings.values.reticle,"Granny Silhouette turns on straight away")
+	press(KEY_LEFT)
+	check(not silhouette(),"Left turns the silhouette off")
+	press(KEY_RIGHT)
 	press(KEY_DOWN)
 	press(KEY_ENTER)
 	check(not settings.values.shake and not settings.values.flashes and
-		not settings.values.captions and settings.values.reticle and ring.visible,"Toggle all five accessibility options")
+		not settings.values.captions and settings.values.reticle and ring.visible and silhouette(),"Toggle all six accessibility options")
 	press(KEY_ESCAPE)
 	check(not menu.is_open and game.mode == "title","Return only to title")
 	settings.reset()
-	check(not ring.visible,"Reset hides the ring")
+	check(not ring.visible and not silhouette(),"Reset hides the ring and silhouette")
 	settings.load_file(path)
-	check(ring.visible,"Closing settings saves the indicator preference")
+	check(ring.visible and silhouette(),"Closing settings saves the indicator and silhouette preferences")
 	check(settings.values.master == 95 and settings.values.music == 25 and
 		settings.values.quality == 1 and not settings.values.shake and
 		settings.bindings.keys.back == KEY_J,"Saved options and controls reload together")
@@ -133,14 +143,15 @@ func run():
 	file.set_value("options","reticle",true)
 	file.save(path)
 	settings.load_file(path)
-	check(not ring.visible and settings.values.reticle,"Existing profiles default to no indicators")
+	check(not ring.visible and not silhouette() and settings.values.reticle,"Existing profiles default to no indicators or silhouette")
+	file.set_value("options","silhouette","yes")
 	file.set_value("options","ground_indicators","yes")
 	file.set_value("options","music",-50)
 	file.set_value("options","quality","unknown")
 	file.set_value("options","shake",27)
 	file.save(path)
 	settings.load_file(path)
-	check(settings.values.music == 100 and settings.values.quality == 2 and settings.values.shake and not ring.visible,
+	check(settings.values.music == 100 and settings.values.quality == 2 and settings.values.shake and not ring.visible and not silhouette(),
 		"Invalid preferences fall back to defaults")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	game.queue_free()

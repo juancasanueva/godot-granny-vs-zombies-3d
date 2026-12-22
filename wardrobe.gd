@@ -7,6 +7,8 @@ const OUTFITS = [
 	{title="District Queen", tint="ff346b", hint="Win a district"},
 ]
 
+const SILHOUETTE = preload("res://silhouette.tres")
+
 var equipped := 0
 var save_error := false
 var _path := ""
@@ -68,6 +70,8 @@ func preview(index: int, hero):
 			1: _sunhat(hat)
 			2: _headphones(hat)
 			3: _crown(hat)
+		for part in hat.find_children("*","MeshInstance3D",true,false):
+			part.material_overlay = SILHOUETTE
 	chest.material_override = dye
 	chest.get_node("Grip").material_override = dye
 

@@ -181,6 +181,7 @@ func _ready():
 		mix.setup(self)
 	_audio()
 	settings.ground_indicators_changed.connect(_show_ground_indicators)
+	settings.silhouette_changed.connect(art.show_silhouette)
 	settings.setup(self)
 	title()
 

@@ -34,6 +34,8 @@ const CAST := [
 	preload("res://models/cast/shopaholic.glb"),
 	preload("res://models/cast/mascot.glb"),
 ]
+const SILHOUETTE = preload("res://silhouette.tres")
+const REVEAL = preload("res://silhouette_reveal.tres")
 const DOG = 11
 const CONDUCTOR = 20
 const FIREFIGHTER = 21
@@ -82,6 +84,11 @@ func actor(parent, kind: int, costume: PackedScene = null) -> Node3D:
 			var dye: StandardMaterial3D = part.mesh.surface_get_material(i)
 			dye.vertex_color_use_as_albedo = true
 			dye.vertex_color_is_srgb = false
+			if kind != 0:
+				# Mark every pixel a zombie covers, for Granny's silhouette.
+				dye.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+				dye.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+				dye.stencil_reference = 2
 			if part.name in PROPS:
 				var enamel: StandardMaterial3D = dye.duplicate()
 				enamel.metallic = 0.24
@@ -93,9 +100,29 @@ func actor(parent, kind: int, costume: PackedScene = null) -> Node3D:
 		var grip := body.get_node("Chest/Grip")
 		for i in PROPS.size():
 			grip.move_child(grip.get_node(NodePath(PROPS[i])), i)
+		outline(body)
 		equip(root, 1)
 	pose(root, 0.0, 0.0, 0.0, 0.0)
 	return root
+
+# Let Granny show through zombies that cover her. Include anything worn, or her
+# own hat would count as hiding her head.
+func outline(node: Node3D):
+	for part in node.find_children("*", "MeshInstance3D", true, false):
+		if part.name not in PROPS:
+			part.material_overlay = SILHOUETTE
+			continue
+		# Props keep their overlay for upgrade finishes.
+		var copy := MeshInstance3D.new()
+		copy.name = "Silhouette"
+		copy.mesh = part.mesh
+		copy.material_override = SILHOUETTE
+		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.add_child(copy)
+
+# Every part shares one paint, so a single switch covers outfits and gear too.
+func show_silhouette(enabled: bool):
+	SILHOUETTE.set_next_pass(REVEAL if enabled else null)
 
 # The kit shares the boss GLB, but each accessory follows a Walker joint.
 func dress_passenger(node: Node3D):

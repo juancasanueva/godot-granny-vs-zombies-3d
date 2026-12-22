@@ -2,14 +2,16 @@ extends RefCounted
 
 enum { AUDIO, GRAPHICS, CONTROLS, ACCESS, DATA }
 const TABS = ["Audio","Graphics","Controls","Accessibility","Game Data"]
-const COUNTS = [5,3,14,5]
+const COUNTS = [5,3,14,6]
 const CHANNELS = ["Master","Music","Effects","Voices","Ambience"]
 const PRESETS = ["LOW","MEDIUM","HIGH"]
-const OPTIONS = ["Camera shake","Lightning flashes","Dialogue captions","Ground Indicators","Bold crosshair"]
+const OPTIONS = ["Camera shake","Lightning flashes","Dialogue captions","Ground Indicators",
+	"Granny Silhouette","Bold crosshair"]
 const HELP = ["Camera movement on hits and explosions",
 	"Storm lighting and bright flashes on raindrops",
 	"Show Granny’s one-liners on screen",
 	"Show circles under Granny and pickups",
+	"Show Granny in gold when zombies cover her",
 	"Use a larger, high-contrast aiming marker"]
 const ACTIONS = ["Forward","Back","Strafe left","Strafe right","Attack","Auto-attack","Interact / burst",
 	"Jam Burst","Slot 1","Slot 2","Slot 3","Slot 4","Pause","Mute"]
@@ -32,6 +34,7 @@ const ACCENTS = [Color("ffce46"),Color("7fe3ff"),Color("beef55"),Color("d4a3ff")
 
 var data = preload("res://game_data.gd").new()
 var pages := TABS.size()
+var access_rows := OPTIONS.size()
 var is_open := false
 var tab := AUDIO
 var selected := 0
@@ -52,7 +55,9 @@ func row(page, index):
 		AUDIO: return Rect2(36,169+69*index,868,58)
 		GRAPHICS: return Rect2(36+293*index,184,282,296)
 		CONTROLS: return Rect2(36+441*floori(index/7.0),162+50*(index%7),427,44)
-	return Rect2(36,164+70*index,868,62)
+	# Touch hides the crosshair, which leaves its rows room for larger targets.
+	var stride = 350.0/access_rows
+	return Rect2(36,164+stride*index,868,stride-8)
 
 func track(size, index):
 	return Rect2(origin(size)+Vector2(280,row(AUDIO,index).get_center().y-14),Vector2(507,28))
@@ -108,6 +113,8 @@ func _activate(game):
 			options.values[id] = not options.values[id]
 			if id == "ground_indicators":
 				options.apply_ground_indicators()
+			if id == "silhouette":
+				options.apply_silhouette()
 			if id == "flashes":
 				options.video.apply(options.values.quality,options.values.flashes)
 			if id == "shake" and not options.values.shake:
@@ -126,6 +133,7 @@ func handle(game,event,code,click):
 			return false
 		is_open = true
 		pages = TABS.size() if game.mode == "title" else DATA
+		access_rows = _access_count(game)
 		_select(AUDIO,options)
 		return true
 	# All input is modal, including key releases and clicks over the hidden title buttons.
@@ -358,8 +366,8 @@ func _access(h,options,mouse):
 		var rect = row(ACCESS,i)
 		_background(h,rect,i,mouse)
 		var y = rect.get_center().y
-		_left(h,OPTIONS[i],Vector2(60,y-13),22,h.PAPER)
-		_left(h,HELP[i],Vector2(60,y+14),17,MUTED)
+		_left(h,OPTIONS[i],Vector2(60,y-rect.size.y*0.21),22,h.PAPER)
+		_left(h,HELP[i],Vector2(60,y+rect.size.y*0.225),17,MUTED)
 		var enabled = options.values[options.ACCESS[i]]
 		h.label("ON" if enabled else "OFF",Vector2(754,y),18,h.MINT if enabled else MUTED,0)
 		h.pill(Rect2(799,y-17,74,34),h.MINT if enabled else h.INK,17)

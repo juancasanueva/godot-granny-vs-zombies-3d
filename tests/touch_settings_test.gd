@@ -147,11 +147,15 @@ func touch_tabs():
 	tap(menu.row(menu.ACCESS,3))
 	check(labels().contains("Ground Indicators") and game.hero.get_node("FootRing").visible,"Touch toggle shows the ring")
 	tap(menu.row(menu.ACCESS,4))
+	check(labels().contains("Granny Silhouette") and game.art.SILHOUETTE.next_pass != null,"Touch toggle shows the silhouette")
+	check(menu.row(menu.ACCESS,4).size.y >= 62,"Keep full-size touch rows")
+	tap(menu.row(menu.ACCESS,5))
 	tap(menu.row(menu.ACCESS,0))
 	check(prefs.values.reticle and not prefs.values.shake,"Only visible toggles respond")
 	tap(menu.RESET)
 	tap(menu.DONE)
-	check(prefs.values.shake and prefs.values.reticle and not game.hero.get_node("FootRing").visible,"Reset only visible options")
+	check(prefs.values.shake and prefs.values.reticle and not game.hero.get_node("FootRing").visible and
+		game.art.SILHOUETTE.next_pass == null,"Reset only visible options")
 
 func desktop_tabs():
 	check(labels().contains("← / →   Volume"),"Desktop volume shortcut")
@@ -161,7 +165,7 @@ func desktop_tabs():
 	tap(menu.tab_rect(menu.ACCESS))
 	tap(menu.row(menu.ACCESS,3))
 	check(labels().contains("Ground Indicators") and game.hero.get_node("FootRing").visible,"Mouse toggle shows the ring")
-	var last = menu.row(menu.ACCESS,4)
+	var last = menu.row(menu.ACCESS,5)
 	check(last.end.y < menu.DONE.position.y,"Crosshair stays above the footer")
 	tap(last)
 	check(game.settings.values.reticle and labels().contains("Bold crosshair"),"Desktop crosshair")

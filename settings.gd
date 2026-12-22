@@ -1,13 +1,14 @@
 extends RefCounted
 
 signal ground_indicators_changed(enabled: bool)
+signal silhouette_changed(enabled: bool)
 
 const AUDIO = ["master","music","effects","voices","ambience"]
-const ACCESS = ["shake","flashes","captions","ground_indicators","reticle"]
+const ACCESS = ["shake","flashes","captions","ground_indicators","silhouette","reticle"]
 const DEFAULTS = {
 	"master":100, "music":100, "effects":100, "voices":100, "ambience":100,
 	"quality":2, "shake":true, "flashes":true, "captions":true,
-	"ground_indicators":false, "reticle":false
+	"ground_indicators":false, "silhouette":false, "reticle":false
 }
 
 var values := DEFAULTS.duplicate()
@@ -62,6 +63,10 @@ func apply():
 	audio.apply(values)
 	video.apply(values.quality,values.flashes)
 	apply_ground_indicators()
+	apply_silhouette()
 
 func apply_ground_indicators():
 	ground_indicators_changed.emit(values.ground_indicators)
+
+func apply_silhouette():
+	silhouette_changed.emit(values.silhouette)
