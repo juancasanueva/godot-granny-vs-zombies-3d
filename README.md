@@ -422,6 +422,8 @@ The **Surfer** and **Lifeguard** join the horde at [Deadwater Beach](#deadwater-
 | 4 | Magician | Blinks toward Granny. A purple ring marks its landing spot. |
 | 4 | Necromancer | A green ring signals a revival. Stop the caster before the zombie rises. Revived zombies give no extra rewards and cannot rise again. |
 
+Every gun has its own firing sound, and its pitch shifts slightly from shot to shot. On iPhone you also feel shots, hits, explosions and Jam Bursts. Heavier weapons kick harder. Turn this off with **Vibration** under **Settings → Accessibility**.
+
 Granny’s synthesized one-liners have on-screen captions. Press **M** to mute or restore all audio. Music, voices, and ambience are bundled with the game and play offline.
 
 ### Settings
@@ -433,7 +435,7 @@ Click **Settings** or press **F1** on the title or pause screen. Changes take ef
 | Audio | Drag the master, music, effects, voices and ambience sliders independently. Set a slider to 0 to silence that group. |
 | Graphics | Choose Low for performance, Medium for shorter shadows and glow, or High for full detail and screen-space reflections on wet streets. |
 | Controls | Select an action, then press a key or mouse button. Assigning an occupied input swaps the two actions. Esc cancels capture. |
-| Accessibility | Disable camera shake or lightning flashes, toggle Granny’s captions, or make the desktop crosshair larger and brighter. Turn on **Ground Indicators** to show circles under Granny and pickups. They’re off by default on all platforms. Turn on **Granny Silhouette** to show her shape in gold whenever zombies cover her. It’s off by default too. |
+| Accessibility | Disable camera shake or lightning flashes, toggle Granny’s captions, turn off vibration on iPhone, or make the desktop crosshair larger and brighter. Turn on **Ground Indicators** to show circles under Granny and pickups. They’re off by default on all platforms. Turn on **Granny Silhouette** to show her shape in gold whenever zombies cover her. It’s off by default too. |
 | Game Data (title screen only) | View cash, career level and achievements, or start over. |
 
 Use **Tab** or **Shift+Tab** to change tabs, the **arrow keys** to move or adjust values, and **Enter** to select. **R** restores defaults for the current settings tab after confirmation. It never resets game progress.

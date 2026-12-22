@@ -69,12 +69,19 @@ func play():
 	check(actor.get_node("Hands").visible and not actor.get_node("Body").visible,
 		"Fingers grip the ledge before the head emerges")
 	mob.climb = .75
+	load("res://weapon_sounds.gd").setup(game)
+	var pulses := []
+	game.haptics.device = func(ms,strength): pulses.append([ms,strength])
+	var touch = game.touch
+	game.touch = RefCounted.new()
 	raid.slot = 3
 	raid.fired = r.s.time
 	raid.shots.append({p=lip,dir=Vector2.DOWN,gear=6,life=.5})
 	raid.effects.append({p=lip,age=.1,gear=6,kill=false})
 	var before = raid.duplicate(true)
 	view.sync(r,.1)
+	game.touch = touch
+	check(game.sounds.shot6.playing and pulses.size()==1,"The rooftop gun has its own sound and pulse")
 	check(actor.get_node("Body").visible and not actor.get_node("FootShadow").visible,
 		"Vaulting over the ledge without a floating shadow")
 	var fx = view.get_node_or_null("StreetFX")

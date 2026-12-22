@@ -4,6 +4,7 @@ const Armory = preload("res://armory.gd")
 const Fade = preload("res://foreground_fade.gd")
 const Threats = preload("res://survival/threats.gd")
 const GEARS = preload("res://survival/siege.gd").GEAR
+const WeaponSounds = preload("res://weapon_sounds.gd")
 const GOLD := "+ffda52"
 
 var art
@@ -87,9 +88,12 @@ func sync(r, dt):
 	_bursts(r,raid)
 	if score:
 		score.swell(s.countdown)
+	var gear = GEARS[raid.slot]
+	if raid.fired!=last_shot:
+		r.game.haptics.shot(gear)
 	if not r.game.muted and (not score or not score.quiet):
 		if raid.fired!=last_shot:
-			r.game.sound("pop")
+			r.game.sound(WeaponSounds.cue(gear))
 		if raid.kills>last_kills:
 			r.game.sound("splat")
 	last_shot = raid.fired

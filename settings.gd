@@ -4,11 +4,11 @@ signal ground_indicators_changed(enabled: bool)
 signal silhouette_changed(enabled: bool)
 
 const AUDIO = ["master","music","effects","voices","ambience"]
-const ACCESS = ["shake","flashes","captions","ground_indicators","silhouette","reticle"]
+const ACCESS = ["shake","flashes","captions","ground_indicators","silhouette","reticle","vibration"]
 const DEFAULTS = {
 	"master":100, "music":100, "effects":100, "voices":100, "ambience":100,
 	"quality":2, "shake":true, "flashes":true, "captions":true,
-	"ground_indicators":false, "silhouette":false, "reticle":false
+	"ground_indicators":false, "silhouette":false, "reticle":false, "vibration":true
 }
 
 var values := DEFAULTS.duplicate()

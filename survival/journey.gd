@@ -420,10 +420,12 @@ func step(dt: float,motion: Vector2,sprint: bool):
 		hit = patrol.hit_direction
 	if s.health<=0:
 		fall_direction = Vector3(hit.x,0,hit.y)
+		game.haptics.pulse("down")
 		finish(false)
 		_step_fall(dt)
 		return
 	if dt>0 and s.hit_at==s.time:
+		game.haptics.pulse("hurt")
 		hit_direction = Vector3(hit.x,0,hit.y) if not hit.is_zero_approx() else -Vector3(s.face.x,0,s.face.y)
 	_render(dt)
 

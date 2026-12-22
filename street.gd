@@ -30,6 +30,8 @@ var career = preload("res://career.gd").new()
 var progress_store = preload("res://progress.gd").new()
 var mission = preload("res://missions.gd").new()
 var weather = preload("res://weather.gd").new()
+var haptics = preload("res://haptics.gd").new()
+const WeaponSounds = preload("res://weapon_sounds.gd")
 var mix = preload("res://game_audio.gd").new()
 var settings = preload("res://settings.gd").new()
 const GARDENER = 4
@@ -181,6 +183,7 @@ func _ready():
 		weather.setup_audio(self)
 		mix.setup(self)
 	_audio()
+	haptics.setup(self)
 	settings.ground_indicators_changed.connect(_show_ground_indicators)
 	settings.silhouette_changed.connect(art.show_silhouette)
 	settings.setup(self)
@@ -787,6 +790,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 	if since_hit < art.FLINCH_TIME:
 		art.flinch(hero,hit_direction,since_hit)
 	if shoot_now:
+		haptics.shot(gear)
 		if melee:
 			sweep(gear,item.reach)
 		else:
@@ -795,7 +799,7 @@ func step(dt: float, movement: Vector2, firing: bool, auto: bool, arrows := Vect
 			if gear == 3:
 				for side in [-1,1]:
 					fire(aim.rotated(Vector3.UP,side*0.22))
-			sound("whoosh" if gear == armory.FIZZ else "pop")
+			sound(WeaponSounds.cue(gear))
 		cooldown = armory.interval(gear) * (1.3 if auto else 1.0)
 	update_shots(dt)
 	update_enemies(dt)
@@ -1229,6 +1233,7 @@ func rush(joe, delta: Vector3, dt: float) -> bool:
 
 func strike_granny(kind, direction):
 	health = maxi(0,health-CONTACT_DAMAGE[kind])
+	haptics.pulse("hurt" if health > 0 else "down")
 	if health > 0:
 		mix.say("hit")
 	hit_direction = direction if not direction.is_zero_approx() else -hero.basis.z
@@ -1568,6 +1573,7 @@ func burst():
 	shake = 0.156
 	effects.wave(hero.position)
 	sound("boom")
+	haptics.pulse("burst")
 	# Keep the original burst pattern fixed in world space, independent of the camera.
 	for i in 24:
 		var angle = i*TAU/24 - PI/6
@@ -1581,6 +1587,7 @@ func burst():
 func detonate_exploder(center: Vector3):
 	effects.detonate(center,BLAST_RADIUS)
 	sound("boom")
+	haptics.pulse("blast")
 	shake = maxf(shake,0.24)
 	var to_hero = (hero.position-center)*Vector3(1,0,1)
 	if shield <= 0 and to_hero.length() < BLAST_RADIUS:
@@ -1625,6 +1632,7 @@ func damage(e, direction, amount, gear, blast := false):
 		effects.detonate(e.node.position,3.0 if e.kind in BOSSES else 1.96)
 		shake = maxf(shake,0.19)
 		sound("boom")
+		haptics.pulse("boss" if e.kind in BOSSES else "blast")
 	night.defeated(self,e)
 	if not e.get("revived",false):
 		var reward = 5 if e.kind == CLOWN and e.small else BOUNTY[e.kind]
@@ -1650,6 +1658,7 @@ func explode(id, center, direction):
 	else:
 		effects.soda_burst(center,item.radius,item.tint)
 	sound("boom")
+	haptics.pulse("blast")
 	shake = maxf(shake,0.11 if id == 5 else 0.23)
 	for e in enemies.duplicate():
 		var delta = e.node.position-center
@@ -1881,10 +1890,12 @@ func _audio():
 			data.encode_s16(i*2,clampi(int(sample*(1-t)*minf(t*60,1)*6600),-32768,32767))
 		clip.data = data
 		var player := AudioStreamPlayer.new()
-		player.stream = clip
+		# These two land on almost every hit. A little variation keeps them fresh.
+		player.stream = WeaponSounds.varied(clip) if cue in ["splat","boom"] else clip
 		player.max_polyphony = 1 if cue == "rumble" else 3
 		add_child(player)
 		sounds[cue] = player
+	WeaponSounds.setup(self)
 
 func sound(cue):
 	if not muted and sounds.has(cue):

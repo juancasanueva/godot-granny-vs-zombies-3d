@@ -6,13 +6,14 @@ const COUNTS = [5,3,14,6]
 const CHANNELS = ["Master","Music","Effects","Voices","Ambience"]
 const PRESETS = ["LOW","MEDIUM","HIGH"]
 const OPTIONS = ["Camera shake","Lightning flashes","Dialogue captions","Ground Indicators",
-	"Granny Silhouette","Bold crosshair"]
-const HELP = ["Camera movement on hits and explosions",
-	"Storm lighting and bright flashes on raindrops",
+	"Granny Silhouette","Bold crosshair","Vibration"]
+const HELP = ["Camera jolts on hits and blasts",
+	"Bright flashes during storms",
 	"Show Granny’s one-liners on screen",
 	"Show circles under Granny and pickups",
-	"Show Granny in gold when zombies cover her",
-	"Use a larger, high-contrast aiming marker"]
+	"Show her in gold behind zombies",
+	"Use a larger, high-contrast aiming marker",
+	"Feel shots, hits and blasts on iPhone"]
 const ACTIONS = ["Forward","Back","Strafe left","Strafe right","Attack","Auto-attack","Interact / burst",
 	"Jam Burst","Slot 1","Slot 2","Slot 3","Slot 4","Pause","Mute"]
 const TOUCH_GUIDE = [
@@ -34,7 +35,7 @@ const ACCENTS = [Color("ffce46"),Color("7fe3ff"),Color("beef55"),Color("d4a3ff")
 
 var data = preload("res://game_data.gd").new()
 var pages := TABS.size()
-var access_rows := OPTIONS.size()
+var wide_targets := false
 var is_open := false
 var tab := AUDIO
 var selected := 0
@@ -55,8 +56,10 @@ func row(page, index):
 		AUDIO: return Rect2(36,169+69*index,868,58)
 		GRAPHICS: return Rect2(36+293*index,184,282,296)
 		CONTROLS: return Rect2(36+441*floori(index/7.0),162+50*(index%7),427,44)
-	# Touch hides the crosshair, which leaves its rows room for larger targets.
-	var stride = 350.0/access_rows
+	if wide_targets:
+		# Two columns give touch twice the height of the desktop rows.
+		return Rect2(36+441*(index%2),164+118*floori(index/2.0),427,108)
+	var stride = 350.0/COUNTS[ACCESS]
 	return Rect2(36,164+stride*index,868,stride-8)
 
 func track(size, index):
@@ -77,16 +80,17 @@ func _close(game):
 func _read_only(game):
 	return game.touch and tab in [GRAPHICS,CONTROLS]
 
-func _access_count(game):
-	# The last option is the mouse crosshair. Leave its saved value alone on touch.
-	return OPTIONS.size()-1 if game.touch else OPTIONS.size()
+func _access_option(game, index):
+	# The last row is the mouse crosshair on desktop and vibration on touch.
+	return OPTIONS.size()-1 if game.touch and index == COUNTS[ACCESS]-1 else index
 
 func _reset(game):
 	var options = game.settings
 	if tab == CONTROLS:
 		options.bindings.reset()
 	else:
-		var group = [options.AUDIO,["quality"],[],options.ACCESS.slice(0,_access_count(game))][tab]
+		var access = range(COUNTS[ACCESS]).map(func(i): return options.ACCESS[_access_option(game,i)])
+		var group = [options.AUDIO,["quality"],[],access][tab]
 		for id in group:
 			options.values[id] = options.DEFAULTS[id]
 		options.apply()
@@ -109,8 +113,10 @@ func _activate(game):
 		CONTROLS:
 			capture = true
 		ACCESS:
-			var id = options.ACCESS[selected]
+			var id = options.ACCESS[_access_option(game,selected)]
 			options.values[id] = not options.values[id]
+			if id == "vibration":
+				game.haptics.pulse("hurt")
 			if id == "ground_indicators":
 				options.apply_ground_indicators()
 			if id == "silhouette":
@@ -133,7 +139,7 @@ func handle(game,event,code,click):
 			return false
 		is_open = true
 		pages = TABS.size() if game.mode == "title" else DATA
-		access_rows = _access_count(game)
+		wide_targets = game.touch != null
 		_select(AUDIO,options)
 		return true
 	# All input is modal, including key releases and clicks over the hidden title buttons.
@@ -189,8 +195,7 @@ func _mouse(game,point):
 	if RESET.has_point(local):
 		confirming = true
 		return
-	var count = _access_count(game) if tab == ACCESS else COUNTS[tab]
-	for i in count:
+	for i in COUNTS[tab]:
 		if not row(tab,i).has_point(local):
 			continue
 		selected = i
@@ -225,7 +230,7 @@ func _key(game,code,shift):
 			options.values[id] = clampi(options.values[id]+5*delta,0,100)
 			options.audio.apply(options.values)
 		elif tab == ACCESS and across:
-			if options.values[options.ACCESS[selected]] != (delta > 0):
+			if options.values[options.ACCESS[_access_option(game,selected)]] != (delta > 0):
 				_activate(game)
 		else:
 			selected = wrapi(selected+delta*(7 if across else 1),0,COUNTS[tab])
@@ -362,13 +367,18 @@ func _controls(h,options,mouse):
 		h.label(key,Vector2(rect.end.x-85,y),17,h.INK if waiting else h.LIME,0)
 
 func _access(h,options,mouse):
-	for i in _access_count(h.game):
+	for i in COUNTS[ACCESS]:
 		var rect = row(ACCESS,i)
+		var option = _access_option(h.game,i)
 		_background(h,rect,i,mouse)
 		var y = rect.get_center().y
-		_left(h,OPTIONS[i],Vector2(60,y-rect.size.y*0.21),22,h.PAPER)
-		_left(h,HELP[i],Vector2(60,y+rect.size.y*0.225),17,MUTED)
-		var enabled = options.values[options.ACCESS[i]]
-		h.label("ON" if enabled else "OFF",Vector2(754,y),18,h.MINT if enabled else MUTED,0)
-		h.pill(Rect2(799,y-17,74,34),h.MINT if enabled else h.INK,17)
-		h.draw_circle(Vector2(855 if enabled else 817,y),12,h.INK if enabled else MUTED)
+		var left = rect.position.x+24
+		_left(h,OPTIONS[option],Vector2(left,y-rect.size.y*0.21),22,h.PAPER)
+		_left(h,HELP[option],Vector2(left,y+rect.size.y*0.225),17,MUTED)
+		var enabled = options.values[options.ACCESS[option]]
+		# The switch shares the title's line when the row is only half as wide.
+		var at = Vector2(rect.end.x-105,y-rect.size.y*0.21 if wide_targets else y)
+		if not wide_targets:
+			h.label("ON" if enabled else "OFF",at-Vector2(45,0),18,h.MINT if enabled else MUTED,0)
+		h.pill(Rect2(at.x,at.y-17,74,34),h.MINT if enabled else h.INK,17)
+		h.draw_circle(at+Vector2(56 if enabled else 18,0),12,h.INK if enabled else MUTED)

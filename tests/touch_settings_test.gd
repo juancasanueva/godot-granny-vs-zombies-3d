@@ -149,12 +149,21 @@ func touch_tabs():
 	tap(menu.row(menu.ACCESS,4))
 	check(labels().contains("Granny Silhouette") and game.art.SILHOUETTE.next_pass != null,"Touch toggle shows the silhouette")
 	check(menu.row(menu.ACCESS,4).size.y >= 62,"Keep full-size touch rows")
+	check(prefs.values.vibration and labels().contains("Vibration"),"Vibration is on by default")
 	tap(menu.row(menu.ACCESS,5))
+	check(not prefs.values.vibration,"Touch toggle stops vibration")
 	tap(menu.row(menu.ACCESS,0))
 	check(prefs.values.reticle and not prefs.values.shake,"Only visible toggles respond")
+	for i in 6:
+		for j in i:
+			check(not menu.row(menu.ACCESS,i).intersects(menu.row(menu.ACCESS,j)),"Separate touch targets")
+		check(menu.row(menu.ACCESS,i).end.y < menu.DONE.position.y,"Touch rows stay above the footer")
+	for text in menu.HELP:
+		var width = game.hud.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+		check(width <= menu.row(menu.ACCESS,0).size.x-48 or text == menu.HELP[5],"Help fits its card: "+text)
 	tap(menu.RESET)
 	tap(menu.DONE)
-	check(prefs.values.shake and prefs.values.reticle and not game.hero.get_node("FootRing").visible and
+	check(prefs.values.vibration and prefs.values.shake and prefs.values.reticle and not game.hero.get_node("FootRing").visible and
 		game.art.SILHOUETTE.next_pass == null,"Reset only visible options")
 
 func desktop_tabs():
@@ -167,8 +176,11 @@ func desktop_tabs():
 	check(labels().contains("Ground Indicators") and game.hero.get_node("FootRing").visible,"Mouse toggle shows the ring")
 	var last = menu.row(menu.ACCESS,5)
 	check(last.end.y < menu.DONE.position.y,"Crosshair stays above the footer")
+	check(not labels().contains("Vibration"),"No vibration setting on desktop")
+	game.settings.values.vibration = false
 	tap(last)
 	check(game.settings.values.reticle and labels().contains("Bold crosshair"),"Desktop crosshair")
+	check(not game.settings.values.vibration,"Desktop leaves the phone's vibration setting alone")
 	tap(menu.tab_rect(menu.CONTROLS))
 	tap(menu.row(menu.CONTROLS,1))
 	check(menu.capture and labels().contains("Press a key or mouse button"),"Desktop capture")
