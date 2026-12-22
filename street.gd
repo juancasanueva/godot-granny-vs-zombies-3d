@@ -632,6 +632,9 @@ func _notification(what):
 			hud.menu.data.stop()
 		if mode == "play":
 			_set_pause(true)
+	# A suspended app can be ended without a close request.
+	if what == NOTIFICATION_APPLICATION_PAUSED and mode in ["play","pause"]:
+		checkpoint()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and get_parent() == get_tree().root:
 		_shutdown()
 

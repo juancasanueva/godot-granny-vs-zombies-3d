@@ -152,10 +152,13 @@ func choose(id: int) -> bool:
 	return true
 
 func open(path: String):
-	save_path = path
 	queued_drink = -1
 	var file := ConfigFile.new()
-	if file.load(path) != OK:
+	var result = file.load(path)
+	save_error = result not in [OK,ERR_FILE_NOT_FOUND]
+	# Don't overwrite a save we couldn't read.
+	save_path = "" if save_error else path
+	if result != OK:
 		return
 	companions.restore(file)
 	ranks.clear()

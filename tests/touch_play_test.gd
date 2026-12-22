@@ -179,6 +179,27 @@ func run():
 			game._physics_process(DT)
 		check(game.mode == "play" and game.hero.position == start and game.armory.ammo_left(1) == ammo-1,
 			"Resume drops both holds after interruption %d" % interrupt)
+	# iOS can end a suspended app without another callback, even mid-wave.
+	var wallet = "user://touch-armory-%d.cfg" % OS.get_process_id()
+	var history = "user://touch-career-%d.cfg" % OS.get_process_id()
+	game.armory.save_path = wallet
+	game.career.save_path = history
+	for paused in [false,true]:
+		game._set_pause(paused)
+		game.armory.cash += 125
+		game.career.stats.kills += 3
+		game.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+		var shop = load("res://armory.gd").new()
+		shop.open(wallet)
+		var career = load("res://career.gd").new()
+		career.open(history)
+		check(game.mode == "pause" and shop.cash == game.armory.cash and career.stats.kills == game.career.stats.kills,
+			"Backgrounding saves the run when paused is %s" % paused)
+	game.armory.save_path = ""
+	game.career.save_path = ""
+	for path in [wallet,history]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	game._set_pause(false)
 	var aim_center = pad.rects.aim.get_center()
 	ammo = game.armory.ammo_left(1)
 	start = game.hero.position
